@@ -1,0 +1,221 @@
+@media (max-width: 1279px) {
+  .metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .metric-card {
+    min-height: 12rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-hero {
+    align-items: flex-start;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-card {
+    min-height: 6.5rem;
+  }
+
+  .distribution-list {
+    gap: 1.2rem 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-page {
+    border-radius: 1rem;
+  }
+
+  .dashboard-content {
+    gap: 1.4rem;
+    padding: 0.75rem;
+  }
+
+  .dashboard-hero {
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.15rem;
+    border-radius: 1.1rem;
+  }
+
+  .dashboard-hero h1 {
+    margin-top: 0.7rem;
+    font-size: clamp(1.65rem, 7vw, 2.15rem);
+  }
+
+  .hero-description {
+    font-size: 0.87rem;
+  }
+
+  .hero-actions {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .refresh-meta {
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .refresh-button {
+    width: 100%;
+    min-height: 2.9rem;
+  }
+
+  .hero-decoration-one {
+    inset-inline-end: -8rem;
+  }
+
+  .hero-decoration-two {
+    inset-inline-end: -5rem;
+  }
+
+  .dashboard-alert {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 0.85rem;
+  }
+
+  .alert-copy {
+    flex-basis: calc(100% - 3.5rem);
+  }
+
+  .alert-retry {
+    width: 100%;
+    min-height: 2.7rem;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+
+  .section-heading h2 {
+    font-size: 1.18rem;
+  }
+
+  .section-heading p {
+    font-size: 0.78rem;
+  }
+
+  .section-count,
+  .chart-label {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.66rem;
+  }
+
+  .metrics-grid {
+    gap: 0.65rem;
+  }
+
+  .metric-card {
+    min-height: 11.7rem;
+    padding: 0.85rem;
+    border-radius: 0.95rem;
+  }
+
+  .metric-icon {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.1rem;
+  }
+
+  .metric-type {
+    font-size: 0.55rem;
+  }
+
+  .metric-copy {
+    margin-top: 0.85rem;
+  }
+
+  .metric-label {
+    font-size: 0.74rem;
+  }
+
+  .metric-value {
+    font-size: 1.7rem;
+  }
+
+  .metric-hint {
+    font-size: 0.66rem;
+  }
+
+  .distribution-card {
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  .distribution-list {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .distribution-header p {
+    font-size: 0.74rem;
+  }
+
+  .distribution-footnote {
+    font-size: 0.7rem;
+  }
+
+  .action-card {
+    gap: 0.7rem;
+    padding: 0.9rem;
+  }
+
+  .action-icon {
+    width: 2.45rem;
+    height: 2.45rem;
+  }
+
+  .action-copy strong {
+    font-size: 0.84rem;
+  }
+
+  .action-copy > span {
+    font-size: 0.73rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .dashboard-content {
+    padding: 0.55rem;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-card {
+    min-height: 10.8rem;
+  }
+
+  .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .section-count,
+  .chart-label {
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

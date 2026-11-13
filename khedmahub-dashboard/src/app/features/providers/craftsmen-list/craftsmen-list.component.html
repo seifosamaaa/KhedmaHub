@@ -1,0 +1,631 @@
+<!-- src/app/features/providers/craftsmen-list/craftsmen-list.component.html -->
+
+<div class="kh-page">
+  <!-- ================= Page header (outside the panel) ================= -->
+  <header class="kh-page-head">
+    <div class="kh-page-head-copy">
+      <h1 class="kh-page-title">{{ 'providersPages.craftsmenListTitle' | translate }}</h1>
+      <p class="kh-page-lede">
+        {{ 'common.filter' | translate }}:
+        <strong class="kh-cell-id" style="font-weight:700;">{{ activeCraftLabel() || ('providersPages.all' | translate) }}</strong>
+      </p>
+    </div>
+
+    <div class="kh-page-actions">
+      <div class="kh-segmented">
+        <span class="kh-segmented-label" aria-hidden="true">
+          {{ 'providersPages.sortLabel' | translate }}
+        </span>
+
+        <div class="kh-segmented-track">
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'newest'"
+            (click)="onChangeSort('newest')"
+            [disabled]="loading()"
+          >
+            {{ 'providersPages.sortNewest' | translate }}
+          </button>
+
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'oldest'"
+            (click)="onChangeSort('oldest')"
+            [disabled]="loading()"
+          >
+            {{ 'providersPages.sortOldest' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="resetFilters()"
+        [disabled]="loading()"
+      >
+        <i class="ri-refresh-line" aria-hidden="true"></i>
+        {{ 'servicesPages.resetFilters' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Records: direct in flow (Clients pattern) ================= -->
+  <!-- Errors -->
+      <div *ngIf="error()" class="kh-alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ error() }}</span>
+      </div>
+
+      <div *ngIf="actingError()" class="kh-alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ actingError() }}</span>
+      </div>
+
+      <!-- Filters -->
+      <section class="kh-filters" [attr.aria-label]="'common.filter' | translate">
+        <div class="kh-filters-head">
+          <div class="kh-filters-title">
+            <i class="ri-filter-3-line" aria-hidden="true"></i>
+            {{ 'providersPages.filtersTitle' | translate }}
+          </div>
+
+          <div class="kh-filters-count">
+            <strong>{{ total() }}</strong> {{ 'common.items' | translate }}
+          </div>
+        </div>
+
+        <div class="kh-filters-grid">
+          <!-- Search -->
+          <div class="kh-field kh-filter-span2">
+            <label class="kh-field-label" for="craft-list-q">
+              {{ 'providersPages.searchLabel' | translate }}
+            </label>
+            <div class="kh-field-input has-clear">
+              <i class="ri-search-line" aria-hidden="true"></i>
+              <input
+                id="craft-list-q"
+                type="text"
+                class="kh-txt-input"
+                [placeholder]="'common.searchPlaceholder' | translate"
+                [value]="q()"
+                (input)="onSearch(($any($event.target).value))"
+              />
+              <button
+                *ngIf="q()"
+                type="button"
+                class="kh-field-clear"
+                (click)="onSearch('')"
+                [attr.aria-label]="'common.errors.clear' | translate"
+                [title]="'common.errors.clear' | translate"
+              >
+                <i class="ri-close-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Area -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="craft-list-area">
+              {{ 'providersPages.areaLabel' | translate }}
+            </label>
+            <input
+              id="craft-list-area"
+              type="text"
+              class="kh-txt-input"
+              [placeholder]="'providersPages.areaPlaceholder' | translate"
+              [value]="areaQ()"
+              (input)="onSearchArea(($any($event.target).value))"
+            />
+          </div>
+
+          <!-- Min rating -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="craft-list-rating">
+              {{ 'providersPages.minRatingLabel' | translate }}
+            </label>
+            <select
+              id="craft-list-rating"
+              class="kh-select"
+              (change)="onChangeMinRating($any($event.target).value)"
+              [value]="minRating()"
+            >
+              <option value="0">{{ 'providersPages.anyRating' | translate }}</option>
+              <option value="1">1+</option>
+              <option value="2">2+</option>
+              <option value="3">3+</option>
+              <option value="4">4+</option>
+            </select>
+          </div>
+
+          <!-- Status (server-side) -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="craft-list-status">
+              {{ 'providersPages.statusLabel' | translate }}
+            </label>
+            <select
+              id="craft-list-status"
+              class="kh-select"
+              (change)="onChangeStatus($any($event.target).value)"
+              [value]="status()"
+            >
+              <option value="all">{{ 'providersPages.all' | translate }}</option>
+              <option value="pending">{{ 'common.status.pending' | translate }}</option>
+              <option value="active">{{ 'common.status.active' | translate }}</option>
+              <option value="rejected">{{ 'providersPages.statusRejected' | translate }}</option>
+            </select>
+          </div>
+
+          <!-- Blocked -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="craft-list-blocked">
+              {{ 'providersPages.blockedLabel' | translate }}
+            </label>
+            <select
+              id="craft-list-blocked"
+              class="kh-select"
+              (change)="onChangeBlocked($any($event.target).value)"
+              [value]="blocked()"
+            >
+              <option value="all">{{ 'providersPages.all' | translate }}</option>
+              <option value="blocked">{{ 'common.status.blocked' | translate }}</option>
+              <option value="unblocked">{{ 'providersPages.unblocked' | translate }}</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile / tablet cards -->
+      <div class="kh-cards kh-mobile-only">
+        <article
+          *ngIf="loading()"
+          class="kh-card"
+          aria-hidden="true"
+        >
+          <span class="kh-sk kh-sk-title" style="width:45%;"></span>
+          <span class="kh-sk kh-sk-line"></span>
+          <span class="kh-sk kh-sk-line" style="width:70%;"></span>
+          <span class="kh-sk kh-sk-line" style="width:55%;"></span>
+        </article>
+
+        <div *ngIf="!loading() && paged().length === 0" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-hammer-line" aria-hidden="true"></i></span>
+          <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+          <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+          <button
+            *ngIf="noMatches()"
+            type="button"
+            class="kh-btn kh-empty-action"
+            (click)="resetFilters()"
+          >
+            <i class="ri-close-circle-line" aria-hidden="true"></i>
+            {{ 'common.listNoMatchesAction' | translate }}
+          </button>
+        </div>
+
+        <article *ngFor="let u of paged(); trackBy: trackByProviderId" class="kh-card">
+          <div class="kh-card-head">
+            <div class="kh-page-head-copy">
+              <div class="kh-cell-id" style="font-size:0.9rem;" [title]="u.name">
+                {{ u.name }}
+              </div>
+              <div class="kh-cell-soft" style="font-size:0.76rem;margin-top:0.15rem;">
+                <span class="kh-cell-id">#{{ u.id }}</span>
+                · {{ craftLabelForProvider(u) }}
+              </div>
+            </div>
+
+            <span
+              class="kh-badge"
+              [ngClass]="statusBadgeClass(u)"
+            >
+              <span class="kh-badge-dot" aria-hidden="true"></span>
+              {{ statusLabelKey(u) | translate }}
+            </span>
+          </div>
+
+          <dl class="kh-card-fields">
+            <div class="kh-field">
+              <dt>{{ 'common.phone' | translate }}</dt>
+              <dd class="kh-cell-mono" dir="ltr" style="font-weight:600;">{{ u.phone || '—' }}</dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ 'providersPages.areaCol' | translate }}</dt>
+              <dd>{{ u.area || '—' }}</dd>
+            </div>
+
+            <div class="kh-field kh-field-span">
+              <dt>{{ 'providersPages.ratingCol' | translate }}</dt>
+              <dd>
+                <span class="kh-rating-row">
+                  <ng-container *ngFor="let i of starIdx">
+                    <i class="kh-rating-star" [ngClass]="starIconClass(u.ratingAvg || 0, i)" aria-hidden="true"></i>
+                  </ng-container>
+                  <span style="font-weight:700;color:var(--kh-ink);">{{ ratingText(u) }}</span>
+                </span>
+              </dd>
+            </div>
+
+            <div class="kh-field kh-field-span">
+              <dt>{{ 'servicesPages.table.address' | translate }}</dt>
+              <dd [title]="u.address || ''">{{ u.address || '—' }}</dd>
+            </div>
+          </dl>
+
+          <div class="kh-card-actions">
+            <button
+              type="button"
+              class="kh-btn kh-grow"
+              (click)="openView(u)"
+            >
+              <i class="ri-eye-line" aria-hidden="true"></i>
+              {{ 'common.view' | translate }}
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="kh-table-scroll kh-desktop-only">
+        <table class="kh-table kh-table-min-lg">
+          <thead>
+            <tr>
+              <th>{{ 'common.id' | translate }}</th>
+              <th>{{ 'common.name' | translate }}</th>
+              <th>{{ 'common.phone' | translate }}</th>
+              <th>{{ 'common.craft' | translate }}</th>
+              <th>{{ 'providersPages.areaCol' | translate }}</th>
+              <th>{{ 'providersPages.ratingCol' | translate }}</th>
+              <th>{{ 'common.status.label' | translate }}</th>
+              <th class="kh-cell-center">{{ 'providersPages.actions' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngIf="loading()"
+              [attr.aria-hidden]="true"
+            >
+              <td
+                *ngFor="let w of skeletonWidths"
+                class="kh-skeleton-cell"
+                [style.--sk-w]="w + '%'"
+              >
+                <span class="kh-sk kh-sk-line"></span>
+              </td>
+            </tr>
+
+            <tr *ngIf="!loading() && paged().length === 0">
+              <td class="kh-table-state" colspan="8">
+                <div class="kh-empty">
+                  <span class="kh-empty-icon"><i class="ri-hammer-line" aria-hidden="true"></i></span>
+                  <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+                  <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+                  <button
+                    *ngIf="noMatches()"
+                    type="button"
+                    class="kh-btn kh-empty-action"
+                    (click)="resetFilters()"
+                  >
+                    <i class="ri-close-circle-line" aria-hidden="true"></i>
+                    {{ 'common.listNoMatchesAction' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngFor="let u of paged(); trackBy: trackByProviderId">
+              <td class="kh-cell-id">#{{ u.id }}</td>
+
+              <td>
+                <div style="font-weight:700;max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" [title]="u.name">
+                  {{ u.name }}
+                </div>
+                <div class="kh-cell-soft" style="font-size:0.76rem;max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" [title]="u.address || ''">
+                  {{ u.address || '' }}
+                </div>
+              </td>
+
+              <td>
+                <span class="kh-cell-mono" dir="ltr" style="font-weight:600;">{{ u.phone || '—' }}</span>
+              </td>
+
+              <td class="kh-cell-soft">{{ craftLabelForProvider(u) }}</td>
+
+              <td class="kh-cell-soft">{{ u.area || '—' }}</td>
+
+              <!-- Rating -->
+              <td>
+                <span class="kh-rating-row">
+                  <ng-container *ngFor="let i of starIdx">
+                    <i class="kh-rating-star" [ngClass]="starIconClass(u.ratingAvg || 0, i)" aria-hidden="true"></i>
+                  </ng-container>
+                  <span style="font-weight:700;color:var(--kh-ink);white-space:nowrap;">{{ ratingText(u) }}</span>
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="kh-badge"
+                  [ngClass]="statusBadgeClass(u)"
+                >
+                  <span class="kh-badge-dot" aria-hidden="true"></span>
+                  {{ statusLabelKey(u) | translate }}
+                </span>
+              </td>
+
+              <td>
+                <div class="kh-cell-actions kh-cell-actions-center">
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openView(u)"
+                    [attr.aria-label]="'common.view' | translate"
+                    [attr.title]="'common.view' | translate"
+                  >
+                    <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <nav class="kh-pager" [attr.aria-label]="'common.paginationLabel' | translate">
+        <div class="kh-pager-info">
+          {{ 'common.showing' | translate }}
+          <strong>{{ rangeStart() }}</strong> – <strong>{{ rangeEnd() }}</strong>
+          {{ 'common.of' | translate }}
+          <strong>{{ total() }}</strong>
+        </div>
+
+        <div class="kh-pager-size">
+          <label class="kh-pager-size-label" for="craftsmen-page-size">
+            {{ 'common.rowsPerPage' | translate }}
+          </label>
+          <select
+            id="craftsmen-page-size"
+            class="kh-pager-size-select"
+            (change)="changeLimit($any($event.target).value)"
+          >
+            <option
+              *ngFor="let s of limitSizes"
+              [value]="s"
+              [selected]="s === limit()"
+            >
+              {{ s }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-pager-buttons">
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="prevPage()"
+            [disabled]="loading() || page() === 1"
+          >
+            {{ 'common.prev' | translate }}
+          </button>
+
+          <div class="kh-pager-page">
+            {{ 'common.page' | translate }}
+            <strong>{{ page() }}</strong> / <strong>{{ pages() }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="nextPage()"
+            [disabled]="loading() || page() >= pages()"
+          >
+            {{ 'common.next' | translate }}
+          </button>
+        </div>
+      </nav>
+</div>
+
+<!-- ================= View modal ================= -->
+<div *ngIf="viewOpen()" class="kh-modal">
+  <button type="button" class="kh-modal-overlay" (click)="closeView()" aria-label="Close"></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:58rem;"
+    tabindex="-1"
+    [khModalTrapActive]="viewOpen()"
+    (khModalTrapClosed)="closeView()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">
+          <ng-container *ngIf="viewProvider() as p; else viewTitleFallback">
+            {{ p.name || ('common.view' | translate) }}
+          </ng-container>
+          <ng-template #viewTitleFallback>
+            {{ 'common.view' | translate }}
+          </ng-template>
+        </h2>
+
+        <p class="kh-modal-hint" *ngIf="viewProviderId() as pid">
+          <span>#{{ pid }}</span>
+          <ng-container *ngIf="viewProvider() as p2">
+            <span> · </span>
+            <span style="font-weight:700;color:var(--kh-ink);">{{ craftLabelForProvider(p2) }}</span>
+          </ng-container>
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeView()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="viewLoading()" class="kh-empty">
+        <span class="kh-empty-icon"><i class="ri-loader-4-line kh-spin" aria-hidden="true"></i></span>
+        <strong>{{ 'common.loading' | translate }}</strong>
+      </div>
+
+      <div *ngIf="!viewLoading() && viewError()" class="kh-alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ viewError() }}</span>
+      </div>
+
+      <ng-container *ngIf="!viewLoading() && !viewError()">
+        <ng-container *ngIf="viewProvider() as p; else noView">
+          <!-- Details -->
+          <div class="kh-detail-grid">
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'common.phone' | translate }}</div>
+              <div class="kh-detail-value" dir="ltr">{{ p.phone || '—' }}</div>
+            </div>
+
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'common.craft' | translate }}</div>
+              <div class="kh-detail-value">{{ craftLabelForProvider(p) }}</div>
+            </div>
+
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'providersPages.areaCol' | translate }}</div>
+              <div class="kh-detail-value">{{ p.area || '—' }}</div>
+            </div>
+
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'providersPages.ratingCol' | translate }}</div>
+
+              <span class="kh-rating-row" style="margin-top:0.2rem;">
+                <ng-container *ngFor="let i of starIdx">
+                  <i class="kh-rating-star" [ngClass]="starIconClass(p.ratingAvg || 0, i)" aria-hidden="true"></i>
+                </ng-container>
+                <span style="font-weight:700;color:var(--kh-ink);">{{ ratingText(p) }}</span>
+              </span>
+            </div>
+
+            <div class="kh-detail-box" style="grid-column:1 / -1;">
+              <div class="kh-detail-label">{{ 'servicesPages.table.address' | translate }}</div>
+              <div class="kh-detail-value kh-detail-value-soft">{{ p.address || '—' }}</div>
+            </div>
+
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'common.status.label' | translate }}</div>
+              <div style="margin-top:0.2rem;">
+                <span
+                  class="kh-badge"
+                  [ngClass]="statusBadgeClass(p)"
+                >
+                  <span class="kh-badge-dot" aria-hidden="true"></span>
+                  {{ statusLabelKey(p) | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'providersPages.createdAt' | translate }}</div>
+              <div class="kh-detail-value">
+                {{ (p.createdAt ? (p.createdAt | date:'yyyy-MM-dd') : '—') }}
+              </div>
+            </div>
+
+            <div class="kh-detail-box" style="grid-column:1 / -1;">
+              <div class="kh-detail-label">{{ 'providersPages.workHours' | translate }}</div>
+              <div class="kh-detail-value">
+                {{ (p.workFrom || '—') }} — {{ (p.workTo || '—') }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Block info -->
+          <div
+            *ngIf="p.isBlocked"
+            class="kh-alert"
+            style="align-items:flex-start;"
+          >
+            <i class="ri-forbid-2-line" aria-hidden="true"></i>
+
+            <div style="min-width:0;">
+              <div style="font-weight:750;">{{ 'common.status.blocked' | translate }}</div>
+
+              <div style="font-size:0.76rem;font-weight:500;margin-top:0.3rem;">
+                {{ 'providersPages.blockCol' | translate }}:
+                <span style="font-weight:600;">{{ p.blockedReason || '—' }}</span>
+              </div>
+
+              <div style="font-size:0.76rem;font-weight:500;margin-top:0.15rem;">
+                {{ p.blockedAt ? (p.blockedAt | date:'yyyy-MM-dd') : '—' }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div>
+            <div class="kh-detail-label" style="font-size:0.7rem;margin-bottom:0.5rem;">{{ 'providersPages.actions' | translate }}</div>
+
+            <div class="kh-modal-fields" style="gap:0.5rem;">
+              <ng-container *ngIf="p.status === 'pending' && !p.isBlocked">
+                <button
+                  type="button"
+                  class="kh-btn kh-btn-primary"
+                  (click)="approve(p)"
+                  [disabled]="actingId() === p.id"
+                >
+                  <i class="ri-check-line" aria-hidden="true"></i>
+                  {{ 'providersPages.approve' | translate }}
+                </button>
+
+                <button
+                  type="button"
+                  class="kh-btn kh-btn-soft-danger"
+                  (click)="reject(p)"
+                  [disabled]="actingId() === p.id"
+                >
+                  <i class="ri-close-line" aria-hidden="true"></i>
+                  {{ 'providersPages.reject' | translate }}
+                </button>
+              </ng-container>
+
+              <button
+                *ngIf="!p.isBlocked"
+                type="button"
+                class="kh-btn kh-btn-soft-danger"
+                (click)="block(p)"
+                [disabled]="actingId() === p.id"
+              >
+                <i class="ri-forbid-2-line" aria-hidden="true"></i>
+                {{ 'providersPages.block' | translate }}
+              </button>
+
+              <button
+                *ngIf="p.isBlocked"
+                type="button"
+                class="kh-btn"
+                (click)="unblock(p)"
+                [disabled]="actingId() === p.id"
+              >
+                <i class="ri-shield-check-line" aria-hidden="true"></i>
+                {{ 'providersPages.unblock' | translate }}
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #noView>
+          <div class="kh-empty">
+            <span class="kh-empty-icon"><i class="ri-hammer-line" aria-hidden="true"></i></span>
+            <strong>{{ 'providersPages.noResults' | translate }}</strong>
+          </div>
+        </ng-template>
+      </ng-container>
+    </div>
+  </div>
+</div>

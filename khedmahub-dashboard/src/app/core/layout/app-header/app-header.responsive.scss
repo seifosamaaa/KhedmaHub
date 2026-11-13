@@ -1,0 +1,179 @@
+
+/* ============================================================
+   Appbar — responsive tiers + RTL refinements.
+   Split from the base stylesheet to respect component budgets.
+   ============================================================ */
+
+/* ---------- medium screens ---------- */
+@media (max-width: 1200px) {
+  .appbar {
+    padding: 0 12px;
+  }
+}
+
+/* ---------- hamburger (hidden on desktop, shown ≤1023px) ---------- */
+.menu-button {
+  display: none;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+
+  color: var(--kh-rail-ink);
+  background: var(--kh-rail-field);
+  border: 1px solid var(--kh-rail-line);
+  border-radius: 10px;
+}
+
+.menu-button i {
+  font-size: 17px;
+}
+
+.menu-button:hover {
+  background: var(--kh-rail-field-hover);
+}
+
+/* ---------- tablets (drawer era begins) ---------- */
+@media (max-width: 1023px) {
+  .menu-button {
+    display: inline-flex;
+  }
+
+  .page-chip {
+    max-width: 150px;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  .appbar {
+    gap: 7px;
+    padding: 0 10px;
+  }
+
+  .appbar-sep,
+  .page-chip {
+    display: none;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .brand-mark svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .brand-name {
+    font-size: 15.5px;
+  }
+
+  .brand-caption {
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .appbar-search {
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .search-input {
+    font-size: 12.5px;
+  }
+
+  .lang-opt {
+    min-width: 38px;
+    font-size: 11px;
+  }
+
+  .profile-btn {
+    padding-inline: 4px;
+  }
+
+  .profile-name,
+  .profile-chev {
+    display: none;
+  }
+}
+
+/* ---------- narrow phones ---------- */
+@media (max-width: 480px) {
+  .brand-copy {
+    display: none;
+  }
+
+  .appbar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .appbar-search {
+    flex: 1 1 120px;
+  }
+
+  /* Reclaim space for the search field: every fixed element shrinks. */
+  .menu-button {
+    width: 36px;
+    min-height: 36px;
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  .brand-mark svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .lang-seg {
+    padding: 2px;
+  }
+
+  .lang-opt {
+    min-width: 32px;
+    min-height: 26px;
+    padding: 0 4px;
+  }
+
+  .profile-btn {
+    padding-inline: 0;
+    gap: 5px;
+  }
+
+  .profile-ava {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appbar,
+  .appbar-search,
+  .lang-opt,
+  .profile-btn,
+  .profile-menu-item,
+  .search-item {
+    transition: none;
+  }
+}
+
+/* ---------- RTL refinements ---------- */
+[dir='rtl'] .brand-caption {
+  letter-spacing: 0;
+}
+
+[dir='rtl'] .profile-menu {
+  font-family: inherit;
+}

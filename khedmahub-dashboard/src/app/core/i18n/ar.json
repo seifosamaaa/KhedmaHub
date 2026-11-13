@@ -1,0 +1,641 @@
+{
+  "dashboardPages": {
+    "title": "لوحة التحكم",
+    "subtitle": "نظرة سريعة مع اختصارات لإضافة مستخدمين وخدمات وصنايعية.",
+    "statusOk": "النظام يعمل بشكل طبيعي",
+    "quick": {
+      "title": "إجراءات سريعة",
+      "hint": "نفّذ أهم العمليات بسرعة",
+      "addUser": {
+        "title": "إضافة مستخدم جديد",
+        "desc": "إنشاء حساب للوحة التحكم (مدير/مستخدم)."
+      },
+      "addService": {
+        "title": "إضافة خدمة جديدة",
+        "desc": "إنشاء خدمة جديدة وإتاحتها في الكتالوج."
+      },
+      "addProvider": {
+        "title": "إضافة صنايعي جديد",
+        "desc": "إضافة مزود جديد وبدء المراجعة."
+      }
+    },
+    "kpis": {
+      "users": "المستخدمون",
+      "services": "الخدمات",
+      "providers": "مقدمو الخدمات",
+      "orders": "الطلبات",
+      "clients": "العملاء"
+    },
+    "kpisHint": {
+      "users": "جميع المستخدمين المسجلين",
+      "services": "الخدمات العامة المتاحة",
+      "providers": "مقدمو الخدمات المسجلون",
+      "orders": "الطلبات المسجلة",
+      "clients": "جميع العملاء المسجلين"
+    },
+    "note": {
+      "title": "معلومة:",
+      "desc": "راجع الطلبات يوميًا واهتم بمراجعة الصنايعية لتسريع التشغيل."
+    },
+    "hero": {
+      "eyebrow": "نظرة عامة على الإدارة",
+      "title": "نظرة عامة على لوحة التحكم",
+      "description": "تابع نشاط المنصة وأدر مساحة العمل من مكان واحد.",
+      "statusLabel": "نظرة عامة على النظام",
+      "updating": "جارٍ تحديث البيانات…",
+      "updatedJustNow": "تم التحديث الآن",
+      "updatedAgo": "تم التحديث قبل {s} ثانية",
+      "autoRefresh": "التحديث التلقائي",
+      "seconds": "ثانية",
+      "refreshButton": "تحديث البيانات",
+      "refreshAria": "تحديث بيانات لوحة التحكم"
+    },
+    "alert": {
+      "title": "تعذّر تحميل بعض البيانات",
+      "description": "تحقق من الاتصال بالخادم. ستظل المؤشرات المتاحة معروضة."
+    },
+    "sections": {
+      "glance": {
+        "kicker": "ملخص سريع",
+        "title": "مؤشرات المنصة",
+        "lede": "ملخص مباشر لأهم عناصر المنصة."
+      },
+      "snapshot": {
+        "kicker": "البيانات الحالية",
+        "title": "توزيع المؤشرات",
+        "lede": "قارن الأعداد الحالية بين أقسام المنصة.",
+        "chartTitle": "ملخص المنصة",
+        "chartDesc": "الأشرطة تقارن كل مؤشر بأكبر عدد حالي.",
+        "chartLabel": "الإجماليات الحالية",
+        "footnote": "هذه مقارنة بين الإجماليات الحالية وليست رسمًا تاريخيًا للنمو أو التغيّر.",
+        "emptyTitle": "لا توجد بيانات للعرض بعد.",
+        "emptyHint": "ستظهر الأرقام هنا فور توفر السجلات."
+      },
+      "workspace": {
+        "kicker": "مساحة العمل",
+        "title": "إجراءات سريعة",
+        "lede": "انتقل مباشرةً إلى مهام الإدارة الشائعة."
+      },
+      "actions": {
+        "addUser": {
+          "title": "إضافة مستخدم",
+          "desc": "افتح إدارة المستخدمين لإضافة حساب جديد."
+        },
+        "serviceCategory": {
+          "title": "إضافة فئة خدمات",
+          "desc": "انتقل إلى الخدمات وابدأ إضافة فئة جديدة."
+        },
+        "providerCategory": {
+          "title": "إضافة فئة مقدمي الخدمات",
+          "desc": "افتح إدارة مقدمي الخدمات لإضافة فئة."
+        }
+      }
+    },
+    "kpiTotal": "الإجمالي",
+    "metricsCountLabel": "مؤشرات",
+    "footer": "خدمة هب · نظرة عامة على الإدارة"
+  },
+  "app": {
+    "brand": "لوحة KhedmaHub"
+  },
+  "common": {
+    "loading": "جاري التحميل...",
+    "items": "عنصر",
+    "item": "عنصر",
+    "add": "إضافة",
+    "optional": "اختياري",
+    "search": "بحث",
+    "searchPlaceholder": "بحث...",
+    "id": "ID",
+    "name": "الاسم",
+    "phone": "الموبايل",
+    "email": "البريد الإلكتروني",
+    "craft": "المهنة",
+    "catalog": "النوع",
+    "filter": "فلتر",
+    "showing": "عرض",
+    "of": "من",
+    "page": "صفحة",
+    "prev": "السابق",
+    "next": "التالي",
+    "signOut": "تسجيل الخروج",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "delete": "حذف",
+    "create": "إنشاء",
+    "update": "تحديث",
+    "edit": "تعديل",
+    "actions": "إجراءات",
+    "yes": "نعم",
+    "no": "لا",
+    "confirm": "تأكيد",
+    "view": "عرض",
+    "open": "فتح",
+    "copy": "نسخ",
+    "na": "غير متوفر",
+    "errors": {
+      "requestFailed": "فشل الطلب. راجع السجلات/السيرفر.",
+      "clear": "مسح"
+    },
+    "login": {
+      "subtitle": "لوحة تحكم بسيطة واحترافية",
+      "title": "تسجيل الدخول",
+      "subtitleHint": "أدخل بياناتك للمتابعة.",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "emailInvalid": "من فضلك أدخل بريد صحيح.",
+      "passwordMin": "كلمة المرور 6 أحرف على الأقل.",
+      "show": "إظهار",
+      "hide": "إخفاء",
+      "rememberMe": "تذكرني",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "submit": "دخول",
+      "submitting": "جاري الدخول...",
+      "langToggle": "تغيير اللغة",
+      "errors": {
+        "invalidCredentials": "بيانات الدخول غير صحيحة.",
+        "unreachable": "السيرفر غير متاح (اتأكد إن backend شغال على 4000).",
+        "failed": "فشل تسجيل الدخول."
+      }
+    },
+    "status": {
+      "label": "الحالة",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "pending": "معلّق",
+      "blocked": "محظور",
+      "accepted": "مقبول",
+      "done": "منتهي",
+      "canceled": "ملغي",
+      "rejected": "مرفوض",
+      "view": "عرض",
+      "open": "فتح",
+      "copy": "نسخ",
+      "na": "غير متوفر"
+    },
+    "paginationLabel": "التنقل بين الصفحات",
+    "rowsPerPage": "عدد السجلات في الصفحة",
+    "listEmptyTitle": "لا توجد سجلات بعد",
+    "listEmptyHint": "لم تتم إضافة أي سجل حتى الآن. ستظهر السجلات الجديدة هنا.",
+    "listNoMatchesTitle": "لا توجد نتائج مطابقة",
+    "listNoMatchesHint": "لا توجد سجلات مطابقة لبحثك أو الفلاتر الحالية.",
+    "listNoMatchesAction": "مسح الفلاتر",
+    "validation": {
+      "nameRequired": "الاسم مطلوب",
+      "basePriceInvalid": "يجب أن يكون السعر الأساسي رقماً صالحاً (>= 0)",
+      "missingEditId": "معرّف التعديل مفقود"
+    },
+    "forgot": {
+      "subtitle": "استعادة كلمة المرور",
+      "title": "نسيت كلمة المرور",
+      "stepEmail": "البريد",
+      "stepCode": "الرمز",
+      "stepNewPassword": "كلمة جديدة",
+      "email": "البريد الإلكتروني",
+      "sendCode": "إرسال رمز التحقق",
+      "sending": "جارٍ الإرسال...",
+      "codeSentTo": "أرسلنا رمز تحقق إلى:",
+      "devOtpHint": "للتطوير فقط — رمز التحقق (لا يظهر في الإنتاج)",
+      "code": "رمز التحقق",
+      "codeInvalid": "أدخل الرمز المكوّن من 6 أرقام.",
+      "verifyCode": "تحقق من الرمز",
+      "newPassword": "كلمة المرور الجديدة",
+      "confirmPassword": "تأكيد كلمة المرور الجديدة",
+      "updatePassword": "تحديث كلمة المرور",
+      "updating": "جارٍ التحديث...",
+      "success": "تم تحديث كلمة المرور بنجاح.",
+      "done": "تم تحديث كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.",
+      "backToLogin": "العودة لتسجيل الدخول",
+      "rules": {
+        "minLength": "٨ أحرف على الأقل",
+        "maxLength": "٧٢ حرفًا كحد أقصى (حد داخلي)",
+        "uppercase": "حرف إنجليزي كبير (A-Z)",
+        "lowercase": "حرف إنجليزي صغير (a-z)",
+        "digit": "رقم (0-9)",
+        "special": "رمز خاص (مثل ! @ # $)",
+        "noWhitespace": "بدون مسافات"
+      },
+      "errors": {
+        "invalidCode": "الرمز غير صحيح أو منتهي الصلاحية.",
+        "mismatch": "كلمتا المرور غير متطابقتين.",
+        "unreachable": "الخادم غير متصل.",
+        "failed": "فشلت العملية. حاول مرة أخرى.",
+        "notVerified": "يرجى التحقق من الرمز أولاً."
+      },
+      "noCode": "لم يصلك الرمز؟",
+      "resend": "إعادة إرسال الرمز",
+      "resendIn": "إعادة الإرسال بعد {{seconds}} ثانية",
+      "verifying": "جارٍ التحقق...",
+      "codeResent": "تم إرسال رمز جديد.",
+      "codeDigit": "الرقم"
+    }
+  },
+  "nav": {
+    "menuTitle": "القائمة",
+    "choosePage": "اختر صفحة",
+    "systemReady": "النظام جاهز للعمل",
+    "dashboard": "لوحة التحكم",
+    "clients": "العملاء",
+    "users": "المستخدمين",
+    "providers": "الصنايعية",
+    "craftsmen": "أنواع الصنايعية",
+    "craftsmenList": "قائمة الصنايعية",
+    "services": "الخدمات",
+    "catalog": "الكتالوج",
+    "serviceList": "قائمة الخدمات",
+    "orders": "الطلبات"
+  },
+  "providersPages": {
+    "viewProviderTitle": "عرض الحرفي",
+    "rejectReason": "مرفوض من لوحة التحكم",
+    "blockReason": "محظور من لوحة التحكم",
+    "craftsmenTitle": "أنواع الصنايعية",
+    "craftsmenHint": "اختر نوع الصنايعي لعرض القائمة",
+    "searchPlaceholder": "بحث بالاسم / المعرّف / الرقم",
+    "basePrice": "السعر الأساسي",
+    "craftsmenListTitle": "قائمة الصنايعية",
+    "all": "الكل",
+    "noResults": "لا توجد نتائج حالياً",
+    "newCategory": "إضافة نوع",
+    "editCategory": "تعديل النوع",
+    "deleteCategory": "حذف النوع",
+    "openList": "فتح القائمة",
+    "nameLabel": "الاسم",
+    "slugLabel": "Slug",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "providersCount": "عدد الصنايعية",
+    "categoryFormHint": "إضافة/تعديل نوع الصنايعي (Name + Slug).",
+    "namePlaceholder": "مثال: كهربائي",
+    "slugPlaceholder": "مثال: electrician",
+    "deleteHint": "هذه العملية لا يمكن التراجع عنها.",
+    "confirmDeleteTitle": "تأكيد الحذف",
+    "confirmDelete": "هل أنت متأكد من حذف النوع \"{name}\"؟",
+    "errors": {
+      "nameRequired": "الاسم مطلوب.",
+      "missingEditId": "لا يوجد معرّف للتعديل."
+    },
+    "filtersTitle": "فلاتر البحث",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "searchLabel": "بحث (اسم / موبايل/ ID / مهنة)",
+    "statusLabel": "حالة الطلب",
+    "blockedLabel": "الحظر",
+    "craftLabel": "المهنة",
+    "sortLabel": "الترتيب",
+    "sortNewest": "الأحدث",
+    "sortOldest": "الأقدم",
+    "sortNameAZ": "الاسم (A → Z)",
+    "statusRejected": "مرفوض",
+    "unblocked": "غير محظور",
+    "actions": "الإجراءات",
+    "approve": "قبول",
+    "reject": "رفض",
+    "block": "حظر",
+    "unblock": "إلغاء الحظر",
+    "more": "إجراءات",
+    "copyPhone": "نسخ الموبايل",
+    "area": "المنطقة",
+    "workHours": "مواعيد العمل",
+    "createdAt": "تاريخ الإنشاء",
+    "areaLabel": "المنطقة",
+    "areaPlaceholder": "مثال: مدينة نصر",
+    "minRatingLabel": "أقل تقييم",
+    "anyRating": "أي تقييم",
+    "areaCol": "المنطقة",
+    "addressCol": "العنوان",
+    "ratingCol": "التقييم",
+    "ratingHint": "Avg (Count)",
+    "blockCol": "الحظر",
+    "blockedAt": "تاريخ الحظر",
+    "blockedReason": "سبب الحظر",
+    "documentsCol": "المستندات",
+    "documentsTitle": "مستندات المزود",
+    "docMissing": "لا توجد مستندات",
+    "docReviewStatus": "حالة المراجعة",
+    "docReviewNote": "ملاحظة المراجعة",
+    "docReviewNotePlaceholder": "اكتب ملاحظة (اختياري)",
+    "idFront": "الوجه الأمامي للهوية",
+    "idBack": "الوجه الخلفي للهوية",
+    "markPending": "وضع كمعلق",
+    "approveDoc": "الموافقة",
+    "rejectDoc": "رفض",
+    "docStatus": {
+      "pending": "معلق",
+      "approved": "موافق",
+      "rejected": "مرفوض"
+    }
+  },
+  "servicesPages": {
+    "catalogTitle": "كتالوج الخدمات",
+    "catalogHint": "إدارة كتالوج الخدمات وتصنيفها لتسهيل التنظيم والبحث.",
+    "serviceListTitle": "قائمة الخدمات",
+    "noResults": "لا توجد نتائج حالياً",
+    "all": "الكل",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "searchPlaceholder": "بحث (اسم / هاتف)...",
+    "catalog": {
+      "searchPlaceholder": "بحث بالاسم / المعرّف / الرقم..."
+    },
+    "serviceList": {
+      "searchPlaceholder": "بحث بالاسم / الهاتف / الرقم..."
+    },
+    "areaPlaceholder": "مثال: مدينة نصر",
+    "openMap": "فتح الخريطة",
+    "viewDetailsTitle": "تفاصيل الخدمة",
+    "table": {
+      "area": "المنطقة",
+      "address": "العنوان",
+      "workHours": "مواعيد العمل",
+      "rating": "التقييم",
+      "ratingHint": "متوسط (عدد)",
+      "coordinates": "الإحداثيات",
+      "actions": "إجراءات",
+      "menuUrl": "رابط المنيو",
+      "createdAt": "تاريخ الإنشاء",
+      "updatedAt": "آخر تحديث"
+    },
+    "newCategory": "إضافة نوع",
+    "editCategory": "تعديل النوع",
+    "deleteCategory": "حذف النوع",
+    "openList": "فتح القائمة",
+    "nameLabel": "الاسم",
+    "slugLabel": "Slug",
+    "servicesCount": "عدد الخدمات",
+    "categoryFormHint": "إضافة/تعديل نوع الخدمة (Name + Slug).",
+    "namePlaceholder": "مثال: مطاعم",
+    "slugPlaceholder": "مثال: restaurants",
+    "deleteHint": "هذه العملية لا يمكن التراجع عنها.",
+    "confirmDeleteTitle": "تأكيد الحذف",
+    "confirmDelete": "هل أنت متأكد من الحذف  ؟",
+    "errors": {
+      "nameRequired": "الاسم مطلوب.",
+      "missingEditId": "لا يوجد معرّف للتعديل."
+    },
+    "filtersTitle": "فلاتر البحث",
+    "searchLabel": "بحث (اسم / هاتف)",
+    "areaLabel": "المنطقة",
+    "minRatingLabel": "أقل تقييم",
+    "anyRating": "أي تقييم",
+    "statusLabel": "الحالة",
+    "sortLabel": "الترتيب",
+    "sortNewest": "الأحدث",
+    "sortOldest": "الأقدم",
+    "catalogLabel": "الكتالوج",
+    "catalogAll": "كل الكتالوجات",
+    "tableTitle": "الخدمات",
+    "tablePhone": "الهاتف",
+    "tableCatalog": "الكتالوج",
+    "catalogs": {
+      "restaurants": "مطاعم",
+      "pharmacies": "صيدليات",
+      "supermarkets": "سوبر ماركت"
+    }
+  },
+  "ordersPages": {
+    "title": "الطلبات",
+    "subtitle": "كل الطلبات بين العملاء والصنايعية",
+    "orders": "طلبات",
+    "order": "الطلب",
+    "client": "العميل",
+    "provider": "الصنايعي",
+    "all": "الكل",
+    "reset": "إعادة ضبط",
+    "sortLabel": "الترتيب",
+    "sortNewest": "الأحدث",
+    "sortOldest": "الأقدم",
+    "newOrder": "طلب جديد",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "searchPlaceholder": "بحث (رقم الطلب / العميل / الصنايعي/ المهنة )",
+    "noResults": "لا توجد طلبات حالياً",
+    "note": "ملاحظة",
+    "noNote": "—",
+    "createdAt": "تاريخ الإنشاء",
+    "stats": {
+      "total": "إجمالي الطلبات"
+    },
+    "createTitle": "إنشاء طلب",
+    "createHint": "إنشاء طلب جديد (يدويًا) بإدخال clientId و providerId.",
+    "viewTitle": "تفاصيل الطلب",
+    "viewHint": "عرض وتعديل الطلب + مراجعة التاريخ للعميل والصنايعي.",
+    "editSection": "تعديل سريع",
+    "accept": "قبول",
+    "reject": "رفض",
+    "saving": "جارٍ الحفظ...",
+    "deleting": "جارٍ الحذف...",
+    "actions": {
+      "accept": "قبول",
+      "pending": "معلّق",
+      "reject": "رفض"
+    },
+    "timeline": {
+      "title": "تسلسل الحالة",
+      "createdAt": "تاريخ الإنشاء",
+      "acceptedAt": "تاريخ القبول",
+      "rejectedAt": "تاريخ الرفض"
+    },
+    "edit": {
+      "title": "تعديل الملاحظة",
+      "hint": "تحديث ملاحظة الطلب (اختياري)."
+    },
+    "fields": {
+      "status": "الحالة",
+      "createdAt": "تاريخ الإنشاء",
+      "acceptedAt": "تاريخ القبول",
+      "rejectedAt": "تاريخ الرفض"
+    },
+    "form": {
+      "clientId": "Client ID",
+      "providerId": "Provider ID",
+      "clientIdPh": "مثال: 12",
+      "providerIdPh": "مثال: 55",
+      "notePh": "اكتب ملاحظة (اختياري)",
+      "requiredPositive": "يجب إدخال رقم صحيح أكبر من 0."
+    },
+    "history": {
+      "client": "تاريخ العميل",
+      "provider": "تاريخ الصنايعي",
+      "noHistory": "لا يوجد تاريخ متاح."
+    },
+    "delete": {
+      "title": "حذف الطلب",
+      "hint": "للتأكيد اكتب رقم الطلب  ثم اضغط حذف.",
+      "placeholder": "اكتب رقم الطلب للتأكيد",
+      "warning": "تنبيه: لا يمكن التراجع عن هذا الإجراء.",
+      "confirmTitle": "تأكيد الحذف",
+      "confirmText": "هل أنت متأكد من حذف الطلب؟"
+    },
+    "ids": {
+      "clientId": "معرّف العميل",
+      "providerId": "معرّف الصنايعي"
+    }
+  },
+  "crafts": {
+    "blacksmith": "حداد",
+    "carpenter": "نجار",
+    "painter": "نقاش",
+    "plumber": "سباك",
+    "electrician": "كهربائي",
+    "mechanic": "ميكانيكي",
+    "haddad": "حداد",
+    "najar": "نجار",
+    "naqqash": "نقاش"
+  },
+  "adminUsers": {
+    "title": "مستخدمو الإدارة",
+    "subtitle": "إدارة حسابات لوحة التحكم (مدير/مستخدم).",
+    "newUser": "+ مستخدم جديد",
+    "searchPlaceholder": "بحث بالبريد الإلكتروني...",
+    "usersCountLabel": "مستخدم",
+    "noUsers": "لا يوجد مستخدمون.",
+    "sortLabel": "الترتيب",
+    "sortNewest": "الأحدث",
+    "sortOldest": "الأقدم",
+    "filtersTitle": "فلاتر البحث",
+    "searchLabel": "البحث بالبريد الإلكتروني أو المعرّف",
+    "roleFilterLabel": "الصلاحية",
+    "roleFilterAll": "الكل",
+    "paginationLabel": "التنقل بين صفحات المستخدمين",
+    "table": {
+      "id": "المعرّف",
+      "email": "البريد الإلكتروني",
+      "role": "الصلاحية",
+      "created": "تاريخ الإنشاء",
+      "actions": "الإجراءات"
+    },
+    "roles": {
+      "admin": "مدير",
+      "user": "مستخدم"
+    },
+    "actions": {
+      "edit": "تعديل",
+      "delete": "حذف",
+      "cancel": "إلغاء",
+      "create": "إنشاء",
+      "update": "تحديث",
+      "saving": "جارٍ الحفظ..."
+    },
+    "modal": {
+      "createTitle": "إنشاء مستخدم",
+      "editTitle": "تعديل مستخدم",
+      "createHint": "إضافة حساب جديد للوحة التحكم.",
+      "editHint": "تحديث البريد/الصلاحية، مع إمكانية تغيير كلمة المرور."
+    },
+    "form": {
+      "email": "البريد الإلكتروني",
+      "emailPlaceholder": "user@company.com",
+      "emailInvalid": "من فضلك أدخل بريدًا إلكترونيًا صحيحًا.",
+      "role": "الصلاحية",
+      "password": "كلمة المرور",
+      "passwordRequired": "(مطلوبة)",
+      "passwordOptional": "(اتركها فارغة للاحتفاظ بالحالية)",
+      "passwordPlaceholder": "حد أدنى 8 أحرف",
+      "passwordInvalid": "كلمة المرور يجب ألا تقل عن 8 أحرف."
+    },
+    "confirmDelete": "حذف المستخدم \"{email}\"؟",
+    "errors": {
+      "noUserSelected": "لا يوجد مستخدم محدد للتعديل.",
+      "requestFailed": "فشل الطلب. راجع السجلات/السيرفر."
+    },
+    "deleteModal": {
+      "title": "تأكيد الحذف",
+      "hint": "اكتب بريد المستخدم للتأكيد قبل الحذف.",
+      "warning": "تنبيه: لا يمكن التراجع عن هذا الإجراء.",
+      "confirmLabel": "بريد التأكيد",
+      "confirmPlaceholder": "اكتب البريد كما هو بالضبط",
+      "required": "هذا الحقل مطلوب.",
+      "mismatch": "البريد لا يطابق بريد المستخدم.",
+      "deleteBtn": "حذف",
+      "deleting": "جارٍ الحذف..."
+    }
+  },
+  "clients": {
+    "title": "العملاء",
+    "subtitle": "عرض العملاء المسجلين وإدارة العرض والحذف.",
+    "usersCountLabel": "عميل",
+    "searchPlaceholder": "ابحث بالاسم أو الهاتف ",
+    "empty": "لا توجد نتائج حالياً.",
+    "openMap": "فتح الخريطة",
+    "area": "المنطقة",
+    "address": "العنوان",
+    "searchMainLabel": "ابحث بالاسم أو الهاتف ",
+    "searchPlaceLabel": "الموقع",
+    "searchPlacePlaceholder": "ابحث بالمنطقة أو العنوان",
+    "sort": {
+      "newest": "الأحدث",
+      "oldest": "الأقدم"
+    },
+    "fields": {
+      "id": "ID",
+      "name": "الاسم",
+      "phone": "الهاتف",
+      "area": "المنطقة",
+      "address": "العنوان",
+      "location": "الموقع",
+      "created": "تاريخ الإنشاء",
+      "actions": "إجراءات"
+    },
+    "actions": {
+      "view": "عرض",
+      "delete": "حذف",
+      "close": "إغلاق",
+      "cancel": "إلغاء"
+    },
+    "viewModal": {
+      "title": "تفاصيل العميل",
+      "hint": "نظرة سريعة على بيانات العميل."
+    },
+    "deleteModal": {
+      "title": "تأكيد الحذف",
+      "hint": "اكتب اسم العميل للتأكيد قبل الحذف.",
+      "warning": "تنبيه: لا يمكن التراجع عن هذا الإجراء.",
+      "confirmLabel": "اسم التأكيد",
+      "confirmPlaceholder": "اكتب الاسم كما هو بالضبط",
+      "required": "هذا الحقل مطلوب.",
+      "mismatch": "الاسم لا يطابق اسم العميل.",
+      "deleteBtn": "حذف",
+      "deleting": "جارٍ الحذف..."
+    },
+    "errors": {
+      "authMissing": "لا يوجد Dashboard token. اعمل تسجيل دخول أولاً.",
+      "requestFailed": "فشل الطلب. راجع الـ console / server logs.",
+      "noClientSelected": "لم يتم اختيار عميل."
+    },
+    "filtersTitle": "فلاتر البحث",
+    "emptyHint": "جرّب تعديل البحث أو إعادة ضبط الفلاتر.",
+    "emptyNoDataTitle": "لا يوجد عملاء بعد",
+    "emptyNoDataHint": "سيظهر العملاء هنا بمجرد إضافتهم.",
+    "emptyNoMatchesTitle": "لا توجد نتائج مطابقة",
+    "emptyNoMatchesHint": "لا يوجد ما يطابق البحث الحالي. جرّب كلمات أخرى أو امسح البحث.",
+    "emptyNoMatchesAction": "مسح البحث",
+    "pageRowsLabel": "عدد الصفوف",
+    "clear": "مسح",
+    "sortGroupAria": "ترتيب القائمة"
+  },
+  "header": {
+    "menuAria": "فتح القائمة الجانبية",
+    "menuTitle": "القائمة الجانبية",
+    "brandAria": "خدمة هاب - لوحة التحكم",
+    "brandCaption": "لوحة تحكم الإدارة",
+    "welcome": "أهلاً بعودتك،",
+    "roleAdmin": "مدير",
+    "roleUser": "مستخدم",
+    "switchToArabic": "التبديل إلى العربية",
+    "switchToEnglish": "التبديل إلى الإنجليزية",
+    "signOut": "تسجيل الخروج",
+    "searchPlaceholder": "ابحث عن عميل…",
+    "searchAria": "البحث عن العملاء",
+    "searchLoading": "جارٍ البحث…",
+    "searchNoResults": "لا يوجد عملاء مطابقون",
+    "account": "الحساب",
+    "languageGroup": "اللغة"
+  },
+  "sidebar": {
+    "workspace": "مساحة العمل",
+    "close": "إغلاق القائمة",
+    "mainNav": "القائمة الرئيسية",
+    "brandTagline": "إدارة أسهل، خدمة أفضل",
+    "signOut": "تسجيل الخروج"
+  }
+}

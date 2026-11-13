@@ -1,0 +1,95 @@
+# =============================================================================
+# KhedmaHub CI — TESTS ONLY (no deployment)
+#
+# PROPOSED workflow added during the Phase 3 pre-production audit.
+# This workflow runs automated tests and a production build only. It contains
+# NO deploy jobs and cannot reach any server, database, or cloud account
+# beyond the ephemeral CI service containers it starts itself.
+#
+# Owner review required before this file is ever committed. It is NOT active
+# until that commit happens (the repo currently has no committed workflows).
+# =============================================================================
+
+name: CI (tests only)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: khedmahub-backend
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: cirootpw
+          MYSQL_DATABASE: khedmahub_ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pcirootpw"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      NODE_ENV: development
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: cirootpw
+      DB_NAME: khedmahub_ci
+      JWT_SECRET_DASHBOARD: ci-only-secret-not-for-production-0123456789
+      JWT_EXPIRES_IN: 1d
+      AUTO_SEED: "true"
+      SEED_ADMIN_EMAIL: admin@dakrory.com
+      SEED_ADMIN_PASSWORD: Admin12345
+      DB_SYNC_ALTER: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: khedmahub-backend/package-lock.json
+      - run: npm ci
+      - run: node src/server.js &
+      - run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4000/health && break
+            sleep 2
+          done
+      - run: npm test
+
+  dashboard-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: khedmahub-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: khedmahub-dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test --
+      - run: npm run build
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true # advisory until the Phase-3 audit findings are patched
+    strategy:
+      matrix:
+        package: [khedmahub-backend, khedmahub-dashboard]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --omit=dev
+        working-directory: ${{ matrix.package }}
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: ${{ matrix.package }}

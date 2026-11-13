@@ -1,0 +1,585 @@
+<div class="kh-page">
+  <!-- ================= Page header (outside the panel, Clients pattern) ================= -->
+  <header class="kh-page-head">
+    <div class="kh-page-head-copy">
+      <h1 class="kh-page-title">{{ 'ordersPages.title' | translate }}</h1>
+      <p class="kh-page-lede">{{ 'ordersPages.subtitle' | translate }}</p>
+    </div>
+
+    <div class="kh-page-actions">
+      <div class="kh-segmented">
+        <span class="kh-segmented-label" aria-hidden="true">
+          {{ 'ordersPages.sortLabel' | translate }}
+        </span>
+
+        <div class="kh-segmented-track">
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'newest'"
+            (click)="onChangeSort('newest')"
+            [disabled]="loading()"
+          >
+            {{ 'ordersPages.sortNewest' | translate }}
+          </button>
+
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'oldest'"
+            (click)="onChangeSort('oldest')"
+            [disabled]="loading()"
+          >
+            {{ 'ordersPages.sortOldest' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="kh-btn" (click)="resetFilters()" [disabled]="loading()">
+        <i class="ri-refresh-line" aria-hidden="true"></i>
+        {{ 'ordersPages.resetFilters' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Stats band (Dashboard metric language) ================= -->
+  <section class="kh-stats" [attr.aria-busy]="statsLoading()">
+    <div class="kh-stat-card">
+      <span class="kh-stat-label"><i class="ri-file-list-3-line" aria-hidden="true"></i>{{ 'ordersPages.stats.total' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? ('common.loading' | translate) : totalRequests() }}</span>
+      <span *ngIf="statsError()" class="kh-detail-value-soft" style="color:#a63636;font-size:0.72rem;">{{ statsError() }}</span>
+    </div>
+
+    <div class="kh-stat-card kh-stat-tint-warning">
+      <span class="kh-stat-label"><i class="ri-time-line" aria-hidden="true"></i>{{ 'common.status.pending' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().pending }}</span>
+    </div>
+
+    <div class="kh-stat-card kh-stat-tint-success">
+      <span class="kh-stat-label"><i class="ri-check-double-line" aria-hidden="true"></i>{{ 'common.status.accepted' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().accepted }}</span>
+    </div>
+
+    <div class="kh-stat-card kh-stat-tint-danger">
+      <span class="kh-stat-label"><i class="ri-close-circle-line" aria-hidden="true"></i>{{ 'common.status.rejected' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().rejected }}</span>
+    </div>
+  </section>
+
+  <!-- ================= Records: direct in flow (Clients pattern) ================= -->
+  <!-- Error -->
+      <div *ngIf="error()" class="kh-alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ error() }}</span>
+      </div>
+
+      <!-- Filters -->
+      <section class="kh-filters" [attr.aria-label]="'common.filter' | translate">
+        <div class="kh-filters-head">
+          <div class="kh-filters-title">
+            <i class="ri-filter-3-line" aria-hidden="true"></i>
+            {{ 'common.status.label' | translate }}
+          </div>
+        </div>
+
+        <div class="kh-filters-grid">
+          <div class="kh-field kh-filter-span2">
+            <label class="kh-field-label" for="orders-q">{{ 'common.search' | translate }}</label>
+            <div class="kh-field-input has-clear">
+              <i class="ri-search-line" aria-hidden="true"></i>
+              <input
+                id="orders-q"
+                type="text"
+                class="kh-txt-input"
+                [value]="q()"
+                [placeholder]="'ordersPages.searchPlaceholder' | translate"
+                (input)="onSearch($any($event.target).value)"
+              />
+              <button
+                *ngIf="q()"
+                type="button"
+                class="kh-field-clear"
+                (click)="onSearch('')"
+                [attr.aria-label]="'common.errors.clear' | translate"
+                [title]="'common.errors.clear' | translate"
+              >
+                <i class="ri-close-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="kh-field kh-filter-span2">
+            <span class="kh-field-label">{{ 'common.status.label' | translate }}</span>
+            <div class="kh-segmented-track" role="group" [attr.aria-label]="'common.status.label' | translate">
+              <button
+                type="button"
+                class="kh-segmented-btn"
+                [class.kh-segmented-btn-active]="status() === 'all'"
+                (click)="setStatus('all')"
+              >
+                {{ 'ordersPages.all' | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="kh-segmented-btn"
+                [class.kh-segmented-btn-active]="status() === 'pending'"
+                (click)="setStatus('pending')"
+              >
+                {{ 'common.status.pending' | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="kh-segmented-btn"
+                [class.kh-segmented-btn-active]="status() === 'accepted'"
+                (click)="setStatus('accepted')"
+              >
+                {{ 'common.status.accepted' | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="kh-segmented-btn"
+                [class.kh-segmented-btn-active]="status() === 'rejected'"
+                (click)="setStatus('rejected')"
+              >
+                {{ 'common.status.rejected' | translate }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile / tablet cards -->
+      <div class="kh-cards kh-mobile-only">
+        <article
+          *ngIf="loading()"
+          class="kh-card"
+          aria-hidden="true"
+        >
+          <span class="kh-sk kh-sk-title" style="width:40%;"></span>
+          <span class="kh-sk kh-sk-line"></span>
+          <span class="kh-sk kh-sk-line" style="width:70%;"></span>
+          <span class="kh-sk kh-sk-line" style="width:55%;"></span>
+        </article>
+
+        <div *ngIf="!loading() && total() === 0" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-file-search-line" aria-hidden="true"></i></span>
+          <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+          <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+          <button
+            *ngIf="noMatches()"
+            type="button"
+            class="kh-btn kh-empty-action"
+            (click)="resetFilters()"
+          >
+            <i class="ri-close-circle-line" aria-hidden="true"></i>
+            {{ 'common.listNoMatchesAction' | translate }}
+          </button>
+        </div>
+
+        <article *ngFor="let o of paged(); trackBy: trackById" class="kh-card">
+          <div class="kh-card-head">
+            <div class="kh-page-head-copy">
+              <div class="kh-cell-id">#{{ o.id }}</div>
+              <div class="kh-cell-soft" style="font-size:0.78rem;">
+                {{ o.Provider?.name || ('common.na' | translate) }}
+              </div>
+            </div>
+
+            <span class="kh-badge" [ngClass]="badgeClass(o.status)">
+              <span class="kh-badge-dot" aria-hidden="true"></span>
+              {{ ('common.status.' + o.status) | translate }}
+            </span>
+          </div>
+
+          <dl class="kh-card-fields">
+            <div class="kh-field">
+              <dt>{{ 'ordersPages.client' | translate }}</dt>
+              <dd>{{ o.Client?.name || ('common.na' | translate) }}</dd>
+            </div>
+
+            <div class="kh-field" *ngIf="o.Provider?.CraftCategory?.name">
+              <dt>{{ 'common.craft' | translate }}</dt>
+              <dd>{{ o.Provider?.CraftCategory?.name }}</dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ 'ordersPages.note' | translate }}</dt>
+              <dd>
+                {{ ($any(o).note || o.note) ? (($any(o).note || o.note)) : ('ordersPages.noNote' | translate) }}
+              </dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ 'ordersPages.createdAt' | translate }}</dt>
+              <dd>{{ o.createdAt ? (o.createdAt | date:'medium') : ('common.na' | translate) }}</dd>
+            </div>
+          </dl>
+
+          <div class="kh-card-actions">
+            <button
+              type="button"
+              class="kh-btn kh-grow"
+              (click)="openView(o.id)"
+              [attr.aria-label]="'common.view' | translate"
+              [attr.title]="'common.view' | translate"
+            >
+              <i class="ri-eye-line" aria-hidden="true"></i>
+              <span>{{ 'common.view' | translate }}</span>
+            </button>
+
+            <button type="button" class="kh-icon-btn kh-icon-btn-danger" (click)="openDelete(o)" [attr.aria-label]="'common.delete' | translate" [attr.title]="'common.delete' | translate">
+              <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="kh-table-scroll kh-desktop-only">
+        <table class="kh-table kh-table-min-lg">
+          <thead>
+            <tr>
+              <th>{{ 'ordersPages.order' | translate }}</th>
+              <th>{{ 'ordersPages.client' | translate }}</th>
+              <th>{{ 'ordersPages.provider' | translate }}</th>
+              <th>{{ 'common.craft' | translate }}</th>
+              <th>{{ 'common.status.label' | translate }}</th>
+              <th>{{ 'ordersPages.createdAt' | translate }}</th>
+              <th class="kh-cell-center">{{ 'common.actions' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngIf="loading()"
+              [attr.aria-hidden]="true"
+            >
+              <td
+                *ngFor="let w of skeletonWidths"
+                class="kh-skeleton-cell"
+                [style.--sk-w]="w + '%'"
+              >
+                <span class="kh-sk kh-sk-line"></span>
+              </td>
+            </tr>
+
+            <tr *ngIf="!loading() && total() === 0">
+              <td class="kh-table-state" colspan="7">
+                <div class="kh-empty">
+                  <span class="kh-empty-icon"><i class="ri-file-search-line" aria-hidden="true"></i></span>
+                  <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+                  <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+                  <button
+                    *ngIf="noMatches()"
+                    type="button"
+                    class="kh-btn kh-empty-action"
+                    (click)="resetFilters()"
+                  >
+                    <i class="ri-close-circle-line" aria-hidden="true"></i>
+                    {{ 'common.listNoMatchesAction' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngFor="let o of paged(); trackBy: trackById">
+              <td class="kh-cell-id">#{{ o.id }}</td>
+              <td>{{ o.Client?.name || ('common.na' | translate) }}</td>
+              <td>{{ o.Provider?.name || ('common.na' | translate) }}</td>
+              <td class="kh-cell-soft">{{ o.Provider?.CraftCategory?.name || ('common.na' | translate) }}</td>
+
+              <td>
+                <span class="kh-badge" [ngClass]="badgeClass(o.status)">
+                  <span class="kh-badge-dot" aria-hidden="true"></span>
+                  {{ ('common.status.' + o.status) | translate }}
+                </span>
+              </td>
+
+              <td class="kh-cell-soft">
+                {{ o.createdAt ? (o.createdAt | date:'short') : ('common.na' | translate) }}
+              </td>
+
+              <td>
+                <div class="kh-cell-actions kh-cell-actions-center">
+                  <button type="button" class="kh-icon-btn" (click)="openView(o.id)" [attr.aria-label]="'common.view' | translate" [attr.title]="'common.view' | translate">
+                    <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button type="button" class="kh-icon-btn kh-icon-btn-danger" (click)="openDelete(o)" [attr.aria-label]="'common.delete' | translate" [attr.title]="'common.delete' | translate">
+                    <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <nav class="kh-pager" [attr.aria-label]="'common.paginationLabel' | translate">
+        <div class="kh-pager-info">
+          {{ 'common.showing' | translate }}
+          <strong>{{ rangeStart() }}</strong> – <strong>{{ rangeEnd() }}</strong>
+          {{ 'common.of' | translate }}
+          <strong>{{ total() }}</strong>
+        </div>
+
+        <div class="kh-pager-size">
+          <label class="kh-pager-size-label" for="orders-page-size">
+            {{ 'common.rowsPerPage' | translate }}
+          </label>
+          <select
+            id="orders-page-size"
+            class="kh-pager-size-select"
+            (change)="changeLimit($any($event.target).value)"
+          >
+            <option
+              *ngFor="let s of limitSizes"
+              [value]="s"
+              [selected]="s === limit()"
+            >
+              {{ s }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-pager-buttons">
+          <button type="button" class="kh-btn" (click)="prevPage()" [disabled]="loading() || page() === 1">
+            {{ 'common.prev' | translate }}
+          </button>
+
+          <div class="kh-pager-page">
+            {{ 'common.page' | translate }} <strong>{{ page() }}</strong> / <strong>{{ pages() }}</strong>
+          </div>
+
+          <button type="button" class="kh-btn" (click)="nextPage()" [disabled]="loading() || page() >= pages()">
+            {{ 'common.next' | translate }}
+          </button>
+        </div>
+      </nav>
+</div>
+
+<!-- ========================= MODAL (VIEW / DELETE) ========================= -->
+<div *ngIf="modal() !== 'none'" class="kh-modal">
+  <button type="button" class="kh-modal-overlay" (click)="closeModal()" aria-label="Close"></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:56rem;"
+    tabindex="-1"
+    [khModalTrapActive]="modal() !== 'none'"
+    (khModalTrapClosed)="closeModal()"
+  >
+    <!-- Modal Head -->
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">
+          <ng-container *ngIf="modal() === 'view'">
+            {{ 'ordersPages.viewTitle' | translate }}
+            <span class="kh-id-badge" *ngIf="selectedId()">#{{ selectedId() }}</span>
+          </ng-container>
+
+          <ng-container *ngIf="modal() === 'delete'">
+            {{ 'ordersPages.delete.title' | translate }}
+            <span class="kh-id-badge" *ngIf="deleteTargetId()">#{{ deleteTargetId() }}</span>
+          </ng-container>
+        </h2>
+
+        <p class="kh-modal-hint">
+          <ng-container *ngIf="modal() === 'view'">
+            {{ 'ordersPages.viewHint' | translate }}
+          </ng-container>
+
+          <ng-container *ngIf="modal() === 'delete'">
+            {{ 'ordersPages.delete.hint' | translate:{ id: deleteTargetId() } }}
+          </ng-container>
+        </p>
+      </div>
+
+      <button type="button" class="kh-icon-btn kh-modal-close" (click)="closeModal()" [attr.aria-label]="'common.close' | translate" [attr.title]="'common.close' | translate">
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="kh-modal-body">
+      <!-- VIEW -->
+      <ng-container *ngIf="modal() === 'view'">
+        <div *ngIf="selectedError()" class="kh-alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          <span>{{ selectedError() }}</span>
+        </div>
+
+        <div *ngIf="selectedLoading()" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-loader-4-line" aria-hidden="true"></i></span>
+          <strong>{{ 'common.loading' | translate }}</strong>
+        </div>
+
+        <ng-container *ngIf="!selectedLoading() && selected() as o">
+          <!-- Summary -->
+          <div class="kh-detail-grid">
+            <!-- Client box (Client ID inside) -->
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'ordersPages.client' | translate }}</div>
+
+              <div class="kh-detail-value">{{ o.Client?.name || ('common.na' | translate) }}</div>
+
+              <div class="kh-pager-info" style="display:flex;flex-direction:column;gap:0.15rem;margin-top:0.35rem;">
+                <span class="kh-id-badge">{{ 'ordersPages.ids.clientId' | translate }}: {{ $any(o).clientId ?? ('common.na' | translate) }}</span>
+              </div>
+
+              <div class="kh-cell-soft" style="font-size:0.76rem;margin-top:0.5rem;">
+                {{ o.Client?.phone || ('common.na' | translate) }} · {{ o.Client?.area || ('common.na' | translate) }}
+              </div>
+            </div>
+
+            <!-- Provider box (Provider ID inside) -->
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'ordersPages.provider' | translate }}</div>
+
+              <div class="kh-detail-value">{{ o.Provider?.name || ('common.na' | translate) }}</div>
+
+              <div class="kh-pager-info" style="display:flex;flex-direction:column;gap:0.15rem;margin-top:0.35rem;">
+                <span class="kh-id-badge">{{ 'ordersPages.ids.providerId' | translate }}: {{ $any(o).providerId ?? ('common.na' | translate) }}</span>
+              </div>
+
+              <div class="kh-cell-soft" style="font-size:0.76rem;margin-top:0.5rem;">
+                {{ o.Provider?.phone || ('common.na' | translate) }} · {{ o.Provider?.CraftCategory?.name || ('common.na' | translate) }}
+              </div>
+            </div>
+
+            <!-- Status box -->
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'common.status.label' | translate }}</div>
+
+              <div style="margin-top:0.25rem;">
+                <span class="kh-badge" [ngClass]="badgeClass(o.status)">
+                  <span class="kh-badge-dot" aria-hidden="true"></span>
+                  {{ ('common.status.' + o.status) | translate }}
+                </span>
+              </div>
+
+              <div class="kh-modal-fields" style="gap:0.4rem;margin-top:0.8rem;">
+                <button
+                  type="button"
+                  class="kh-btn kh-btn-primary"
+                  style="min-height:2.2rem;padding:0 0.6rem;"
+                  [disabled]="quickActionLoadingId() === o.id || o.status === 'accepted'"
+                  (click)="quickSetStatus(o, 'accepted')"
+                >
+                  <i class="ri-check-line" aria-hidden="true"></i>
+                  {{ 'ordersPages.actions.accept' | translate }}
+                </button>
+
+                <button
+                  type="button"
+                  class="kh-btn"
+                  style="min-height:2.2rem;padding:0 0.6rem;"
+                  [disabled]="quickActionLoadingId() === o.id || o.status === 'pending'"
+                  (click)="quickSetStatus(o, 'pending')"
+                >
+                  <i class="ri-time-line" aria-hidden="true"></i>
+                  {{ 'ordersPages.actions.pending' | translate }}
+                </button>
+
+                <button
+                  type="button"
+                  class="kh-btn kh-btn-soft-danger"
+                  style="min-height:2.2rem;padding:0 0.6rem;"
+                  [disabled]="quickActionLoadingId() === o.id || o.status === 'rejected'"
+                  (click)="quickSetStatus(o, 'rejected')"
+                >
+                  <i class="ri-close-line" aria-hidden="true"></i>
+                  {{ 'ordersPages.actions.reject' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- NOTE -->
+          <div>
+            <div class="kh-detail-label" style="font-size:0.7rem;">{{ 'ordersPages.note' | translate }}</div>
+            <div class="kh-detail-box" style="align-items:flex-start;text-align:start;margin-top:0.4rem;">
+              <div class="kh-detail-value">
+                {{ ($any(o).note || o.note) ? (($any(o).note || o.note)) : ('ordersPages.noNote' | translate) }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div>
+            <div class="kh-detail-label" style="font-size:0.7rem;">{{ 'ordersPages.timeline.title' | translate }}</div>
+
+            <div class="kh-detail-grid" style="margin-top:0.5rem;">
+              <div class="kh-detail-box">
+                <div class="kh-detail-label">{{ 'ordersPages.timeline.createdAt' | translate }}</div>
+                <div class="kh-detail-value">
+                  {{ o.createdAt ? (o.createdAt | date:'medium') : ('common.na' | translate) }}
+                </div>
+              </div>
+
+              <div class="kh-detail-box">
+                <div class="kh-detail-label">{{ 'ordersPages.timeline.acceptedAt' | translate }}</div>
+                <div class="kh-detail-value">
+                  {{ $any(o).acceptedAt ? ($any(o).acceptedAt | date:'medium') : ('common.na' | translate) }}
+                </div>
+              </div>
+
+              <div class="kh-detail-box">
+                <div class="kh-detail-label">{{ 'ordersPages.timeline.rejectedAt' | translate }}</div>
+                <div class="kh-detail-value">
+                  {{ $any(o).rejectedAt ? ($any(o).rejectedAt | date:'medium') : ('common.na' | translate) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- DELETE -->
+      <ng-container *ngIf="modal() === 'delete'">
+        <div class="kh-danger-panel">
+          <span class="kh-danger-icon"><i class="ri-alert-line" aria-hidden="true"></i></span>
+
+          <div class="kh-danger-copy">{{ 'ordersPages.delete.confirmTitle' | translate }}</div>
+
+          <div class="kh-pager-info" style="text-align:center;">
+            {{ 'ordersPages.delete.confirmText' | translate:{ id: deleteTargetId() } }}
+          </div>
+        </div>
+
+        <div *ngIf="deleteError()" class="kh-alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          <span>{{ deleteError() }}</span>
+        </div>
+
+        <div class="kh-modal-foot">
+          <button
+            type="button"
+            class="kh-btn"
+            style="min-height:2.8rem;"
+            (click)="closeModal()"
+            [disabled]="deleteLoading()"
+          >
+            {{ 'common.cancel' | translate }}
+          </button>
+
+          <button
+            type="button"
+            class="kh-btn kh-btn-danger"
+            style="min-height:2.8rem;"
+            (click)="confirmDelete()"
+            [disabled]="deleteLoading()"
+          >
+            <i *ngIf="deleteLoading()" class="ri-loader-4-line animate-spin" aria-hidden="true"></i>
+            <i *ngIf="!deleteLoading()" class="ri-delete-bin-6-line" aria-hidden="true"></i>
+            {{ 'common.delete' | translate }}
+          </button>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+</div>

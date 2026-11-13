@@ -1,0 +1,715 @@
+<div class="clients-page" [attr.dir]="dir()">
+  <!-- ================= Page header ================= -->
+  <header class="page-head">
+    <div class="page-head-copy">
+      <h1 id="clients-page-title" class="page-title">
+        {{ tr('clients.title') }}
+      </h1>
+      <p class="page-lede">
+        {{ tr('clients.subtitle') }}
+      </p>
+    </div>
+
+    <div class="page-head-actions">
+      <div class="segmented" role="group" [attr.aria-label]="tr('clients.sortGroupAria')">
+        <span class="segmented-label" aria-hidden="true">
+          {{ tr('providersPages.sortLabel') }}
+        </span>
+
+        <div class="segmented-track">
+          <button
+            type="button"
+            class="segmented-btn"
+            [class.segmented-btn-active]="sort() === 'newest'"
+            (click)="onChangeSort('newest')"
+            [disabled]="loading()"
+          >
+            {{ tr('clients.sort.newest') }}
+          </button>
+
+          <button
+            type="button"
+            class="segmented-btn"
+            [class.segmented-btn-active]="sort() === 'oldest'"
+            (click)="onChangeSort('oldest')"
+            [disabled]="loading()"
+          >
+            {{ tr('clients.sort.oldest') }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-ghost"
+        (click)="resetFilters()"
+        [disabled]="loading()"
+      >
+        <i class="ri-refresh-line" aria-hidden="true"></i>
+        {{ tr('servicesPages.resetFilters') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Error state ================= -->
+  <div *ngIf="error()" class="kh-alert kh-alert-warning" role="alert" aria-live="polite">
+    <span class="kh-alert-icon" aria-hidden="true">
+      <i class="ri-error-warning-line"></i>
+    </span>
+
+    <div class="kh-alert-copy">
+      <strong>{{ tr('clients.errors.requestFailed') }}</strong>
+      <p>{{ error() }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-ghost"
+      (click)="resetFilters()"
+      [disabled]="loading()"
+    >
+      {{ tr('common.retry') }}
+    </button>
+  </div>
+
+  <!-- ================= Filters ================= -->
+  <section class="filters" [attr.aria-label]="tr('clients.filtersTitle')">
+    <div class="filters-head">
+      <div class="filters-title">
+        <i class="ri-filter-3-line" aria-hidden="true"></i>
+        {{ tr('clients.filtersTitle') }}
+      </div>
+
+      <div class="filters-count">
+        <strong>{{ total() }}</strong>
+        {{ tr('clients.usersCountLabel') }}
+      </div>
+    </div>
+
+    <div class="filters-grid">
+      <div class="field">
+        <label class="field-label" for="client-search-main">
+          {{ tr('clients.searchMainLabel') }}
+        </label>
+
+        <div class="field-input">
+          <i class="ri-search-line" aria-hidden="true"></i>
+          <input
+            id="client-search-main"
+            type="text"
+            class="txt-input"
+            autocomplete="off"
+            [placeholder]="tr('clients.searchPlaceholder')"
+            [value]="qMain()"
+            (input)="onSearchMain($any($event.target).value)"
+          />
+
+          <button
+            *ngIf="qMain()"
+            type="button"
+            class="field-clear"
+            (click)="clearMain()"
+            [attr.aria-label]="tr('clients.clear')"
+            [title]="tr('clients.clear')"
+          >
+            <i class="ri-close-fill" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="client-search-place">
+          {{ tr('clients.searchPlaceLabel') }}
+        </label>
+
+        <div class="field-input">
+          <i class="ri-map-pin-line" aria-hidden="true"></i>
+          <input
+            id="client-search-place"
+            type="text"
+            class="txt-input"
+            autocomplete="off"
+            [placeholder]="tr('clients.searchPlacePlaceholder')"
+            [value]="qPlace()"
+            (input)="onSearchPlace($any($event.target).value)"
+          />
+
+          <button
+            *ngIf="qPlace()"
+            type="button"
+            class="field-clear"
+            (click)="clearPlace()"
+            [attr.aria-label]="tr('clients.clear')"
+            [title]="tr('clients.clear')"
+          >
+            <i class="ri-close-fill" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Desktop table ================= -->
+  <div class="table-scroll desktop-view" [attr.aria-busy]="loading()">
+    <table class="data-table">
+      <caption class="visually-hidden">{{ tr('clients.title') }}</caption>
+
+      <thead class="table-head">
+        <tr>
+          <th scope="col" class="col-id">{{ tr('clients.fields.id') }}</th>
+          <th scope="col">{{ tr('clients.fields.name') }}</th>
+          <th scope="col">{{ tr('clients.fields.phone') }}</th>
+          <th scope="col">{{ tr('clients.fields.area') }}</th>
+          <th scope="col">{{ tr('clients.fields.address') }}</th>
+          <th scope="col">{{ tr('clients.fields.location') }}</th>
+          <th scope="col">{{ tr('clients.fields.created') }}</th>
+          <th scope="col" class="col-actions">{{ tr('clients.fields.actions') }}</th>
+        </tr>
+      </thead>
+
+      <tbody class="table-body">
+        <!-- Loading skeleton -->
+        <ng-container *ngIf="loading(); else dataRows">
+          <tr *ngFor="let row of skeletonRows">
+            <td colspan="8" class="skeleton-row">
+              <span class="sk sk-id"></span>
+              <span class="sk sk-name"></span>
+              <span class="sk sk-mid"></span>
+              <span class="sk sk-mid"></span>
+              <span class="sk sk-long"></span>
+              <span class="sk sk-mid"></span>
+              <span class="sk sk-short"></span>
+            </td>
+          </tr>
+        </ng-container>
+
+        <!-- Data rows -->
+        <ng-template #dataRows>
+          <tr *ngIf="visible().length === 0">
+            <td colspan="8" class="table-state">
+              <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">
+                  <i class="ri-user-search-line"></i>
+                </span>
+
+                <strong>
+                  {{ noMatches() ? tr('clients.emptyNoMatchesTitle') : tr('clients.emptyNoDataTitle') }}
+                </strong>
+
+                <p>
+                  {{ noMatches() ? tr('clients.emptyNoMatchesHint') : tr('clients.emptyNoDataHint') }}
+                </p>
+
+                <button
+                  *ngIf="noMatches()"
+                  type="button"
+                  class="btn btn-ghost empty-action"
+                  (click)="resetFilters()"
+                >
+                  <i class="ri-close-circle-line" aria-hidden="true"></i>
+                  {{ tr('clients.emptyNoMatchesAction') }}
+                </button>
+              </div>
+            </td>
+          </tr>
+
+          <tr
+            *ngFor="let c of visible(); trackBy: trackById"
+            class="data-row"
+          >
+            <td class="cell-id">#{{ idOf(c) }}</td>
+
+            <td>
+              <div class="client-name">
+                <span class="avatar" aria-hidden="true">
+                  {{ avatarLetter(nameOf(c)) }}
+                </span>
+                <button
+                  type="button"
+                  class="client-name-btn client-name-text"
+                  (click)="openView(c)"
+                  [attr.aria-label]="tr('clients.actions.view') + ' — ' + (nameOf(c) || idOf(c))"
+                >
+                  {{ nameOf(c) || '—' }}
+                </button>
+              </div>
+            </td>
+
+            <td>
+              <span class="cell-mono" dir="ltr">{{ phoneOf(c) }}</span>
+            </td>
+
+            <td>
+              <span *ngIf="hasArea(c)" class="area-badge">{{ areaOf(c) }}</span>
+              <span *ngIf="!hasArea(c)" class="cell-soft">{{ areaOf(c) }}</span>
+            </td>
+
+            <td class="cell-soft">{{ addressOf(c) }}</td>
+
+            <td>
+              <div class="cell-location" *ngIf="mapUrl(c); else noLocation">
+                <span class="cell-mono" dir="ltr">{{ formatLoc(c) }}</span>
+
+                <a
+                  class="map-link"
+                  [href]="mapUrl(c)"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <i class="ri-map-pin-line" aria-hidden="true"></i>
+                  {{ tr('clients.openMap') }}
+                </a>
+              </div>
+
+              <ng-template #noLocation>
+                <span class="cell-soft">—</span>
+              </ng-template>
+            </td>
+
+            <td class="cell-soft" [title]="createdAtOf(c) || undefined">{{ formatDate(createdAtOf(c)) }}</td>
+
+            <td class="cell-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                (click)="openView(c)"
+                [attr.aria-label]="tr('clients.actions.view')"
+                [title]="tr('clients.actions.view')"
+              >
+                <i class="ri-eye-line" aria-hidden="true"></i>
+              </button>
+
+              <button
+                type="button"
+                class="icon-btn icon-btn-danger"
+                (click)="openDelete(c)"
+                [attr.aria-label]="tr('clients.actions.delete')"
+                [title]="tr('clients.actions.delete')"
+              >
+                <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+        </ng-template>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= Mobile / tablet cards ================= -->
+  <div class="mobile-view" [attr.aria-busy]="loading()">
+    <!-- Loading skeletons -->
+    <ng-container *ngIf="loading()">
+      <div *ngFor="let card of skeletonCards" class="client-card client-card-skeleton">
+        <span class="sk sk-card-top"></span>
+        <span class="sk sk-card-line"></span>
+        <span class="sk sk-card-line sk-card-line-short"></span>
+      </div>
+    </ng-container>
+
+    <!-- Empty state -->
+    <div
+      *ngIf="!loading() && visible().length === 0"
+      class="client-card client-card-empty"
+    >
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">
+          <i class="ri-user-search-line"></i>
+        </span>
+
+        <strong>
+          {{ noMatches() ? tr('clients.emptyNoMatchesTitle') : tr('clients.emptyNoDataTitle') }}
+        </strong>
+
+        <p>
+          {{ noMatches() ? tr('clients.emptyNoMatchesHint') : tr('clients.emptyNoDataHint') }}
+        </p>
+
+        <button
+          *ngIf="noMatches()"
+          type="button"
+          class="btn btn-ghost empty-action"
+          (click)="resetFilters()"
+        >
+          <i class="ri-close-circle-line" aria-hidden="true"></i>
+          {{ tr('clients.emptyNoMatchesAction') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Client cards -->
+    <article
+      *ngFor="let c of visible(); trackBy: trackById"
+      class="client-card"
+    >
+      <div class="client-card-head">
+        <div class="client-name">
+          <span class="avatar" aria-hidden="true">
+            {{ avatarLetter(nameOf(c)) }}
+          </span>
+          <span class="client-card-identity">
+            <button
+              type="button"
+              class="client-name-btn client-name-text"
+              (click)="openView(c)"
+              [attr.aria-label]="tr('clients.actions.view') + ' — ' + (nameOf(c) || idOf(c))"
+            >
+              {{ nameOf(c) || '—' }}
+            </button>
+            <span class="cell-id">#{{ idOf(c) }}</span>
+          </span>
+        </div>
+
+        <div class="client-card-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="openView(c)"
+            [attr.aria-label]="tr('clients.actions.view')"
+            [title]="tr('clients.actions.view')"
+          >
+            <i class="ri-eye-line" aria-hidden="true"></i>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn icon-btn-danger"
+            (click)="openDelete(c)"
+            [attr.aria-label]="tr('clients.actions.delete')"
+            [title]="tr('clients.actions.delete')"
+          >
+            <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <dl class="client-card-fields">
+        <div class="field-row">
+          <dt>{{ tr('clients.fields.phone') }}</dt>
+          <dd class="cell-mono" dir="ltr">{{ phoneOf(c) }}</dd>
+        </div>
+
+        <div class="field-row">
+          <dt>{{ tr('clients.fields.area') }}</dt>
+          <dd>
+            <span *ngIf="hasArea(c)" class="area-badge">{{ areaOf(c) }}</span>
+            <span *ngIf="!hasArea(c)" class="cell-soft">{{ areaOf(c) }}</span>
+          </dd>
+        </div>
+
+        <div class="field-row field-row-full">
+          <dt>{{ tr('clients.fields.address') }}</dt>
+          <dd>{{ addressOf(c) }}</dd>
+        </div>
+
+        <div class="field-row field-row-full">
+          <dt>{{ tr('clients.fields.location') }}</dt>
+          <dd class="cell-location">
+            <span class="cell-mono" dir="ltr">{{ formatLoc(c) }}</span>
+
+            <a
+              *ngIf="mapUrl(c) as m"
+              class="map-link"
+              [href]="m"
+              target="_blank"
+              rel="noopener"
+            >
+              <i class="ri-map-pin-line" aria-hidden="true"></i>
+              {{ tr('clients.openMap') }}
+            </a>
+          </dd>
+        </div>
+
+        <div class="field-row">
+          <dt>{{ tr('clients.fields.created') }}</dt>
+          <dd [title]="createdAtOf(c) || undefined">{{ formatDate(createdAtOf(c)) }}</dd>
+        </div>
+      </dl>
+    </article>
+  </div>
+
+  <!-- ================= Pagination ================= -->
+  <nav class="pager" [attr.aria-label]="tr('common.paginationLabel')">
+    <div class="pager-info">
+      {{ tr('common.showing') }}
+      <strong>{{ rangeStart() }}</strong>{{ ' ' }}-{{ ' ' }}<strong>{{ rangeEnd() }}</strong>
+      {{ tr('common.of') }}
+      <strong>{{ total() }}</strong>
+    </div>
+
+    <div class="pager-size">
+      <label class="pager-size-label" for="client-page-size">
+        {{ tr('clients.pageRowsLabel') }}
+      </label>
+
+      <select
+        id="client-page-size"
+        class="pager-size-select"
+        (change)="changeLimit($any($event.target).value)"
+      >
+        <option
+          *ngFor="let s of limitSizes"
+          [value]="s"
+          [selected]="s === limit()"
+        >
+          {{ s }}
+        </option>
+      </select>
+    </div>
+
+    <div class="pager-buttons">
+      <button
+        type="button"
+        class="btn btn-ghost"
+        (click)="prevPage()"
+        [disabled]="!canPrev()"
+      >
+        {{ tr('common.prev') }}
+      </button>
+
+      <div class="pager-page">
+        {{ tr('common.page') }}
+        <strong>{{ page() }}</strong>
+        /
+        <strong>{{ pages() }}</strong>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-ghost"
+        (click)="nextPage()"
+        [disabled]="!canNext()"
+      >
+        {{ tr('common.next') }}
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= View modal ================= -->
+  <div *ngIf="viewOpen() && viewing() as v" class="modal-backdrop">
+    <div class="modal-overlay" (click)="closeView()"></div>
+
+    <div
+      #viewPanel
+      class="modal-panel modal-panel-view"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      aria-labelledby="view-modal-title"
+      aria-describedby="view-modal-hint"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div class="modal-head-copy">
+          <div class="modal-title-row">
+            <h2 id="view-modal-title" class="modal-title">
+              {{ tr('clients.viewModal.title') }}
+            </h2>
+
+            <span class="id-badge" dir="ltr">#{{ idOf(v) }}</span>
+          </div>
+
+          <p id="view-modal-hint" class="modal-hint">
+            {{ tr('clients.viewModal.hint') }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          (click)="closeView()"
+          [attr.aria-label]="tr('common.close')"
+          [title]="tr('common.close')"
+        >
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="identity-panel">
+          <span class="avatar avatar-lg" aria-hidden="true">
+            {{ avatarLetter(nameOf(v)) }}
+          </span>
+
+          <div class="identity-name">{{ nameOf(v) || '—' }}</div>
+
+          <div class="identity-meta">
+            <span>
+              {{ tr('clients.fields.id') }}:
+              <strong dir="ltr">#{{ idOf(v) }}</strong>
+            </span>
+
+            <span>
+              {{ tr('clients.fields.phone') }}:
+              <strong dir="ltr">{{ phoneOf(v) }}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="modal-fields">
+          <div class="detail-box">
+            <div class="detail-label">{{ tr('clients.fields.area') }}</div>
+            <div class="detail-value">{{ areaOf(v) }}</div>
+          </div>
+
+          <div class="detail-box">
+            <div class="detail-label">{{ tr('clients.fields.address') }}</div>
+            <div class="detail-value detail-value-soft">{{ addressOf(v) }}</div>
+          </div>
+
+          <div class="detail-box">
+            <div class="detail-label">{{ tr('clients.fields.location') }}</div>
+            <div class="detail-value detail-value-soft cell-mono" dir="ltr">
+              {{ formatLoc(v) }}
+            </div>
+
+            <a
+              *ngIf="mapUrl(v) as m"
+              class="map-link"
+              [href]="m"
+              target="_blank"
+              rel="noopener"
+            >
+              <i class="ri-map-pin-line" aria-hidden="true"></i>
+              {{ tr('clients.openMap') }}
+            </a>
+          </div>
+
+          <div class="detail-box">
+            <div class="detail-label">{{ tr('clients.fields.created') }}</div>
+            <div class="detail-value">{{ formatDate(createdAtOf(v)) }}</div>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn"
+            (click)="closeView()"
+          >
+            {{ tr('clients.actions.close') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Delete modal (typed-name confirmation) ================= -->
+  <div *ngIf="deleteOpen() && deletingUser() as u" class="modal-backdrop">
+    <div class="modal-overlay" (click)="closeDelete()"></div>
+
+    <div
+      #deletePanel
+      class="modal-panel modal-panel-delete"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      aria-labelledby="delete-modal-title"
+      aria-describedby="delete-modal-hint"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-head">
+        <div class="modal-head-copy">
+          <h2 id="delete-modal-title" class="modal-title">
+            {{ tr('clients.deleteModal.title') }}
+          </h2>
+
+          <p id="delete-modal-hint" class="modal-hint">
+            {{ tr('clients.deleteModal.hint') }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          (click)="closeDelete()"
+          [disabled]="deleting()"
+          [attr.aria-label]="tr('common.close')"
+          [title]="tr('common.close')"
+        >
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="danger-panel">
+          <span class="danger-icon" aria-hidden="true">
+            <i class="ri-delete-bin-6-line"></i>
+          </span>
+
+          <div class="danger-copy">
+            {{ tr('clients.deleteModal.warning') }}
+          </div>
+
+          <div class="danger-subject">
+            <span>
+              {{ tr('clients.fields.name') }}:
+              <strong>{{ nameOf(u) || '—' }}</strong>
+            </span>
+
+            <span>
+              {{ tr('clients.fields.id') }}:
+              <strong dir="ltr">#{{ idOf(u) }}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          {{ deleteError() }}
+        </div>
+
+        <div class="confirm-field">
+          <label class="field-label" for="client-confirm-name">
+            {{ tr('clients.deleteModal.confirmLabel') }}
+            <span class="confirm-context" dir="ltr">{{ nameOf(u) }}</span>
+          </label>
+
+          <input
+            #deleteConfirm
+            id="client-confirm-name"
+            type="text"
+            class="txt-input"
+            autocomplete="off"
+            [placeholder]="tr('clients.deleteModal.confirmPlaceholder')"
+            [value]="confirmName()"
+            [attr.aria-invalid]="deleteValidity().ok === false && confirmName().trim() ? true : null"
+            (input)="onConfirmName($any($event.target).value)"
+          />
+
+          <p *ngIf="deleteValidity().message" class="field-error" aria-live="polite">
+            {{ deleteValidity().message }}
+          </p>
+        </div>
+
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn"
+            (click)="closeDelete()"
+            [disabled]="deleting()"
+          >
+            {{ tr('clients.actions.cancel') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="confirmDelete()"
+            [disabled]="deleting() || !deleteValidity().ok"
+          >
+            <span *ngIf="!deleting(); else deletingTpl">
+              {{ tr('clients.deleteModal.deleteBtn') }}
+            </span>
+
+            <ng-template #deletingTpl>
+              <span class="busy" aria-hidden="true">
+                <span class="kh-spinner"></span>
+                {{ tr('clients.deleteModal.deleting') }}
+              </span>
+            </ng-template>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

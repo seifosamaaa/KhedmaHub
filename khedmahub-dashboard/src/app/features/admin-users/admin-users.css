@@ -1,0 +1,54 @@
+/* Admin Users — shared KhedmaHub dashboard visual system.
+   Layout/visual patterns (page head, filters, table, cards,
+   modals) come from the global kh-* primitives in src/styles.css.
+   This file only carries the component-host base rules.
+   NOTE: no `font: inherit` here — every kh-* control sets its own
+   font family/size explicitly; a :host-level font rule would
+   out-specify the shared primitives and inflate control sizes. */
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--kh-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+:host button {
+  cursor: pointer;
+  transition:
+    background-color var(--kh-speed) var(--kh-ease),
+    border-color var(--kh-speed) var(--kh-ease),
+    color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease),
+    opacity var(--kh-speed) var(--kh-ease),
+    transform var(--kh-speed) var(--kh-ease);
+}
+
+:host button:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
+
+:host button:focus-visible,
+:host input:focus-visible,
+:host select:focus-visible {
+  outline: var(--kh-focus-ring);
+  outline-offset: 2px;
+}
+
+:host input,
+:host select,
+:host textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:host input::placeholder,
+:host textarea::placeholder {
+  color: var(--kh-faint);
+  opacity: 1;
+}

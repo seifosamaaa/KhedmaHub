@@ -1,0 +1,153 @@
+/* ============================================================
+   KhedmaHub — Clients page responsive rules (mobile-first)
+   Viewports covered: 320 / 375 / 430 / 768 / 1024 / 1280 / 1440 / 1920
+   ============================================================ */
+
+/* ---------- ≥640px: roomier modals & card fields ---------- */
+@media (min-width: 640px) {
+  .modal-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .client-card-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- ≥900px: two-up filters ---------- */
+@media (min-width: 900px) {
+  .filters-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- ≥1024px: table replaces cards ---------- */
+@media (min-width: 1024px) {
+  .desktop-view {
+    display: block;
+  }
+
+  .mobile-view {
+    display: none;
+  }
+}
+
+/* ---------- Small mobile refinements (≤430px) ---------- */
+@media (max-width: 430px) {
+  .page-head-actions {
+    width: 100%;
+  }
+
+  .page-head-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .kh-alert {
+    flex-wrap: wrap;
+  }
+
+  .kh-alert .btn {
+    flex: 1 1 100%;
+  }
+
+  .skeleton-row {
+    gap: 0.5rem;
+  }
+
+  .table-head th,
+  .table-body td {
+    padding-inline: 0.65rem;
+  }
+
+  .pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pager-buttons {
+    justify-content: space-between;
+  }
+
+  .pager-size {
+    order: 1;
+  }
+
+  .pager-info {
+    order: 0;
+  }
+
+  .pager-buttons {
+    order: 2;
+  }
+
+  .pager-buttons .btn {
+    flex: 1 1 auto;
+    min-width: 7rem;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0.6rem;
+  }
+
+  .modal-panel {
+    max-height: 90dvh;
+    border-radius: var(--kh-radius-lg);
+  }
+
+  .modal-foot {
+    flex-direction: column-reverse;
+  }
+
+  .modal-foot .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- ≤360px: compact card grid & list paddings ---------- */
+@media (max-width: 360px) {
+  .clients-page {
+    gap: 1rem;
+  }
+
+  .client-card-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    padding: 0.85rem;
+  }
+
+  .segmented {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- ≤319px: never horizontally clipped ---------- */
+@media (max-width: 319px) {
+  .page-head-actions,
+  .pager-buttons,
+  .modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-head-actions .btn,
+  .pager-buttons .btn,
+  .modal-foot .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :host *,
+  :host *::before,
+  :host *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

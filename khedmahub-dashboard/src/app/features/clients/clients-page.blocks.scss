@@ -1,0 +1,453 @@
+/* ---------- Desktop table ---------- */
+/* CSS-only view swap: cards are the mobile/tablet view (≥1024px switches to the table). */
+.desktop-view {
+  display: none;
+}
+
+.table-scroll {
+  overflow-y: auto;
+  overflow-x: auto;
+  /* Lets the sticky header work on short viewports / long lists
+     (20–50 rows) without adding a second scroll region to short ones. */
+  max-height: min(70vh, 44rem);
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  scrollbar-width: thin;
+  scrollbar-color: #c5d1c4 transparent;
+}
+
+.data-table {
+  width: 100%;
+  /* Ensures readable columns on smaller laptops; .table-scroll pages it otherwise. */
+  min-width: 56rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.client-name-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 14rem;
+}
+
+.table-head th {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--kh-line);
+  background: var(--kh-surface-head);
+  color: var(--kh-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[dir='rtl'] .table-head th {
+  letter-spacing: 0;
+}
+
+/* Sticky header: stays visible while a long list scrolls inside .table-scroll. */
+.table-head th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.table-head th:first-child {
+  border-start-start-radius: var(--kh-radius-lg);
+}
+
+.table-head th:last-child {
+  border-start-end-radius: var(--kh-radius-lg);
+}
+
+.table-head .col-id {
+  width: 4.5rem;
+}
+
+.table-head .col-actions,
+.cell-actions {
+  text-align: end;
+}
+
+.table-body td {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--kh-line-soft);
+  text-align: start;
+  vertical-align: middle;
+  line-height: 1.65;
+}
+
+.table-body tr.data-row {
+  transition: background-color 140ms ease;
+}
+
+.table-body tr.data-row:hover {
+  background-color: #f7f9f5;
+}
+
+.table-state {
+  padding: 0;
+}
+
+.cell-id {
+  color: var(--kh-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.client-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.client-card .client-name {
+  justify-content: flex-start;
+}
+
+.client-name-text {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Client name as a list action (opens the view modal) ---------- */
+.client-name-btn {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+  transition: color var(--kh-speed) var(--kh-ease);
+}
+
+.client-name-btn:hover {
+  color: var(--kh-sage-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Area badge (scannable neutral pill) ---------- */
+.area-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.62rem;
+  border: 1px solid var(--kh-line-soft);
+  border-radius: 999px;
+  background: var(--kh-sage-soft);
+  color: var(--kh-sage-dark);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.client-card-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.client-card-identity .client-name-text {
+  font-size: 0.875rem;
+}
+
+.client-card-identity .cell-id {
+  font-size: 0.72rem;
+  color: var(--kh-muted);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface-tint);
+  color: var(--kh-sage-dark);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.avatar-lg {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1rem;
+}
+
+.cell-soft {
+  color: var(--kh-muted);
+}
+
+.cell-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.cell-location {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.client-card-fields .cell-location {
+  align-items: flex-start;
+}
+
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--kh-sage-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.map-link:hover {
+  color: var(--kh-sage);
+  text-decoration: underline;
+}
+
+.cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.client-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+/* ---------- Mobile / tablet cards ---------- */
+.mobile-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.client-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.9rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-sm);
+}
+
+.client-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--kh-line-soft);
+}
+
+.client-card-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem 0.9rem;
+  margin: 0;
+}
+
+.client-card-fields dt {
+  color: var(--kh-faint);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.client-card-fields dd {
+  margin: 0.1rem 0 0;
+  color: var(--kh-ink);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Pagination ---------- */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pager-info,
+.pager-page {
+  color: var(--kh-muted);
+  font-size: 0.75rem;
+}
+
+.pager-info strong,
+.pager-page strong {
+  color: var(--kh-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+/* ---------- Rows-per-page selector ---------- */
+.pager-size {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pager-size-label {
+  color: var(--kh-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.pager-size-select {
+  min-height: 2.35rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  color: var(--kh-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--kh-speed) var(--kh-ease);
+}
+
+.pager-size-select:hover:not(:disabled) {
+  border-color: var(--kh-line-strong);
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 2.2rem 1rem;
+  text-align: center;
+}
+
+.table-state .empty-state {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-sage-soft);
+  color: var(--kh-sage-dark);
+  font-size: 1.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.empty-state strong {
+  color: var(--kh-ink);
+  font-size: 0.95rem;
+}
+
+.empty-state .empty-action {
+  margin-top: 0.5rem;
+}
+
+.empty-state p {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--kh-muted);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+
+.client-card-empty {
+  padding: 0;
+}
+
+/* ---------- Skeletons ---------- */
+.sk {
+  display: inline-block;
+  border-radius: var(--kh-radius-pill);
+  background: linear-gradient(90deg, #edf1e9, #f8f9f5, #edf1e9);
+  background-size: 200% 100%;
+  animation: kh-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-row .sk {
+  height: 0.7rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.skeleton-row .sk-id {
+  flex: 0 0 3rem;
+}
+
+.skeleton-row .sk-name {
+  flex: 0 0 calc(16% + 3rem);
+}
+
+.skeleton-row .sk-mid {
+  flex: 0 1 9%;
+}
+
+.skeleton-row .sk-long {
+  flex: 1.6 1 14%;
+}
+
+.skeleton-row .sk-short {
+  flex: 0 0 7%;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1rem 1.05rem;
+}
+
+.client-card-skeleton {
+  gap: 0.7rem;
+}
+
+.client-card-skeleton .sk-card-top {
+  height: 2.25rem;
+  width: 42%;
+}
+
+.client-card-skeleton .sk-card-line {
+  height: 0.65rem;
+  width: 88%;
+}
+
+.client-card-skeleton .sk-card-line-short {
+  width: 55%;
+}

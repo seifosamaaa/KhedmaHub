@@ -1,0 +1,1618 @@
+@import "tailwindcss";
+
+/* ============================================================
+   KhedmaHub Design Tokens — shared design foundation
+   ============================================================
+   Consumed by component stylesheets through var(--kh-*).
+   Token values are distilled from the shipped Dashboard design
+   (sage green / ivory / deep-green identity). Only used by the
+   pages migrated to the semantic layer; Tailwind utilities for
+   the remaining pages are unaffected.
+   ============================================================ */
+
+:root {
+  /* Surfaces */
+  --kh-bg: #f5f7f2;                 /* app background            */
+  --kh-ivory: #fafbf7;              /* page surface              */
+  --kh-surface: #ffffff;            /* cards / panels            */
+  --kh-surface-tint: #f5f7f2;       /* inset panels (filters)    */
+  --kh-surface-head: #f1f5ef;       /* table header row          */
+
+  /* Text */
+  --kh-ink: #25382e;
+  --kh-muted: #748176;
+  --kh-faint: #9aa498;
+
+  /* Lines */
+  --kh-line: #e5eae1;
+  --kh-line-soft: #edf0ea;
+  --kh-line-strong: #cddcd2;
+
+  /* Brand greens */
+  --kh-sage: #66866c;
+  --kh-sage-dark: #42664a;
+  --kh-sage-soft: #eaf1e7;
+  --kh-deep: #173c32;               /* header/sidebar chrome     */
+  --kh-action: #4d7453;             /* primary button            */
+  --kh-action-hover: #3e6244;
+  --kh-action-text: #ffffff;
+
+  /* Semantic */
+  --kh-danger: #b84242;
+  --kh-danger-strong: #dc2626;      /* destructive confirm       */
+  --kh-danger-soft: #fff6f3;
+  --kh-danger-line: #f0d0ca;
+  --kh-warning: #754d25;
+  --kh-warning-soft: #fff9ef;
+  --kh-warning-line: #f0d8bc;
+  --kh-warn-bg-icon: #fff0d9;
+
+  /* Focus */
+  --kh-focus-ring: 3px solid rgba(102, 134, 108, 0.4);
+
+  /* Category palette (entity accents — shared with Dashboard) */
+  --kh-cat-sage: #4e7554;
+  --kh-cat-sage-bg: #edf4e9;
+  --kh-cat-olive: #777b47;
+  --kh-cat-olive-dot: #9a9d5f;
+  --kh-cat-olive-bg: #f0f2e5;
+  --kh-cat-teal: #427c70;
+  --kh-cat-teal-dot: #5f9b8d;
+  --kh-cat-teal-bg: #e8f3f0;
+  --kh-cat-amber: #987648;
+  --kh-cat-amber-dot: #c09a5d;
+  --kh-cat-amber-bg: #f4eee3;
+  --kh-cat-purple: #77669a;
+  --kh-cat-purple-dot: #9584b7;
+  --kh-cat-purple-bg: #eeebf6;
+
+  /* Elevation */
+  --kh-shadow-sm: 0 1px 3px rgba(35, 53, 40, 0.05);
+  --kh-shadow-card: 0 8px 26px rgba(49, 72, 49, 0.035);
+  --kh-shadow-pop: 0 12px 25px rgba(49, 72, 49, 0.075);
+  --kh-shadow-modal:
+    0 28px 90px rgba(20, 34, 24, 0.22),
+    0 4px 18px rgba(20, 34, 24, 0.08);
+
+  /* Radii */
+  --kh-radius-pill: 999px;
+  --kh-radius-sm: 10px;
+  --kh-radius-md: 14px;
+  --kh-radius-lg: 20px;
+  --kh-radius-xl: 26px;
+
+  /* Semantic (success / info — completes the danger + warning pair) */
+  --kh-success: #43684c;
+  --kh-success-soft: #eaf1e7;
+  --kh-success-line: #d3e3cc;
+  --kh-info: #427c70;
+  --kh-info-soft: #e8f3f0;
+  --kh-info-line: #c7e3dc;
+
+  /* Extended ink steps (bridge-only display inks) */
+  --kh-ink-strong: #1b2c22;         /* closest touchpoint to the rail chrome   */
+  --kh-ink-mid: #5e6f63;            /* secondary-strong text (table heads)     */
+
+  /* Motion */
+  --kh-speed: 170ms;
+  --kh-ease: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* App shell chrome (V2 "Console" direction: full-width appbar + dark rail) */
+  --kh-shell-h: 56px;               /* appbar height; sidebar drawer tops at it */
+  --kh-rail-w: 236px;               /* dark navigation rail width (desktop)     */
+  --kh-rail: #14231b;               /* rail base                                */
+  --kh-rail-2: #0d1712;             /* rail bottom falloff                      */
+  --kh-rail-ink: #e9f2ea;           /* rail text                                */
+  --kh-rail-muted: #96ab9d;         /* rail secondary text                      */
+  --kh-rail-faint: #5d7263;         /* rail labels / dividers                   */
+  --kh-rail-line: rgba(255, 255, 255, 0.07);
+  --kh-rail-accent: #7ec492;        /* rail active accent                       */
+  --kh-rail-item-hover: rgba(255, 255, 255, 0.05);
+  --kh-rail-item-active: linear-gradient(180deg, rgba(126, 196, 146, 0.16), rgba(126, 196, 146, 0.1));
+  --kh-rail-field: rgba(255, 255, 255, 0.055);  /* raised input field on rail chrome       */
+  --kh-rail-field-hover: rgba(255, 255, 255, 0.09);
+  --kh-rail-pop: #1b2e23;           /* dark popover panel (search results, menu) */
+  --kh-rail-pop-line: rgba(255, 255, 255, 0.09);
+  --kh-rail-pop-shadow: 0 18px 44px rgb(5 14 9 / 55%);
+  --kh-rail-accent-ink: #12281d;    /* dark ink for text placed on accent fills  */
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+/* ============================================================
+   Tailwind palette bridge — "console theme" re-point
+   ============================================================
+   The utility-based pages (Users, Providers, Services, Orders,
+   Login) compile their color utilities to var(--color-*).
+   Tailwind v4 declares those defaults inside `@layer theme`;
+   this UNLAYERED block always wins, so every utility below
+   re-resolves onto the KhedmaHub identity with zero markup
+   changes: gray-blue slate → emerald-tinged ivory ink ramp,
+   near-black `slate-900` buttons → deep brand ink that echoes
+   the dark rail chrome, rose/red → danger family, sky → info
+   teal, amber → warm warning, emerald → brand sage success.
+   Radius utilities snap onto the --kh-radius-* scale.
+   Values without a named token bridge hexes of the same family.
+   ============================================================ */
+
+:root {
+  /* ---- neutral ramp (slate → ivory/emerald ink) ---- */
+  --color-slate-50: var(--kh-bg);            /* page canvas / row hover      */
+  --color-slate-100: #eef2ea;                /* soft tint (table heads)      */
+  --color-slate-200: var(--kh-line);         /* hairlines / borders          */
+  --color-slate-300: var(--kh-line-strong);  /* stronger borders / focus     */
+  --color-slate-400: var(--kh-faint);
+  --color-slate-500: var(--kh-muted);
+  --color-slate-600: var(--kh-ink-mid);      /* secondary-strong text        */
+  --color-slate-700: #46554c;
+  --color-slate-800: #33413a;
+  --color-slate-900: var(--kh-ink-strong);   /* display ink + primary fills  */
+
+  /* ---- danger ramp (rose + red → --kh-danger family) ---- */
+  --color-rose-50: var(--kh-danger-soft);
+  --color-rose-100: #fbefec;
+  --color-rose-200: var(--kh-danger-line);
+  --color-rose-300: #e5b3ab;
+  --color-rose-500: #c95555;
+  --color-rose-600: var(--kh-danger);
+  --color-rose-700: #a63636;
+  --color-rose-800: #8f2f2f;
+  --color-rose-900: #7a2c2c;
+  --color-red-50: var(--kh-danger-soft);
+  --color-red-100: #fbefec;
+  --color-red-200: var(--kh-danger-line);
+  --color-red-600: #c44747;
+  --color-red-700: var(--kh-danger);
+  --color-red-800: #9f3434;
+
+  /* ---- warning ramp (amber → --kh-cat-amber / --kh-warning) ---- */
+  --color-amber-50: var(--kh-cat-amber-bg);
+  --color-amber-100: #f5edd9;
+  --color-amber-200: #eeddc0;
+  --color-amber-500: #c9995d;
+  --color-amber-600: #b3803f;
+  --color-amber-700: var(--kh-cat-amber);
+  --color-amber-800: #7f6337;
+  --color-amber-900: var(--kh-warning);
+
+  /* ---- success ramp (emerald → brand sage greens) ---- */
+  --color-emerald-50: var(--kh-success-soft);
+  --color-emerald-100: #e3edde;
+  --color-emerald-200: var(--kh-success-line);
+  --color-emerald-500: #57905f;
+  --color-emerald-600: var(--kh-action);
+  --color-emerald-700: var(--kh-success);
+  --color-emerald-800: #33533b;
+
+  /* ---- info ramp (sky → --kh-info teal) ---- */
+  --color-sky-50: var(--kh-info-soft);
+  --color-sky-100: #dff0ec;
+  --color-sky-200: var(--kh-info-line);
+  --color-sky-500: #4f8f81;
+  --color-sky-700: var(--kh-info);
+
+  /* ---- accent (indigo → muted brand purple) ---- */
+  --color-indigo-200: #dde3f0;
+  --color-indigo-500: #6b6fa0;
+
+  /* ---- radii: utility scale == --kh-radius-* scale ---- */
+  --radius-xl: var(--kh-radius-sm);          /* 10px */
+  --radius-2xl: var(--kh-radius-md);         /* 14px */
+  --radius-3xl: var(--kh-radius-lg);         /* 20px */
+}
+
+/* Primary-action identity — solid `bg-slate-900` fills in the
+   utility templates always sit on <button> elements, so they are
+   lifted from deep ink to the established sage action green
+   (--kh-action), matching the Dashboard's primary CTA.
+   Text usage of slate-900 (headings, labels) stays ink. */
+button.bg-slate-900 {
+  background-color: var(--kh-action);
+}
+
+button.bg-slate-900:hover:not(:disabled) {
+  background-color: var(--kh-action-hover);
+}
+
+/* ============================================================
+   KhedmaHub console — kh-* layout primitives
+   ============================================================
+   Single source of the approved page patterns (Dashboard +
+   Clients): page head outside the card, segmented sort, buttons,
+   filters/fields, tables, badges, pager, states, mobile card
+   lists, stat cards and modals. The feature templates consume
+   these names directly, so the utility pages share ONE
+   implementation instead of five dialects. Global on purpose —
+   component SCSS stays inside the anyComponentStyle budgets.
+   Direction rules key off the document root ([dir]) set by the
+   i18n service, so every page gets RTL automatically.
+   ============================================================ */
+
+/* ---------- Page frame ---------- */
+/* Mirrors Clients' `.clients-page`: the shell (app.html) already
+   provides the padded content panel — pages add no extra padding,
+   no min-height, only the vertical flow rhythm. `color` pins the
+   page ink to --kh-ink (Clients' :host does the same) instead of
+   inheriting the shell's darker display ink. */
+.kh-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  color: var(--kh-ink);
+}
+
+.kh-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.kh-page-head-copy {
+  min-width: 0;
+}
+
+.kh-page-title {
+  margin: 0;
+  color: var(--kh-ink);
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+[dir='rtl'] .kh-page-title {
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+
+.kh-page-lede {
+  margin: 0.35rem 0 0;
+  max-width: 56ch;
+  color: var(--kh-muted);
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
+
+.kh-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 430px) {
+  .kh-page-actions {
+    width: 100%;
+  }
+
+  .kh-page-actions .kh-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* ---------- Panel (the one content container) ---------- */
+.kh-panel {
+  min-width: 0;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-card);
+}
+
+.kh-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.1rem;
+}
+
+@media (min-width: 640px) {
+  .kh-panel-body {
+    padding: 1.4rem;
+  }
+}
+
+/* ---------- Segmented sort control ---------- */
+.kh-segmented {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.kh-segmented-label {
+  color: var(--kh-muted);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+[dir='rtl'] .kh-segmented-label {
+  letter-spacing: 0;
+}
+
+.kh-segmented-track {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+}
+
+.kh-segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.05rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: var(--kh-radius-sm);
+  background: transparent;
+  color: var(--kh-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--kh-speed) var(--kh-ease),
+    color var(--kh-speed) var(--kh-ease);
+}
+
+.kh-segmented-btn:hover:not(:disabled) {
+  color: var(--kh-ink);
+  background: var(--kh-sage-soft);
+}
+
+.kh-segmented-btn-active,
+.kh-segmented-btn-active:hover:not(:disabled) {
+  background: var(--kh-sage-dark);
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(66, 102, 74, 0.16);
+}
+
+/* ---------- Buttons ---------- */
+.kh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  color: var(--kh-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--kh-speed) var(--kh-ease),
+    border-color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease),
+    transform var(--kh-speed) var(--kh-ease);
+}
+
+.kh-btn:hover:not(:disabled) {
+  border-color: var(--kh-line-strong);
+  background: var(--kh-sage-soft);
+  transform: translateY(-1px);
+  box-shadow: var(--kh-shadow-pop);
+}
+
+.kh-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.kh-btn-primary {
+  border-color: transparent;
+  background: var(--kh-action);
+  color: var(--kh-action-text);
+  box-shadow: 0 7px 16px rgba(59, 96, 64, 0.14);
+}
+
+.kh-btn-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--kh-action-hover);
+  box-shadow: 0 10px 22px rgba(59, 96, 64, 0.2);
+}
+
+.kh-btn-danger {
+  border-color: transparent;
+  background: var(--kh-danger-strong);
+  color: #fff;
+}
+
+.kh-btn-danger:hover:not(:disabled),
+.kh-btn-danger:focus-visible {
+  background: #b91c1c;
+  border-color: transparent;
+}
+
+.kh-btn-soft-danger {
+  border-color: var(--kh-danger-line);
+  background: var(--kh-danger-soft);
+  color: #a63636;
+}
+
+.kh-btn-soft-danger:hover:not(:disabled) {
+  background: #fbefec;
+  border-color: #e5b3ab;
+}
+
+.kh-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  flex: 0 0 auto;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  color: var(--kh-ink);
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    background-color var(--kh-speed) var(--kh-ease),
+    border-color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease),
+    transform var(--kh-speed) var(--kh-ease);
+}
+
+.kh-icon-btn:hover:not(:disabled) {
+  border-color: var(--kh-line-strong);
+  background: var(--kh-sage-soft);
+  transform: translateY(-1px);
+  box-shadow: var(--kh-shadow-pop);
+}
+
+.kh-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.kh-icon-btn-danger {
+  color: var(--kh-danger);
+}
+
+.kh-icon-btn-danger:hover:not(:disabled) {
+  border-color: var(--kh-danger-line);
+  background: var(--kh-danger-soft);
+  color: #a63636;
+}
+
+/* ---------- Focus visibility ---------- */
+.kh-btn:focus-visible,
+.kh-icon-btn:focus-visible,
+.kh-segmented-btn:focus-visible,
+.kh-txt-input:focus-visible,
+.kh-select:focus-visible,
+.kh-link:focus-visible {
+  outline: var(--kh-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .kh-btn:hover:not(:disabled),
+  .kh-icon-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* ---------- Alerts (fetch / action errors) ---------- */
+.kh-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--kh-danger-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-danger-soft);
+  color: #8f2f2f;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.kh-alert > i {
+  flex: 0 0 auto;
+  font-size: 1.05rem;
+  color: #b84242;
+}
+
+/* ---------- Filters ---------- */
+.kh-filters {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface-tint);
+}
+
+.kh-filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.kh-filters-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--kh-sage-dark);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.kh-filters-count {
+  color: var(--kh-muted);
+  font-size: 0.75rem;
+}
+
+.kh-filters-count strong {
+  color: var(--kh-ink);
+  font-weight: 750;
+}
+
+.kh-filters-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+  margin-top: 0.9rem;
+}
+
+@media (min-width: 900px) {
+  .kh-filters-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .kh-filter-span2 {
+    grid-column: span 2;
+  }
+}
+
+.kh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.kh-field-label {
+  color: var(--kh-muted);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+[dir='rtl'] .kh-field-label {
+  letter-spacing: 0;
+}
+
+.kh-field-input {
+  position: relative;
+}
+
+.kh-field-input > i {
+  position: absolute;
+  inset-inline-start: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--kh-faint);
+  pointer-events: none;
+  font-size: 0.95rem;
+}
+
+.kh-txt-input,
+.kh-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  color: var(--kh-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  transition:
+    border-color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease);
+}
+
+.kh-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23748176' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  padding-inline-end: 2.2rem;
+}
+
+[dir='rtl'] .kh-select {
+  background-position: left 0.9rem center;
+}
+
+.kh-field-input .kh-txt-input {
+  padding-inline-start: 2.35rem;
+}
+
+.kh-txt-input::placeholder {
+  color: var(--kh-faint);
+  opacity: 1;
+}
+
+.kh-txt-input:hover:not(:disabled),
+.kh-select:hover:not(:disabled) {
+  border-color: var(--kh-line-strong);
+}
+
+.kh-txt-input:focus-visible,
+.kh-select:focus-visible {
+  border-color: var(--kh-sage);
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(142, 174, 146, 0.16);
+}
+
+/* ---------- Data table ---------- */
+.kh-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  scrollbar-width: thin;
+  scrollbar-color: #c5d1c4 transparent;
+}
+
+.kh-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.kh-table th {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--kh-line);
+  background: var(--kh-surface-head);
+  color: var(--kh-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: start;
+  white-space: nowrap;
+}
+
+[dir='rtl'] .kh-table th {
+  letter-spacing: 0;
+}
+
+.kh-table td {
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--kh-line-soft);
+  color: var(--kh-ink);
+  text-align: start;
+  vertical-align: middle;
+  line-height: 1.65;
+}
+
+/* Rounded sticky-header corners inside the scroll container (Clients recipe). */
+.kh-table-scroll .kh-table th:first-child {
+  border-start-start-radius: var(--kh-radius-lg);
+}
+
+.kh-table-scroll .kh-table th:last-child {
+  border-start-end-radius: var(--kh-radius-lg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kh-table tbody tr:hover td {
+    background-color: #f7f9f5;
+  }
+}
+
+.kh-cell-id {
+  color: var(--kh-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kh-cell-soft {
+  color: var(--kh-muted);
+}
+
+.kh-cell-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.kh-cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.kh-cell-center {
+  text-align: center;
+}
+
+[dir='rtl'] .kh-cell-center {
+  text-align: center;
+}
+
+.kh-table-min-lg {
+  min-width: 52rem;
+}
+
+/* CTA label swap (full label ≥640px, short label below) */
+.kh-hide-sm-down {
+  display: none;
+}
+
+.kh-show-sm-down {
+  display: inline;
+}
+
+@media (min-width: 640px) {
+  .kh-hide-sm-down {
+    display: inline;
+  }
+
+  .kh-show-sm-down {
+    display: none;
+  }
+}
+
+/* ---------- Status badges ---------- */
+.kh-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.65rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-surface-tint);
+  color: var(--kh-ink);
+  font-size: 0.72rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.kh-badge-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--kh-radius-pill);
+  background: currentColor;
+  flex: 0 0 auto;
+}
+
+.kh-badge-success {
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+}
+
+.kh-badge-warning {
+  border-color: var(--kh-warning-line);
+  background: var(--kh-warning-soft);
+  color: var(--kh-warning);
+}
+
+.kh-badge-danger {
+  border-color: var(--kh-danger-line);
+  background: var(--kh-danger-soft);
+  color: #a63636;
+}
+
+.kh-badge-info {
+  border-color: var(--kh-info-line);
+  background: var(--kh-info-soft);
+  color: var(--kh-info);
+}
+
+.kh-badge-neutral {
+  border-color: var(--kh-line);
+  background: var(--kh-surface-tint);
+  color: var(--kh-muted);
+}
+
+.kh-id-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-surface-tint);
+  color: var(--kh-ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Identity avatar bubble (mobile cards, modal heads) */
+.kh-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-surface-tint);
+  color: var(--kh-sage-dark);
+  font-size: 1.05rem;
+}
+
+/* Form field error (Clients' pattern) */
+.kh-field-error {
+  margin: 0.25rem 0 0;
+  color: #a63636;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* Typed-confirmation field (Clients' delete-modal pattern) */
+.kh-confirm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.kh-confirm-context {
+  display: inline-block;
+  color: var(--kh-sage-dark);
+  font-weight: 700;
+}
+
+.kh-txt-input[aria-invalid='true'] {
+  border-color: var(--kh-danger);
+}
+
+.kh-txt-input[aria-invalid='true']:focus-visible {
+  border-color: var(--kh-danger);
+  box-shadow: 0 0 0 4px rgba(217, 81, 81, 0.14);
+}
+
+/* Spinner utility */
+.kh-spin {
+  animation: kh-spin 1s linear infinite;
+}
+
+/* Inline text link (map links, external references) */
+.kh-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--kh-sage-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.kh-link:hover {
+  color: var(--kh-sage);
+  text-decoration: underline;
+}
+
+/* Rating stars (Providers tables/cards/modals) */
+.kh-rating-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.5rem;
+  line-height: 1;
+}
+
+.kh-star-on {
+  color: var(--kh-cat-amber-dot);
+}
+
+.kh-star-off {
+  color: var(--kh-line-strong);
+}
+
+/* ---------- Pager ---------- */
+.kh-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kh-pager-info,
+.kh-pager-page {
+  color: var(--kh-muted);
+  font-size: 0.75rem;
+}
+
+.kh-pager-info strong,
+.kh-pager-page strong {
+  color: var(--kh-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kh-pager-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 430px) {
+  .kh-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kh-pager-buttons {
+    justify-content: space-between;
+  }
+
+  .kh-pager-buttons .kh-btn {
+    flex: 1 1 auto;
+    min-width: 7rem;
+  }
+}
+
+/* ---------- ≤360px: compact header controls (Clients pattern) ---------- */
+@media (max-width: 360px) {
+  /* Keeps AR labels (الأحدث/الأقدم) from feeling cramped next to the
+     label: the control takes the full row, label and track spread. */
+  .kh-segmented {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- Stat cards (Orders band; Dashboard metric language) ---------- */
+.kh-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .kh-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kh-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-sm);
+}
+
+.kh-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--kh-muted);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+[dir='rtl'] .kh-stat-label {
+  letter-spacing: 0;
+}
+
+.kh-stat-label i {
+  font-size: 0.95rem;
+  color: var(--kh-sage);
+}
+
+.kh-stat-value {
+  color: var(--kh-ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.kh-stat-tint-success {
+  border-color: var(--kh-success-line);
+  background: linear-gradient(180deg, var(--kh-success-soft), var(--kh-surface) 70%);
+}
+
+.kh-stat-tint-info {
+  border-color: var(--kh-info-line);
+  background: linear-gradient(180deg, var(--kh-info-soft), var(--kh-surface) 70%);
+}
+
+.kh-stat-tint-warning {
+  border-color: var(--kh-warning-line);
+  background: linear-gradient(180deg, var(--kh-warning-soft), var(--kh-surface) 70%);
+}
+
+.kh-stat-tint-danger {
+  border-color: var(--kh-danger-line);
+  background: linear-gradient(180deg, var(--kh-danger-soft), var(--kh-surface) 70%);
+}
+
+/* ---------- Mobile / tablet card list ---------- */
+.kh-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kh-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-sm);
+}
+
+.kh-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--kh-line-soft);
+}
+
+.kh-card-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem 0.9rem;
+  margin: 0;
+}
+
+@media (min-width: 480px) {
+  .kh-card-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kh-card-fields dt {
+  color: var(--kh-faint);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.kh-card-fields dd {
+  margin: 0.1rem 0 0;
+  color: var(--kh-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.kh-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+
+/* Catalog tiles (Services catalog, Craftsmen categories) */
+.kh-tiles {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+}
+
+@media (min-width: 640px) {
+  .kh-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .kh-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.kh-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.95rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-sm);
+  transition:
+    border-color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease),
+    transform var(--kh-speed) var(--kh-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kh-tile:hover {
+    border-color: var(--kh-line-strong);
+    box-shadow: var(--kh-shadow-card);
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------- Empty / loading states ---------- */
+.kh-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 2.2rem 1rem;
+  text-align: center;
+}
+
+.kh-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: var(--kh-radius-pill);
+  background: var(--kh-sage-soft);
+  color: var(--kh-sage-dark);
+  font-size: 1.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.kh-empty strong {
+  color: var(--kh-ink);
+  font-size: 0.95rem;
+}
+
+.kh-empty p {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--kh-muted);
+  font-size: 0.78rem;
+}
+
+/* Table state cells (loading/empty rows live in .kh-table) */
+.kh-table td.kh-table-state {
+  padding: 2.4rem 1rem 2.6rem;
+  text-align: center;
+}
+
+/* ---------- Skeletons ---------- */
+.kh-sk {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--kh-radius-sm);
+  background: #e9efe6;
+  color: transparent;
+  animation: kh-shimmer 1.6s linear infinite;
+  background-image: linear-gradient(90deg, #e9efe6 0%, #f4f7f1 50%, #e9efe6 100%);
+  background-size: 200% 100%;
+}
+
+.kh-sk-line {
+  height: 0.8rem;
+  width: 100%;
+}
+
+.kh-sk-title {
+  height: 1.15rem;
+  width: 60%;
+}
+
+/* ---------- Modals ---------- */
+.kh-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.kh-modal-overlay {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(27, 39, 31, 0.48);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: kh-fade 160ms ease-out both;
+}
+
+.kh-modal-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(88dvh, 820px);
+  border: 1px solid #e0e7de;
+  border-radius: var(--kh-radius-xl);
+  background: var(--kh-surface);
+  box-shadow: var(--kh-shadow-modal);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  animation: kh-rise 180ms ease-out both;
+}
+
+.kh-modal-panel:focus {
+  outline: none;
+}
+
+.kh-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.95rem 1.05rem;
+  border-bottom: 1px solid var(--kh-line);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.kh-modal-head-copy {
+  min-width: 0;
+}
+
+.kh-modal-title {
+  margin: 0;
+  color: var(--kh-ink);
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.kh-modal-hint {
+  margin: 0.2rem 0 0;
+  color: var(--kh-muted);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.kh-modal-close {
+  flex: 0 0 auto;
+}
+
+.kh-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.05rem;
+}
+
+.kh-modal-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.8rem;
+}
+
+@media (min-width: 640px) {
+  .kh-modal-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kh-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Detail box (view modal) */
+.kh-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+}
+
+@media (min-width: 560px) {
+  .kh-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kh-detail-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  text-align: start;
+}
+
+.kh-detail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--kh-faint);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.kh-detail-value {
+  color: var(--kh-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kh-detail-value-soft {
+  color: var(--kh-muted);
+  font-weight: 500;
+}
+
+/* Danger / delete panel */
+.kh-danger-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px solid var(--kh-danger-line);
+  border-radius: var(--kh-radius-lg);
+  background: var(--kh-danger-soft);
+  text-align: center;
+}
+
+.kh-danger-icon {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: var(--kh-radius-pill);
+  background: #fff;
+  border: 1px solid var(--kh-danger-line);
+  color: var(--kh-danger-strong);
+  font-size: 1.15rem;
+}
+
+.kh-danger-copy {
+  color: var(--kh-ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+/* ---------- Motion ---------- */
+@keyframes kh-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes kh-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kh-tile,
+  .kh-table tbody tr td,
+  .kh-btn,
+  .kh-icon-btn,
+  .kh-segmented-btn {
+    transition: none;
+  }
+
+  .kh-sk,
+  .kh-modal-panel,
+  .kh-modal-overlay {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   Responsive table/card swap — LAST in source order so the
+   display wins over the layout classes it is combined with
+   (.kh-cards sets display:flex later-aired than other rules).
+   Cards are the mobile/tablet view; ≥1024px swaps to the table
+   (Clients' breakpoint pattern).
+   ============================================================ */
+.kh-desktop-only {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .kh-desktop-only {
+    display: block;
+  }
+
+  .kh-mobile-only {
+    display: none;
+  }
+}
+
+/* ============================================================
+   Shared QA extensions (dashboard standardization pass)
+   - body scroll-lock utility (was referenced but never defined)
+   - sticky table headers inside .kh-table-scroll (Clients recipe)
+   - clearable search field (input + clear button)
+   - rows-per-page selector in .kh-pager
+   - skeleton table rows + empty-state recovery action
+   ============================================================ */
+.overflow-hidden {
+  overflow: hidden !important;
+}
+
+.kh-table-scroll {
+  max-height: min(70vh, 44rem);
+  overflow-y: auto;
+}
+
+.kh-table-scroll .kh-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.kh-field-input.has-clear .kh-txt-input {
+  padding-inline-end: 2.5rem;
+}
+
+/* Hide the native webkit search-cancel: the shared .kh-field-clear replaces it */
+.kh-field-input.has-clear .kh-txt-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.kh-field-clear {
+  position: absolute;
+  inset-inline-end: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--kh-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.kh-field-clear:hover {
+  background: var(--kh-sage-soft);
+  color: var(--kh-ink);
+}
+
+.kh-field-clear:focus-visible {
+  outline: var(--kh-focus-ring);
+  outline-offset: 2px;
+}
+
+.kh-pager-size {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.kh-pager-size-label {
+  color: var(--kh-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.kh-pager-size-select {
+  min-height: 2.35rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface);
+  color: var(--kh-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--kh-speed) var(--kh-ease);
+}
+
+.kh-pager-size-select:hover:not(:disabled) {
+  border-color: var(--kh-line-strong);
+}
+
+.kh-pager-size-select:focus-visible {
+  outline: var(--kh-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Small shared utilities (replace repeated inline styles) ---------- */
+.kh-grow {
+  flex: 1 1 auto;
+}
+
+.kh-field-span {
+  grid-column: 1 / -1;
+}
+
+.kh-cell-actions-center {
+  justify-content: center;
+}
+
+.kh-modal-foot-bordered {
+  padding: 1rem 1.05rem;
+  border-top: 1px solid var(--kh-line);
+}
+
+.kh-empty p {
+  max-width: 34ch;
+  color: var(--kh-muted);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.kh-empty-action {
+  margin-top: 0.55rem;
+}
+
+.kh-table td.kh-skeleton-cell {
+  padding-block: 1.05rem 0.8rem;
+}
+
+.kh-skeleton-cell .kh-sk-line {
+  width: var(--sk-w, 60%);
+}
+

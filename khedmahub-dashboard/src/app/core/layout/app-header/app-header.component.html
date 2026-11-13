@@ -1,0 +1,157 @@
+<header class="appbar" [attr.dir]="isRtl ? 'rtl' : 'ltr'">
+  <!-- Mobile only: opens the sidebar drawer -->
+  <button
+    class="menu-button icon-button"
+    type="button"
+    [attr.aria-label]="tr('header.menuAria')"
+    [attr.title]="tr('header.menuTitle')"
+    (click)="openMenu.emit()"
+  >
+    <i class="ri-menu-2-line" aria-hidden="true"></i>
+  </button>
+
+  <!-- Brand: KhedmaHub mark + bilingual wordmark -->
+  <div class="brand" [attr.aria-label]="tr('header.brandAria')">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.7 4.7v14.6M17.3 4.7v14.6M8.3 12h1.5M15.7 12h-1.5" stroke-width="3" />
+        <circle cx="12" cy="12" r="2.35" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+
+    <span class="brand-copy">
+      <span class="brand-name">Khedma<em>Hub</em></span>
+      <span class="brand-caption">
+        {{ tr('header.brandCaption') }}
+      </span>
+    </span>
+  </div>
+
+  <!-- Current page (kept quiet so it never competes with the brand) -->
+  <ng-container *ngIf="pageKey">
+    <span class="appbar-sep" aria-hidden="true"></span>
+    <span class="page-chip">
+      <i [class]="pageIcon" aria-hidden="true"></i>
+      <span class="page-chip-label">{{ tr(pageKey) }}</span>
+    </span>
+  </ng-container>
+
+  <!-- Plain client search backed by the real clients API -->
+  <div class="appbar-search" [class.search-open]="searchOpen()">
+    <i class="ri-search-line" aria-hidden="true"></i>
+    <input
+      #searchInput
+      type="text"
+      class="search-input"
+      autocomplete="off"
+      [placeholder]="tr('header.searchPlaceholder')"
+      [attr.aria-label]="tr('header.searchAria')"
+      [value]="searchQ()"
+      (input)="onSearch($any($event.target).value)"
+      (focus)="onSearchFocus()"
+      (keydown.escape)="closeSearch()"
+    />
+
+    <button
+      *ngIf="searchQ()"
+      class="search-clear"
+      type="button"
+      [attr.aria-label]="tr('common.close')"
+      (click)="clearSearch()"
+    >
+      <i class="ri-close-line" aria-hidden="true"></i>
+    </button>
+
+    <!-- Suggestions: real client rows only (no commands, no page shortcuts) -->
+    <div class="search-pop" *ngIf="searchOpen()" role="listbox" [attr.aria-label]="tr('header.searchAria')">
+      <ng-container *ngIf="searching(); else searchDone">
+        <div class="search-empty">{{ tr('header.searchLoading') }}</div>
+      </ng-container>
+
+      <ng-template #searchDone>
+        <ng-container *ngIf="results().length; else noResults">
+          <button
+            *ngFor="let client of results()"
+            class="search-item"
+            type="button"
+            role="option"
+            (click)="pickClient(client)"
+          >
+            <span class="search-item-ava" aria-hidden="true">{{ clientInitials(client) }}</span>
+            <span class="search-item-copy">
+              <b>{{ client.name }}</b>
+              <span>{{ clientMeta(client) }}</span>
+            </span>
+          </button>
+        </ng-container>
+
+        <ng-template #noResults>
+          <div class="search-empty">{{ tr('header.searchNoResults') }}</div>
+        </ng-template>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="appbar-spacer"></div>
+
+  <!-- Segmented EN / عربي language switch -->
+  <div class="lang-seg" role="group" [attr.aria-label]="tr('header.languageGroup')">
+    <button
+      class="lang-opt"
+      type="button"
+      [class.lang-opt-on]="!isRtl"
+      [attr.title]="tr('header.switchToEnglish')"
+      [attr.aria-pressed]="!isRtl"
+      (click)="chooseLanguage('en', $event)"
+    >
+      EN
+    </button>
+    <button
+      class="lang-opt"
+      type="button"
+      [class.lang-opt-on]="isRtl"
+      [attr.title]="tr('header.switchToArabic')"
+      [attr.aria-pressed]="isRtl"
+      (click)="chooseLanguage('ar', $event)"
+    >
+      عربي
+    </button>
+  </div>
+
+  <!-- Profile: role-based identity + real sign out -->
+  <div class="profile" [class.profile-open]="menuOpen()">
+    <button
+      class="profile-btn"
+      type="button"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="tr('header.account')"
+      (click)="toggleMenu($event)"
+    >
+      <span class="profile-ava" aria-hidden="true">{{ initials() }}</span>
+      <span class="profile-name">{{ roleLabel() }}</span>
+      <i class="ri-arrow-down-s-line profile-chev" aria-hidden="true"></i>
+    </button>
+
+    <div class="profile-menu" role="menu" [hidden]="!menuOpen()" [attr.aria-label]="tr('header.account')">
+      <div class="profile-menu-head">
+        <span class="profile-ava profile-ava-lg" aria-hidden="true">{{ initials() }}</span>
+        <span class="profile-menu-who">
+          <b>{{ roleLabel() }}</b>
+          <span>KhedmaHub</span>
+        </span>
+      </div>
+
+      <button
+        class="profile-menu-item"
+        type="button"
+        role="menuitem"
+        [attr.title]="tr('header.signOut')"
+        (click)="onSignOut($event)"
+      >
+        <i class="ri-logout-box-r-line" aria-hidden="true"></i>
+        <span>{{ tr('header.signOut') }}</span>
+      </button>
+    </div>
+  </div>
+</header>

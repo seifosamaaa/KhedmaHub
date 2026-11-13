@@ -1,0 +1,814 @@
+﻿
+
+================ src/app/features/dashboard/dashboard-page.component.html ================
+
+<section class="space-y-6">
+  <!-- HERO (clean + creative) -->
+  <div class="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+    <div class="pointer-events-none absolute inset-0">
+      <div class="absolute inset-0 bg-gradient-to-b from-slate-50 via-white to-white"></div>
+
+      <div class="absolute -top-28 -end-28 h-80 w-80 rounded-full bg-gradient-to-br from-indigo-200/60 via-sky-200/40 to-emerald-200/45 blur-2xl"></div>
+      <div class="absolute -bottom-36 -start-36 h-[28rem] w-[28rem] rounded-full bg-gradient-to-tr from-amber-200/35 via-rose-200/20 to-indigo-200/30 blur-2xl"></div>
+
+      <div
+        class="absolute inset-0 opacity-[0.55]"
+        style="background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px); background-size: 18px 18px;"
+      ></div>
+
+      <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/70 to-transparent"></div>
+    </div>
+
+    <div class="relative p-4 sm:p-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <!-- Left -->
+        <div class="min-w-0">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+              <i class="ri-dashboard-3-line text-xl"></i>
+            </span>
+
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">
+                {{ 'nav.systemReady' | translate }}
+              </div>
+
+              <h1 class="mt-1 text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+                {{ 'dashboardPages.title' | translate }}
+              </h1>
+
+              <p class="mt-1 text-xs sm:text-sm text-slate-600 max-w-2xl leading-6">
+                {{ 'dashboardPages.subtitle' | translate }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Command bar (no refresh here) -->
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/75 backdrop-blur px-3 py-2 text-xs font-extrabold text-slate-700 shadow-sm"
+            >
+              <span
+                class="inline-flex h-2 w-2 rounded-full"
+                [ngClass]="loading() ? 'bg-amber-500' : (error() ? 'bg-rose-500' : 'bg-emerald-500')"
+              ></span>
+              {{ error() ? 'Degraded' : (loading() ? 'Loadingâ€¦' : ('dashboardPages.statusOk' | translate)) }}
+            </span>
+
+            <span class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/75 backdrop-blur px-3 py-2 text-xs font-extrabold text-slate-700 shadow-sm">
+              <i class="ri-shield-check-line text-base"></i>
+              <span>RBAC</span>
+            </span>
+
+            <span class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/75 backdrop-blur px-3 py-2 text-xs font-extrabold text-slate-700 shadow-sm">
+              <i class="ri-flashlight-line text-base"></i>
+              <span>Fast</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Refresh action (replaces System card) -->
+        <div class="flex w-full lg:w-auto lg:justify-end">
+          <div class="inline-flex items-center gap-2 rounded-3xl border border-slate-200 bg-white/75 backdrop-blur p-2 shadow-sm">
+            <button
+              type="button"
+              class="inline-flex h-10 items-center justify-center rounded-2xl bg-slate-900 px-4 text-xs font-extrabold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+              (click)="refreshNow()"
+              [disabled]="loading()"
+            >
+              <i class="ri-refresh-line me-2 text-base"></i>
+              Refresh
+            </button>
+
+            <span class="hidden sm:inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-extrabold text-slate-700">
+              <i class="ri-timer-line text-base"></i>
+              Auto: 30s
+            </span>
+
+            <span class="hidden sm:inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-extrabold text-slate-700">
+              <i class="ri-pulse-line text-base"></i>
+              Live
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div *ngIf="error()" class="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+    {{ error() }}
+  </div>
+
+  <!-- KPI SECTION -->
+  <div class="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">KPIs</div>
+          <div class="mt-1 text-sm sm:text-base font-extrabold text-slate-900">Overview</div>
+          <div class="mt-1 text-xs text-slate-600">Auto-updated</div>
+        </div>
+
+        <span class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">
+          <span *ngIf="loading()" class="inline-flex items-center gap-2">
+            <span class="h-4 w-4 rounded-full border-2 border-slate-300 border-t-slate-900 animate-spin"></span>
+            Loading
+          </span>
+          <span *ngIf="!loading()" class="inline-flex items-center gap-2">
+            <i class="ri-check-line text-base"></i>
+            Live
+          </span>
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div
+          *ngFor="let k of kpis(); trackBy: trackByKpi"
+          class="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <div class="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
+            <div class="absolute -top-10 -end-10 h-44 w-44 rounded-full bg-slate-200/45 blur-2xl"></div>
+          </div>
+
+          <div class="relative flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">
+                {{ k.label }}
+              </div>
+
+              <div class="mt-2 flex items-baseline gap-2">
+                <div class="text-2xl font-extrabold text-slate-900 font-mono tabular-nums">
+                  {{ loading() ? 'â€”' : statOf(k.key) }}
+                </div>
+                <div class="text-[11px] font-extrabold text-slate-500">{{ k.suffix || 'TOTAL' }}</div>
+              </div>
+
+              <div class="mt-1 text-xs text-slate-500">{{ k.hint || '' }}</div>
+            </div>
+
+            <span class="shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+              <i [class]="k.icon + ' text-lg'"></i>
+            </span>
+          </div>
+
+          <!-- âœ… Dynamic bar -->
+          <div class="relative mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-slate-900 to-slate-700 transition-[width] duration-700"
+              [style.width.%]="loading() ? 35 : barPercent(k.key)"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="h-2 bg-gradient-to-r from-indigo-200/70 via-emerald-200/60 to-amber-200/70"></div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="p-4 sm:p-6">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold tracking-[0.18em] text-slate-500 uppercase">
+            {{ 'dashboardPages.quick.title' | translate }}
+          </div>
+          <div class="mt-1 text-sm sm:text-base font-extrabold text-slate-900">Shortcuts</div>
+          <div class="mt-1 text-xs text-slate-600">
+            {{ 'dashboardPages.quick.hint' | translate }}
+          </div>
+        </div>
+
+        <span class="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-700">
+          <i class="ri-magic-line text-base"></i>
+          Quick tools
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <button
+          type="button"
+          (click)="goToAddUser()"
+          class="group relative w-full overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-slate-200"
+        >
+          <div class="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
+            <div class="absolute -top-12 -end-12 h-44 w-44 rounded-full bg-indigo-200/55 blur-2xl"></div>
+          </div>
+
+          <div class="relative flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-slate-900">Add new user</div>
+              <div class="mt-1 text-xs text-slate-600">Open user creation form</div>
+
+              <div class="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-slate-700">
+                <span class="rounded-full border border-slate-200 bg-white px-2 py-1">Users</span>
+                <span class="text-slate-400">â€¢</span>
+                <span class="text-slate-500">Add</span>
+              </div>
+            </div>
+
+            <span class="shrink-0 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+              <i class="ri-user-add-line text-xl"></i>
+            </span>
+          </div>
+
+          <div class="relative mt-4 flex items-center justify-between text-xs font-extrabold text-slate-600">
+            <span class="inline-flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
+              Open form
+            </span>
+            <i class="ri-arrow-right-up-line text-base text-slate-400 group-hover:text-slate-700"></i>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          (click)="goToAddServiceCategory()"
+          class="group relative w-full overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-slate-200"
+        >
+          <div class="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
+            <div class="absolute -top-12 -end-12 h-44 w-44 rounded-full bg-emerald-200/55 blur-2xl"></div>
+          </div>
+
+          <div class="relative flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-slate-900">Add new service category</div>
+              <div class="mt-1 text-xs text-slate-600">Open category creation form</div>
+
+              <div class="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-slate-700">
+                <span class="rounded-full border border-slate-200 bg-white px-2 py-1">Services</span>
+                <span class="text-slate-400">â€¢</span>
+                <span class="text-slate-500">Category</span>
+              </div>
+            </div>
+
+            <span class="shrink-0 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+              <i class="ri-folder-add-line text-xl"></i>
+            </span>
+          </div>
+
+          <div class="relative mt-4 flex items-center justify-between text-xs font-extrabold text-slate-600">
+            <span class="inline-flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              Open form
+            </span>
+            <i class="ri-arrow-right-up-line text-base text-slate-400 group-hover:text-slate-700"></i>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          (click)="goToAddCraftsmenCategory()"
+          class="group relative w-full overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-slate-200"
+        >
+          <div class="pointer-events-none absolute inset-0 opacity-0 transition group-hover:opacity-100">
+            <div class="absolute -top-12 -end-12 h-44 w-44 rounded-full bg-sky-200/55 blur-2xl"></div>
+          </div>
+
+          <div class="relative flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-slate-900">Add new craftsmen category</div>
+              <div class="mt-1 text-xs text-slate-600">Open specialization category form</div>
+
+              <div class="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-slate-700">
+                <span class="rounded-full border border-slate-200 bg-white px-2 py-1">Craftsmen</span>
+                <span class="text-slate-400">â€¢</span>
+                <span class="text-slate-500">Category</span>
+              </div>
+            </div>
+
+            <span class="shrink-0 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
+              <i class="ri-price-tag-3-line text-xl"></i>
+            </span>
+          </div>
+
+          <div class="relative mt-4 flex items-center justify-between text-xs font-extrabold text-slate-600">
+            <span class="inline-flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+              Open form
+            </span>
+            <i class="ri-arrow-right-up-line text-base text-slate-400 group-hover:text-slate-700"></i>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+================ src/app/features/dashboard/dashboard-page.component.ts ================
+
+
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Router, RouterModule } from '@angular/router';
+import { TranslateModule } from '@ngx-translate/core';
+import { forkJoin, of, timer } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+type StatsKey = 'users' | 'services' | 'providers' | 'orders' | 'clients';
+
+type KpiDef = {
+  key: StatsKey;
+  label: string;
+  hint?: string;
+  icon: string;
+  endpoint: string;
+  params?: Record<string, string | number | boolean>;
+  paging?: 'page' | 'offset';
+  suffix?: string;
+};
+
+type DashboardStats = Record<StatsKey, number>;
+
+type AnyListResponse = {
+  total?: number;
+  count?: number;
+  items?: unknown[];
+  data?: unknown[];
+  rows?: unknown[];
+  meta?: {
+    total?: number;
+    count?: number;
+    totalItems?: number;
+    totalCount?: number;
+  };
+  pagination?: {
+    total?: number;
+    count?: number;
+    totalItems?: number;
+    totalCount?: number;
+  };
+  result?: {
+    total?: number;
+    count?: number;
+  };
+};
+
+type StatsResult = {
+  stats: DashboardStats;
+  failedKeys: StatsKey[];
+};
+
+const API_DASHBOARD = 'http://localhost:4000/api/dashboard';
+
+const EMPTY_STATS: DashboardStats = {
+  users: 0,
+  clients: 0,
+  services: 0,
+  providers: 0,
+  orders: 0,
+};
+
+@Component({
+  selector: 'app-dashboard-page',
+  standalone: true,
+  imports: [CommonModule, RouterModule, TranslateModule],
+  templateUrl: './dashboard-page.component.html',
+  styleUrl: './dashboard-page.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DashboardPageComponent {
+  private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+
+  readonly kpis = signal<KpiDef[]>([
+    {
+      key: 'users',
+      label: 'Users',
+      hint: 'Total users',
+      icon: 'ri-user-3-line',
+      endpoint: `${API_DASHBOARD}/auth/users`,
+      paging: 'offset',
+      suffix: 'TOTAL',
+    },
+    {
+      key: 'clients',
+      label: 'Clients',
+      hint: 'Total clients',
+      icon: 'ri-team-line',
+      endpoint: `${API_DASHBOARD}/clients`,
+      paging: 'offset',
+      suffix: 'TOTAL',
+    },
+    {
+      key: 'services',
+      label: 'Services',
+      hint: 'Public services',
+      icon: 'ri-store-2-line',
+      endpoint: `${API_DASHBOARD}/catalog/public-services`,
+      paging: 'offset',
+      suffix: 'TOTAL',
+    },
+    {
+      key: 'providers',
+      label: 'Craftsmen',
+      hint: 'Providers list',
+      icon: 'ri-tools-line',
+      endpoint: `${API_DASHBOARD}/providers`,
+      paging: 'page',
+      suffix: 'TOTAL',
+    },
+    {
+      key: 'orders',
+      label: 'Requests',
+      hint: 'Orders/requests',
+      icon: 'ri-file-list-3-line',
+      endpoint: `${API_DASHBOARD}/requests`,
+      paging: 'offset',
+      suffix: 'TOTAL',
+    },
+  ]);
+
+  readonly stats = signal<DashboardStats>({ ...EMPTY_STATS });
+
+  private readonly pollMs = 30_000;
+
+  constructor() {
+    timer(0, this.pollMs)
+      .pipe(
+        tap(() => this.loading.set(true)),
+        switchMap(() => this.fetchAllStats()),
+        tap((result) => {
+          this.stats.set(result.stats);
+          this.loading.set(false);
+          this.error.set(
+            result.failedKeys.length > 0 ? 'Failed to load some KPIs' : null,
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: () => {
+          this.loading.set(false);
+          this.error.set('Failed to load KPIs');
+        },
+      });
+  }
+
+  refreshNow(): void {
+    this.loading.set(true);
+
+    this.fetchAllStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.stats.set(result.stats);
+          this.loading.set(false);
+          this.error.set(
+            result.failedKeys.length > 0 ? 'Failed to load some KPIs' : null,
+          );
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('Failed to load KPIs');
+        },
+      });
+  }
+
+  statOf(key: StatsKey): number {
+    return this.stats()[key] ?? 0;
+  }
+
+  trackByKpi = (_: number, kpi: KpiDef): StatsKey => kpi.key;
+
+  barPercent(key: StatsKey): number {
+    const value = Number(this.stats()[key] ?? 0);
+    const max = this.maxStatValue();
+
+    if (!Number.isFinite(value) || value <= 0 || max <= 0) {
+      return 0;
+    }
+
+    return Math.round(Math.max(12, Math.min(100, (value / max) * 100)));
+  }
+
+  private maxStatValue(): number {
+    return Math.max(
+      0,
+      ...Object.values(this.stats()).map((value) =>
+        Number.isFinite(value) ? value : 0,
+      ),
+    );
+  }
+
+  private fetchAllStats() {
+    const definitions = this.kpis();
+
+    return forkJoin(definitions.map((definition) => this.fetchTotal(definition))).pipe(
+      map((results) => {
+        const stats: DashboardStats = { ...EMPTY_STATS };
+        const failedKeys: StatsKey[] = [];
+
+        definitions.forEach((definition, index) => {
+          const result = results[index];
+
+          if (result.failed) {
+            failedKeys.push(definition.key);
+          } else {
+            stats[definition.key] = result.total;
+          }
+        });
+
+        return { stats, failedKeys } satisfies StatsResult;
+      }),
+    );
+  }
+
+  private fetchTotal(definition: KpiDef) {
+    const params = this.buildLightParams(definition);
+
+    return this.http
+      .get<AnyListResponse | unknown[]>(definition.endpoint, { params })
+      .pipe(
+        map((response) => ({
+          total: this.extractTotal(response),
+          failed: false,
+        })),
+        catchError(() =>
+          of({
+            total: 0,
+            failed: true,
+          }),
+        ),
+      );
+  }
+
+  private buildLightParams(definition: KpiDef): HttpParams {
+    let params = new HttpParams();
+
+    if ((definition.paging ?? 'page') === 'offset') {
+      params = params.set('limit', '1').set('offset', '0');
+    } else {
+      params = params.set('page', '1').set('limit', '1');
+    }
+
+    if (definition.params) {
+      for (const [key, value] of Object.entries(definition.params)) {
+        params = params.set(key, String(value));
+      }
+    }
+
+    return params;
+  }
+
+  private extractTotal(response: AnyListResponse | unknown[]): number {
+    if (Array.isArray(response)) {
+      return response.length;
+    }
+
+    if (!response || typeof response !== 'object') {
+      return 0;
+    }
+
+    const res = response as AnyListResponse;
+
+    const candidates = [
+      res.total,
+      res.count,
+      res.meta?.total,
+      res.meta?.count,
+      res.meta?.totalItems,
+      res.meta?.totalCount,
+      res.result?.total,
+      res.result?.count,
+      res.pagination?.total,
+      res.pagination?.count,
+      res.pagination?.totalItems,
+      res.pagination?.totalCount,
+    ];
+
+    for (const candidate of candidates) {
+      if (
+        typeof candidate === 'number' &&
+        Number.isFinite(candidate) &&
+        candidate >= 0
+      ) {
+        return candidate;
+      }
+    }
+
+    const list = res.items ?? res.data ?? res.rows;
+
+    if (Array.isArray(list)) {
+      return list.length;
+    }
+
+    return 0;
+  }
+
+  goToAddUser(): void {
+    void this.router.navigate(['/users'], {
+      queryParams: { action: 'add' },
+      fragment: 'add-user',
+    });
+  }
+
+  goToAddServiceCategory(): void {
+    void this.router.navigate(['/services'], {
+      queryParams: { action: 'add-category' },
+      fragment: 'add-service-category',
+    });
+  }
+
+  goToAddCraftsmenCategory(): void {
+    void this.router.navigate(['/providers'], {
+      queryParams: { action: 'add-category' },
+      fragment: 'add-craftsmen-category',
+    });
+  }
+}
+
+
+
+================ src/app/features/dashboard/dashboard-page.component.scss ================
+
+
+:host {
+  display: block;
+  min-width: 0;
+  color: #24352b;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+:host button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:host button:focus-visible {
+  outline: 3px solid rgb(74 124 89 / 35%);
+  outline-offset: 3px;
+}
+
+:host .dashboard-surface {
+  border: 1px solid #e5e9df;
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 94%);
+  box-shadow: 0 8px 28px rgb(37 55 38 / 4%);
+}
+
+:host .dashboard-card {
+  min-width: 0;
+  border: 1px solid #e6eae2;
+  border-radius: 1.25rem;
+  background: #fff;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+:host .dashboard-card:hover {
+  border-color: #d3dfd0;
+  box-shadow: 0 10px 24px rgb(37 55 38 / 6%);
+  transform: translateY(-2px);
+}
+
+:host .dashboard-muted {
+  color: #718075;
+}
+
+:host .dashboard-accent {
+  background: #eaf2e8;
+  color: #41684a;
+}
+
+:host .dashboard-progress {
+  overflow: hidden;
+  border-radius: 999px;
+  background: #edf1e9;
+}
+
+:host .dashboard-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6b9270, #41684a);
+  transition: width 350ms ease;
+}
+
+@media (max-width: 640px) {
+  :host .dashboard-surface {
+    border-radius: 1.125rem;
+  }
+
+  :host .dashboard-card {
+    border-radius: 1rem;
+  }
+
+  :host .dashboard-card:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host .dashboard-card,
+  :host .dashboard-progress-fill {
+    transition: none;
+  }
+}
+
+
+
+================ src/app/app.html ================
+
+
+<div
+  class="app-shell flex h-[100dvh] flex-col overflow-hidden bg-[#f5f7f2] text-slate-900"
+  [attr.dir]="dir()"
+  [attr.lang]="lang()"
+>
+  <ng-container *ngIf="!showShell(); else shell">
+    <div class="flex min-h-[100dvh] items-center justify-center bg-[#f5f7f2] p-4">
+      <div class="w-full max-w-[520px]">
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #shell>
+    <app-header
+      [isRtl]="isRtl()"
+      [role]="userRole()"
+      (openMenu)="openSidebar()"
+      (toggleLanguage)="toggleLanguage()"
+      (signOut)="signOut()"
+    ></app-header>
+
+    <div
+      class="relative min-h-0 w-full flex-1 overflow-hidden px-3 py-3 sm:px-4 sm:py-4 lg:px-6 lg:py-5 2xl:px-10"
+    >
+      <div
+        class="pointer-events-none absolute -end-24 -top-28 h-72 w-72 rounded-full bg-emerald-100/50 blur-3xl"
+        aria-hidden="true"
+      ></div>
+
+      <div
+        class="pointer-events-none absolute -bottom-32 -start-24 h-80 w-80 rounded-full bg-amber-100/40 blur-3xl"
+        aria-hidden="true"
+      ></div>
+
+      <div class="app-shell-row relative flex h-full min-h-0 gap-3 lg:gap-5">
+        <app-sidebar
+          class="min-h-0 w-0 shrink-0 lg:w-64 xl:w-72 2xl:w-80"
+          [isRtl]="isRtl()"
+          [isOpen]="sidebarOpen()"
+          [t]="t"
+          [navItems]="navItems()"
+          (close)="closeSidebar()"
+        ></app-sidebar>
+
+        <main class="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain">
+          <div
+            class="min-h-full rounded-2xl border border-[#e5e9df] bg-white/90 p-3 shadow-[0_8px_32px_rgba(37,55,38,0.035)] backdrop-blur-sm sm:rounded-3xl sm:p-5 lg:p-6"
+          >
+            <router-outlet></router-outlet>
+          </div>
+        </main>
+      </div>
+    </div>
+  </ng-template>
+</div>
+
+
+
+================ src/app/app.css ================
+
+
+
+================ src/styles.css ================
+
+@import "tailwindcss";
+
+
+html, body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+app-root {
+  display: block;
+  height: 100%;
+}
+
+

@@ -1,0 +1,35 @@
+# Agent tooling artifacts
+ses_*.json
+
+# ---- Secrets / environment (examples stay tracked) ----
+.env
+.env.*
+!.env.example
+
+# ---- Dependencies & build output ----
+node_modules/
+dist/
+coverage/
+.angular/
+
+# ---- Logs & temp ----
+*.log
+npm-debug.log*
+yarn-error.log
+
+# ---- Database dumps / backups (prepared migrations in migrations/*.sql stay tracked) ----
+*.dump
+*.bak
+*_backup_*.sql
+*.sql.gz
+
+# ---- Keys & certificates ----
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+
+# ---- OS junk ----
+Thumbs.db
+.DS_Store

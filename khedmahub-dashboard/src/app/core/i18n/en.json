@@ -1,0 +1,641 @@
+{
+  "dashboardPages": {
+    "title": "Dashboard",
+    "subtitle": "Quick overview with shortcuts to create users, services, and providers.",
+    "statusOk": "All systems running",
+    "quick": {
+      "title": "Quick actions",
+      "hint": "Create new items in one click",
+      "addUser": {
+        "title": "Add new user",
+        "desc": "Create a dashboard account (admin/user)."
+      },
+      "addService": {
+        "title": "Add new service",
+        "desc": "Create a new service and publish it."
+      },
+      "addProvider": {
+        "title": "Add new provider",
+        "desc": "Add a provider and start verification."
+      }
+    },
+    "kpis": {
+      "users": "Users",
+      "services": "Services",
+      "providers": "Service providers",
+      "orders": "Requests",
+      "clients": "Clients"
+    },
+    "kpisHint": {
+      "users": "All registered users",
+      "services": "Available public services",
+      "providers": "Listed service providers",
+      "orders": "Recorded requests",
+      "clients": "All registered clients"
+    },
+    "note": {
+      "title": "Tip:",
+      "desc": "Keep providers verified and review orders daily for faster operations."
+    },
+    "hero": {
+      "eyebrow": "ADMIN OVERVIEW",
+      "title": "Dashboard overview",
+      "description": "Monitor your platform activity and manage your workspace from one place.",
+      "statusLabel": "System overview",
+      "updating": "Updating data…",
+      "updatedJustNow": "Updated just now",
+      "updatedAgo": "Updated {s}s ago",
+      "autoRefresh": "AUTO REFRESH",
+      "seconds": "seconds",
+      "refreshButton": "Refresh data",
+      "refreshAria": "Refresh dashboard data"
+    },
+    "alert": {
+      "title": "Some data could not be loaded",
+      "description": "Check the API connection. Available metrics are still displayed."
+    },
+    "sections": {
+      "glance": {
+        "kicker": "AT A GLANCE",
+        "title": "Platform metrics",
+        "lede": "A live snapshot of the main platform entities."
+      },
+      "snapshot": {
+        "kicker": "CURRENT SNAPSHOT",
+        "title": "Metrics distribution",
+        "lede": "Compare the current counts across platform areas.",
+        "chartTitle": "Platform overview",
+        "chartDesc": "Bars show each metric relative to the largest current count.",
+        "chartLabel": "Current totals",
+        "footnote": "This is a comparison of current totals, not a historical trend or growth chart.",
+        "emptyTitle": "No data to display yet.",
+        "emptyHint": "Counts will appear here as soon as records exist."
+      },
+      "workspace": {
+        "kicker": "WORKSPACE",
+        "title": "Quick actions",
+        "lede": "Jump directly to common administration tasks."
+      },
+      "actions": {
+        "addUser": {
+          "title": "Add a user",
+          "desc": "Open user management to add a new account."
+        },
+        "serviceCategory": {
+          "title": "Add a service category",
+          "desc": "Go to services and start adding a category."
+        },
+        "providerCategory": {
+          "title": "Add a provider category",
+          "desc": "Open provider management to add a category."
+        }
+      }
+    },
+    "kpiTotal": "TOTAL",
+    "metricsCountLabel": "metrics",
+    "footer": "KhedmaHub · Administration overview"
+  },
+  "app": {
+    "brand": "KhedmaHub DASHBOARD"
+  },
+  "common": {
+    "loading": "Loading...",
+    "items": "items",
+    "item": "item",
+    "add": "Add",
+    "optional": "optional",
+    "search": "Search",
+    "searchPlaceholder": "Search by name / phone / id / craft",
+    "id": "ID",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "craft": "Craft",
+    "catalog": "Type",
+    "filter": "Filter",
+    "showing": "Showing",
+    "of": "of",
+    "page": "Page",
+    "prev": "Prev",
+    "next": "Next",
+    "signOut": "Sign out",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "create": "Create",
+    "update": "Update",
+    "edit": "Edit",
+    "actions": "Actions",
+    "yes": "Yes",
+    "no": "No",
+    "confirm": "Confirm",
+    "view": "View",
+    "open": "Open",
+    "copy": "Copy",
+    "na": "N/A",
+    "errors": {
+      "requestFailed": "Request failed. Please check server logs.",
+      "clear": "Clear"
+    },
+    "login": {
+      "subtitle": "Simple & professional dashboard",
+      "title": "Sign in",
+      "subtitleHint": "Enter your credentials to continue.",
+      "email": "Email",
+      "password": "Password",
+      "emailInvalid": "Please enter a valid email.",
+      "passwordMin": "Password must be at least 6 characters.",
+      "show": "SHOW",
+      "hide": "HIDE",
+      "rememberMe": "Remember me",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "langToggle": "Toggle language",
+      "errors": {
+        "invalidCredentials": "Invalid credentials.",
+        "unreachable": "Server is unreachable.",
+        "failed": "Login failed."
+      }
+    },
+    "status": {
+      "label": "Status",
+      "active": "Active",
+      "inactive": "Inactive",
+      "pending": "Pending",
+      "blocked": "Blocked",
+      "accepted": "Accepted",
+      "done": "Done",
+      "canceled": "Canceled",
+      "rejected": "Rejected",
+      "view": "View",
+      "open": "Open",
+      "copy": "Copy",
+      "na": "N/A"
+    },
+    "paginationLabel": "Pagination",
+    "rowsPerPage": "Rows per page",
+    "listEmptyTitle": "No records yet",
+    "listEmptyHint": "Nothing has been added so far. New records will appear here.",
+    "listNoMatchesTitle": "No matching results",
+    "listNoMatchesHint": "No records match the current search or filters.",
+    "listNoMatchesAction": "Clear filters",
+    "validation": {
+      "nameRequired": "Name is required",
+      "basePriceInvalid": "Base Price must be a valid number (>= 0)",
+      "missingEditId": "Missing edit id"
+    },
+    "forgot": {
+      "subtitle": "Password recovery",
+      "title": "Forgot password",
+      "stepEmail": "Email",
+      "stepCode": "Code",
+      "stepNewPassword": "New password",
+      "email": "Email",
+      "sendCode": "Send verification code",
+      "sending": "Sending...",
+      "codeSentTo": "We sent a verification code to:",
+      "devOtpHint": "DEV ONLY — verification code (never shown in production)",
+      "code": "Verification code",
+      "codeInvalid": "Enter the 6-digit code.",
+      "verifyCode": "Verify code",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "updatePassword": "Update password",
+      "updating": "Updating...",
+      "success": "Password updated successfully.",
+      "done": "Your password has been updated. Sign in with your new password.",
+      "backToLogin": "Back to sign in",
+      "rules": {
+        "minLength": "At least 8 characters",
+        "maxLength": "At most 72 characters (internal limit)",
+        "uppercase": "An uppercase letter (A-Z)",
+        "lowercase": "A lowercase letter (a-z)",
+        "digit": "A number (0-9)",
+        "special": "A special character (! @ # $ ...)",
+        "noWhitespace": "No whitespace"
+      },
+      "errors": {
+        "invalidCode": "The code is invalid or expired.",
+        "mismatch": "Passwords do not match.",
+        "unreachable": "Server is unreachable.",
+        "failed": "Operation failed. Try again.",
+        "notVerified": "Please verify the code first."
+      },
+      "noCode": "Didn't receive the code?",
+      "resend": "Resend code",
+      "resendIn": "Resend in {{seconds}}s",
+      "verifying": "Verifying...",
+      "codeResent": "A new code has been sent.",
+      "codeDigit": "Digit"
+    }
+  },
+  "nav": {
+    "menuTitle": "Menu",
+    "choosePage": "Choose a page",
+    "systemReady": "System ready",
+    "dashboard": "Dashboard",
+    "clients": "Clients",
+    "users": "Users",
+    "providers": "Providers",
+    "craftsmen": "Craftsmen Categories",
+    "craftsmenList": "Craftsmen List",
+    "services": "Services",
+    "catalog": "Catalog",
+    "serviceList": "Service List",
+    "orders": "Orders"
+  },
+  "providersPages": {
+    "viewProviderTitle": "View Provider",
+    "rejectReason": "Rejected by dashboard",
+    "blockReason": "Blocked by dashboard",
+    "craftsmenTitle": "Craftsmen Categories",
+    "craftsmenHint": "Choose a craft to view the list",
+    "searchPlaceholder": "Search by name / slug / id",
+    "basePrice": "Base price",
+    "craftsmenListTitle": "Craftsmen List",
+    "all": "All",
+    "noResults": "No results",
+    "newCategory": "New category",
+    "editCategory": "Edit category",
+    "deleteCategory": "Delete category",
+    "openList": "Open list",
+    "nameLabel": "Name",
+    "slugLabel": "Slug",
+    "save": "Save",
+    "cancel": "Cancel",
+    "providersCount": "Providers",
+    "categoryFormHint": "Create/Edit craft category (Name + Slug).",
+    "namePlaceholder": "e.g. Electrician",
+    "slugPlaceholder": "e.g. electrician",
+    "deleteHint": "This action cannot be undone.",
+    "confirmDeleteTitle": "Confirm delete",
+    "confirmDelete": "Are you sure you want to delete \"{name}\"?",
+    "errors": {
+      "nameRequired": "Name is required.",
+      "missingEditId": "Missing edit id."
+    },
+    "filtersTitle": "Filters",
+    "resetFilters": "Reset filters",
+    "searchLabel": "Search",
+    "statusLabel": "Request status",
+    "blockedLabel": "Blocking",
+    "craftLabel": "Craft",
+    "sortLabel": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "sortNameAZ": "Name (A → Z)",
+    "statusRejected": "Rejected",
+    "unblocked": "Unblocked",
+    "actions": "Actions",
+    "approve": "Approve",
+    "reject": "Reject",
+    "block": "Block",
+    "unblock": "Unblock",
+    "more": "More",
+    "copyPhone": "Copy phone",
+    "area": "Area",
+    "workHours": "Work hours",
+    "createdAt": "Created",
+    "areaLabel": "Area",
+    "areaPlaceholder": "e.g. Nasr City",
+    "minRatingLabel": "Min rating",
+    "anyRating": "Any",
+    "areaCol": "Area",
+    "addressCol": "Address",
+    "ratingCol": "Rating",
+    "ratingHint": "Avg (Count)",
+    "blockCol": "Blocking",
+    "blockedAt": "Blocked at",
+    "blockedReason": "Blocked reason",
+    "documentsCol": "Documents",
+    "documentsTitle": "Provider Documents",
+    "docMissing": "No documents",
+    "docReviewStatus": "Review status",
+    "docReviewNote": "Review note",
+    "docReviewNotePlaceholder": "Write a note (optional)",
+    "idFront": "ID Front",
+    "idBack": "ID Back",
+    "markPending": "Mark Pending",
+    "approveDoc": "Approve",
+    "rejectDoc": "Reject",
+    "docStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    }
+  },
+  "servicesPages": {
+    "catalogTitle": "Services Catalog",
+    "catalogHint": "Manage service catalog categories to keep your services organized and easy to find.",
+    "serviceListTitle": "Service List",
+    "noResults": "No results",
+    "all": "All",
+    "resetFilters": "Reset filters",
+    "areaPlaceholder": "e.g. Nasr City",
+    "openMap": "Open map",
+    "viewDetailsTitle": "Service details",
+    "table": {
+      "area": "Area",
+      "address": "Address",
+      "workHours": "Work hours",
+      "rating": "Rating",
+      "ratingHint": "Avg (Count)",
+      "coordinates": "Coordinates",
+      "actions": "Actions",
+      "menuUrl": "Menu URL",
+      "createdAt": "Created",
+      "updatedAt": "Updated"
+    },
+    "newCategory": "New category",
+    "editCategory": "Edit category",
+    "deleteCategory": "Delete category",
+    "openList": "Open list",
+    "nameLabel": "Name",
+    "slugLabel": "Slug",
+    "servicesCount": "Services",
+    "categoryFormHint": "Create/Edit service category (Name + Slug).",
+    "namePlaceholder": "e.g. Restaurants",
+    "slugPlaceholder": "e.g. restaurants",
+    "deleteHint": "This action cannot be undone.",
+    "confirmDeleteTitle": "Confirm delete",
+    "confirmDelete": "Are you sure you want to delete ?",
+    "errors": {
+      "nameRequired": "Name is required.",
+      "missingEditId": "Missing edit id."
+    },
+    "filtersTitle": "Filters",
+    "searchLabel": "Search",
+    "areaLabel": "Area",
+    "minRatingLabel": "Min rating",
+    "anyRating": "Any",
+    "statusLabel": "Status",
+    "sortLabel": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "catalogLabel": "Catalog",
+    "catalogAll": "All catalogs",
+    "tableTitle": "Services",
+    "tablePhone": "Phone",
+    "tableCatalog": "Catalog",
+    "catalogs": {
+      "restaurants": "Restaurants",
+      "pharmacies": "Pharmacies",
+      "supermarkets": "Supermarkets"
+    },
+    "catalog": {
+      "searchPlaceholder": "Search by catalog name / slug / id "
+    },
+    "serviceList": {
+      "searchPlaceholder": "Search by name / phone / id "
+    },
+    "searchPlaceholder": "Search"
+  },
+  "ordersPages": {
+    "title": "Orders",
+    "subtitle": "All requests between clients and providers",
+    "orders": "orders",
+    "order": "Order",
+    "client": "Client",
+    "provider": "Provider",
+    "all": "All",
+    "reset": "Reset",
+    "sortLabel": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "newOrder": "New order",
+    "resetFilters": "Reset filters",
+    "searchPlaceholder": "Search (id / client / provider / craft )",
+    "noResults": "No orders yet",
+    "note": "Note",
+    "noNote": "—",
+    "createdAt": "Created",
+    "stats": {
+      "total": "Total orders"
+    },
+    "createTitle": "Create order",
+    "createHint": "Create a new request (manual) by entering clientId and providerId.",
+    "viewTitle": "Order details",
+    "viewHint": "View/edit the order and review history for client/provider.",
+    "editSection": "Quick edit",
+    "accept": "Accept",
+    "reject": "Reject",
+    "saving": "Saving...",
+    "deleting": "Deleting...",
+    "actions": {
+      "accept": "Accept",
+      "pending": "Pending",
+      "reject": "Reject"
+    },
+    "timeline": {
+      "title": "Status Timeline",
+      "createdAt": "Created at",
+      "acceptedAt": "Accepted at",
+      "rejectedAt": "Rejected at"
+    },
+    "edit": {
+      "title": "Edit Note",
+      "hint": "Update the order note (optional)."
+    },
+    "fields": {
+      "status": "Status",
+      "createdAt": "Created",
+      "acceptedAt": "Accepted at",
+      "rejectedAt": "Rejected at"
+    },
+    "form": {
+      "clientId": "Client ID",
+      "providerId": "Provider ID",
+      "clientIdPh": "e.g. 12",
+      "providerIdPh": "e.g. 55",
+      "notePh": "Write a note (optional)",
+      "requiredPositive": "Please enter a valid number > 0."
+    },
+    "history": {
+      "client": "Client history",
+      "provider": "Provider history",
+      "noHistory": "No history available."
+    },
+    "delete": {
+      "title": "Delete order",
+      "hint": "To confirm, type order id then click Delete.",
+      "placeholder": "Type order id to confirm",
+      "warning": "Warning: this action cannot be undone.",
+      "confirmTitle": "Confirm deletion",
+      "confirmText": "Are you sure you want to delete order?"
+    },
+    "ids": {
+      "clientId": "Client ID",
+      "providerId": "Provider ID"
+    }
+  },
+  "crafts": {
+    "blacksmith": "Blacksmith",
+    "carpenter": "Carpenter",
+    "painter": "Painter",
+    "plumber": "Plumber",
+    "electrician": "Electrician",
+    "mechanic": "Mechanic",
+    "haddad": "Blacksmith",
+    "najar": "Carpenter",
+    "naqqash": "Painter"
+  },
+  "adminUsers": {
+    "title": "Admin Users",
+    "subtitle": "Manage dashboard accounts (admin/user).",
+    "newUser": "+ New User",
+    "searchPlaceholder": "Search by email or id",
+    "usersCountLabel": "users",
+    "noUsers": "No users found.",
+    "sortLabel": "Sort",
+    "sortNewest": "Newest",
+    "sortOldest": "Oldest",
+    "filtersTitle": "Filters",
+    "searchLabel": "Search by email or ID",
+    "roleFilterLabel": "Role",
+    "roleFilterAll": "All",
+    "paginationLabel": "User pagination",
+    "table": {
+      "id": "ID",
+      "email": "Email",
+      "role": "Role",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "roles": {
+      "admin": "Admin",
+      "user": "User"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "create": "Create",
+      "update": "Update",
+      "saving": "Saving..."
+    },
+    "modal": {
+      "createTitle": "Create User",
+      "editTitle": "Edit User",
+      "createHint": "Add a new dashboard account.",
+      "editHint": "Update email / role, and optionally password."
+    },
+    "form": {
+      "email": "Email",
+      "emailPlaceholder": "user@company.com",
+      "emailInvalid": "Please enter a valid email.",
+      "role": "Role",
+      "password": "Password",
+      "passwordRequired": "(required)",
+      "passwordOptional": "(leave empty to keep unchanged)",
+      "passwordPlaceholder": "Minimum 8 characters",
+      "passwordInvalid": "Password must be at least 8 characters."
+    },
+    "confirmDelete": "Delete user \"{email}\"?",
+    "errors": {
+      "noUserSelected": "No user selected for edit.",
+      "requestFailed": "Request failed. Please check console/server logs."
+    },
+    "deleteModal": {
+      "title": "Confirm delete",
+      "hint": "Type the user email to confirm deletion.",
+      "warning": "Warning: this action cannot be undone.",
+      "confirmLabel": "Confirmation email",
+      "confirmPlaceholder": "Type the email exactly",
+      "required": "This field is required.",
+      "mismatch": "Email does not match the user email.",
+      "deleteBtn": "Delete",
+      "deleting": "Deleting..."
+    }
+  },
+  "clients": {
+    "title": "Clients",
+    "subtitle": "List registered clients and manage view/delete.",
+    "usersCountLabel": "clients",
+    "searchPlaceholder": "Search by name or phone",
+    "empty": "No results found.",
+    "openMap": "Open map",
+    "area": "Area",
+    "address": "Address",
+    "searchMainLabel": "Search",
+    "searchPlaceLabel": "Location",
+    "searchPlacePlaceholder": "Search by area or address",
+    "sort": {
+      "newest": "Newest",
+      "oldest": "Oldest"
+    },
+    "fields": {
+      "id": "ID",
+      "name": "Name",
+      "phone": "Phone",
+      "area": "Area",
+      "address": "Address",
+      "location": "Location",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "actions": {
+      "view": "View",
+      "delete": "Delete",
+      "close": "Close",
+      "cancel": "Cancel"
+    },
+    "viewModal": {
+      "title": "Client details",
+      "hint": "Client information overview."
+    },
+    "deleteModal": {
+      "title": "Confirm delete",
+      "hint": "Type the client name to confirm deletion.",
+      "warning": "Warning: this action cannot be undone.",
+      "confirmLabel": "Confirmation name",
+      "confirmPlaceholder": "Type the name exactly",
+      "required": "This field is required.",
+      "mismatch": "Name does not match the client name.",
+      "deleteBtn": "Delete",
+      "deleting": "Deleting..."
+    },
+    "errors": {
+      "authMissing": "Missing dashboard token. Please login first.",
+      "requestFailed": "Request failed. Please check console/server logs.",
+      "noClientSelected": "No client selected."
+    },
+    "filtersTitle": "Search filters",
+    "emptyHint": "Try adjusting the search or reset the filters.",
+    "emptyNoDataTitle": "No clients yet",
+    "emptyNoDataHint": "Clients will appear here as soon as they are added.",
+    "emptyNoMatchesTitle": "No matching clients",
+    "emptyNoMatchesHint": "Nothing matches the current search. Try different words or clear it.",
+    "emptyNoMatchesAction": "Clear search",
+    "pageRowsLabel": "Rows per page",
+    "clear": "Clear",
+    "sortGroupAria": "Sort the list"
+  },
+  "header": {
+    "menuAria": "Open navigation menu",
+    "menuTitle": "Navigation menu",
+    "brandAria": "KhedmaHub Admin Dashboard",
+    "brandCaption": "ADMIN DASHBOARD",
+    "welcome": "Welcome back,",
+    "roleAdmin": "Admin",
+    "roleUser": "User",
+    "switchToArabic": "Switch to Arabic",
+    "switchToEnglish": "Switch to English",
+    "signOut": "Sign out",
+    "searchPlaceholder": "Search clients…",
+    "searchAria": "Search clients",
+    "searchLoading": "Searching…",
+    "searchNoResults": "No clients found",
+    "account": "Account",
+    "languageGroup": "Language"
+  },
+  "sidebar": {
+    "workspace": "WORKSPACE",
+    "close": "Close sidebar",
+    "mainNav": "Main navigation",
+    "brandTagline": "Better service, simpler management",
+    "signOut": "Sign out"
+  }
+}

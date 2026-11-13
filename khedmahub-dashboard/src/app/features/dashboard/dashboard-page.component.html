@@ -1,0 +1,363 @@
+<div class="dashboard-page" [attr.dir]="dir()">
+  <!-- Creative background -->
+  <div class="dashboard-atmosphere" aria-hidden="true">
+    <span class="atmosphere-orb atmosphere-orb-one"></span>
+    <span class="atmosphere-orb atmosphere-orb-two"></span>
+    <span class="atmosphere-orb atmosphere-orb-three"></span>
+    <span class="atmosphere-grid"></span>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Welcome section -->
+    <section class="dashboard-hero">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">
+          <span class="hero-eyebrow-dot"></span>
+          {{ tr('dashboardPages.hero.eyebrow') }}
+        </div>
+
+        <h1>
+          {{ tr('dashboardPages.hero.title') }}
+        </h1>
+
+        <p class="hero-description">
+          {{ tr('dashboardPages.hero.description') }}
+        </p>
+
+        <div class="hero-status-row">
+          <span class="status-pill">
+            <span class="status-dot"></span>
+            {{ tr('dashboardPages.hero.statusLabel') }}
+          </span>
+
+          <span class="hero-updated" aria-live="polite">
+            <span class="hero-updated-dot"></span>
+            {{ updatedLabel() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <div class="refresh-meta">
+          <span class="refresh-meta-label">
+            {{ tr('dashboardPages.hero.autoRefresh') }}
+          </span>
+          <strong>30 {{ tr('dashboardPages.hero.seconds') }}</strong>
+        </div>
+
+        <button
+          type="button"
+          class="refresh-button"
+          (click)="refreshNow()"
+          [disabled]="loading()"
+          [attr.aria-label]="tr('dashboardPages.hero.refreshAria')"
+        >
+          <i
+            class="ri-refresh-line"
+            [class.refresh-spinning]="loading()"
+            aria-hidden="true"
+          ></i>
+          <span>{{ tr('dashboardPages.hero.refreshButton') }}</span>
+        </button>
+      </div>
+
+      <div class="hero-decoration hero-decoration-one" aria-hidden="true"></div>
+      <div class="hero-decoration hero-decoration-two" aria-hidden="true"></div>
+    </section>
+
+    <!-- Error message -->
+    <section
+      *ngIf="error()"
+      class="dashboard-alert"
+      role="alert"
+      aria-live="polite"
+    >
+      <span class="alert-icon">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+      </span>
+
+      <div class="alert-copy">
+        <strong>
+          {{ tr('dashboardPages.alert.title') }}
+        </strong>
+        <p>
+          {{ tr('dashboardPages.alert.description') }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="alert-retry"
+        (click)="refreshNow()"
+        [disabled]="loading()"
+      >
+        {{ tr('common.retry') }}
+      </button>
+    </section>
+
+    <!-- KPI section -->
+    <section class="dashboard-section" aria-labelledby="metrics-heading">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">
+            {{ tr('dashboardPages.sections.glance.kicker') }}
+          </span>
+          <h2 id="metrics-heading">
+            {{ tr('dashboardPages.sections.glance.title') }}
+          </h2>
+          <p>
+            {{ tr('dashboardPages.sections.glance.lede') }}
+          </p>
+        </div>
+
+        <span class="section-count">
+          {{ kpis().length }}
+          {{ tr('dashboardPages.metricsCountLabel') }}
+        </span>
+      </div>
+
+      <div class="metrics-grid">
+        <a
+          *ngFor="let kpi of kpis(); trackBy: trackByKpi"
+          class="metric-card"
+          [ngClass]="'metric-card-' + kpi.key"
+          [routerLink]="kpiRoute(kpi)"
+        >
+          <div class="metric-card-top">
+            <span class="metric-icon">
+              <i [class]="kpi.icon" aria-hidden="true"></i>
+            </span>
+
+            <span class="metric-type">
+              {{ tr('dashboardPages.kpiTotal') }}
+            </span>
+          </div>
+
+          <div class="metric-copy">
+            <p class="metric-label">{{ metricLabel(kpi.key) }}</p>
+
+            <div class="metric-value" aria-live="polite">
+              <ng-container *ngIf="!loading(); else metricLoading">
+                {{ statOf(kpi.key) | number }}
+              </ng-container>
+
+              <ng-template #metricLoading>
+                <span class="metric-skeleton" aria-label="Loading"></span>
+              </ng-template>
+            </div>
+
+            <p class="metric-hint">{{ metricHint(kpi.key) }}</p>
+          </div>
+
+          <span class="metric-open" aria-hidden="true">
+            <i
+              class="ri-arrow-up-left-line"
+              [class.metric-open-ltr]="!isArabic()"
+            ></i>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Current metrics chart -->
+    <section class="dashboard-section" aria-labelledby="distribution-heading">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">
+            {{ tr('dashboardPages.sections.snapshot.kicker') }}
+          </span>
+          <h2 id="distribution-heading">
+            {{ tr('dashboardPages.sections.snapshot.title') }}
+          </h2>
+          <p>
+            {{ tr('dashboardPages.sections.snapshot.lede') }}
+          </p>
+        </div>
+
+        <span class="chart-label">
+          <span class="chart-label-dot"></span>
+          {{ tr('dashboardPages.sections.snapshot.chartLabel') }}
+        </span>
+      </div>
+
+      <div class="distribution-card">
+        <div class="distribution-header">
+          <div>
+            <span class="distribution-title">
+              {{ tr('dashboardPages.sections.snapshot.chartTitle') }}
+            </span>
+            <p>
+              {{ tr('dashboardPages.sections.snapshot.chartDesc') }}
+            </p>
+          </div>
+
+          <span class="distribution-icon" aria-hidden="true">
+            <i class="ri-bar-chart-grouped-line"></i>
+          </span>
+        </div>
+
+        <!-- Zero-data empty state -->
+        <div *ngIf="hasNoData()" class="distribution-empty">
+          <span class="distribution-empty-icon" aria-hidden="true">
+            <i class="ri-bar-chart-2-line"></i>
+          </span>
+
+          <strong>
+            {{ tr('dashboardPages.sections.snapshot.emptyTitle') }}
+          </strong>
+          <p>
+            {{ tr('dashboardPages.sections.snapshot.emptyHint') }}
+          </p>
+        </div>
+
+        <ng-container *ngIf="!hasNoData()">
+          <div
+            class="distribution-list"
+            [attr.aria-label]="tr('dashboardPages.sections.snapshot.chartLabel')"
+          >
+            <div
+              class="distribution-row"
+              *ngFor="let kpi of kpis(); trackBy: trackByKpi"
+            >
+              <div class="distribution-row-heading">
+                <div class="distribution-name">
+                  <span
+                    class="distribution-dot"
+                    [ngClass]="'distribution-dot-' + kpi.key"
+                    aria-hidden="true"
+                  ></span>
+                  <span>{{ metricLabel(kpi.key) }}</span>
+                </div>
+
+                <strong>
+                  <ng-container *ngIf="!loading(); else chartLoading">
+                    {{ statOf(kpi.key) | number }}
+                  </ng-container>
+                  <ng-template #chartLoading>—</ng-template>
+                </strong>
+              </div>
+
+              <div
+                class="distribution-track"
+                role="presentation"
+                aria-hidden="true"
+              >
+                <span
+                  class="distribution-fill"
+                  [ngClass]="'distribution-fill-' + kpi.key"
+                  [style.width.%]="loading() ? 0 : barPercent(kpi.key)"
+                ></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="distribution-footnote">
+            <i class="ri-information-line" aria-hidden="true"></i>
+            <span>
+              {{ tr('dashboardPages.sections.snapshot.footnote') }}
+            </span>
+          </div>
+        </ng-container>
+      </div>
+    </section>
+
+    <!-- Quick actions -->
+    <section class="dashboard-section" aria-labelledby="actions-heading">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">
+            {{ tr('dashboardPages.sections.workspace.kicker') }}
+          </span>
+          <h2 id="actions-heading">
+            {{ tr('dashboardPages.sections.workspace.title') }}
+          </h2>
+          <p>
+            {{ tr('dashboardPages.sections.workspace.lede') }}
+          </p>
+        </div>
+      </div>
+
+      <div class="actions-grid">
+        <button
+          type="button"
+          class="action-card"
+          (click)="goToAddUser()"
+        >
+          <span class="action-icon action-icon-users">
+            <i class="ri-user-add-line" aria-hidden="true"></i>
+          </span>
+
+          <span class="action-copy">
+            <strong>{{ tr('dashboardPages.sections.actions.addUser.title') }}</strong>
+            <span>
+              {{ tr('dashboardPages.sections.actions.addUser.desc') }}
+            </span>
+          </span>
+
+          <i
+            class="ri-arrow-up-left-line action-arrow"
+            [class.arrow-ltr]="!isArabic()"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <button
+          type="button"
+          class="action-card"
+          (click)="goToAddServiceCategory()"
+        >
+          <span class="action-icon action-icon-services">
+            <i class="ri-folder-add-line" aria-hidden="true"></i>
+          </span>
+
+          <span class="action-copy">
+            <strong>
+              {{ tr('dashboardPages.sections.actions.serviceCategory.title') }}
+            </strong>
+            <span>
+              {{ tr('dashboardPages.sections.actions.serviceCategory.desc') }}
+            </span>
+          </span>
+
+          <i
+            class="ri-arrow-up-left-line action-arrow"
+            [class.arrow-ltr]="!isArabic()"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <button
+          type="button"
+          class="action-card"
+          (click)="goToAddCraftsmenCategory()"
+        >
+          <span class="action-icon action-icon-providers">
+            <i class="ri-tools-line" aria-hidden="true"></i>
+          </span>
+
+          <span class="action-copy">
+            <strong>
+              {{ tr('dashboardPages.sections.actions.providerCategory.title') }}
+            </strong>
+            <span>
+              {{ tr('dashboardPages.sections.actions.providerCategory.desc') }}
+            </span>
+          </span>
+
+          <i
+            class="ri-arrow-up-left-line action-arrow"
+            [class.arrow-ltr]="!isArabic()"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+    </section>
+
+    <footer class="dashboard-footer">
+      <span class="footer-mark" aria-hidden="true"></span>
+      <span>
+        {{ tr('dashboardPages.footer') }}
+      </span>
+    </footer>
+  </div>
+</div>

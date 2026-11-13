@@ -1,0 +1,595 @@
+<!-- src/app/features/services/service-list/service-list.component.html -->
+
+<div class="kh-page">
+  <!-- ================= Page header (outside the panel) ================= -->
+  <header class="kh-page-head">
+    <div class="kh-page-head-copy">
+      <h1 class="kh-page-title">{{ 'servicesPages.serviceListTitle' | translate }}</h1>
+      <p class="kh-page-lede">
+        {{ 'common.filter' | translate }}:
+        <strong class="kh-cell-id" style="font-weight:700;">{{ activeCategoryLabel() || ('servicesPages.all' | translate) }}</strong>
+      </p>
+    </div>
+
+    <div class="kh-page-actions">
+      <div class="kh-segmented">
+        <span class="kh-segmented-label" aria-hidden="true">
+          {{ 'servicesPages.sortLabel' | translate }}
+        </span>
+
+        <div class="kh-segmented-track">
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'newest'"
+            (click)="onChangeSort('newest')"
+            [disabled]="loading()"
+          >
+            {{ 'servicesPages.sortNewest' | translate }}
+          </button>
+
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'oldest'"
+            (click)="onChangeSort('oldest')"
+            [disabled]="loading()"
+          >
+            {{ 'servicesPages.sortOldest' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="resetFilters()"
+        [disabled]="loading()"
+      >
+        <i class="ri-refresh-line" aria-hidden="true"></i>
+        {{ 'servicesPages.resetFilters' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Records: direct in flow (Clients pattern) ================= -->
+  <!-- Error -->
+      <div *ngIf="error()" class="kh-alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ error() }}</span>
+      </div>
+
+      <!-- Filters -->
+      <section class="kh-filters" [attr.aria-label]="'common.filter' | translate">
+        <div class="kh-filters-head">
+          <div class="kh-filters-title">
+            <i class="ri-filter-3-line" aria-hidden="true"></i>
+            {{ 'servicesPages.filtersTitle' | translate }}
+          </div>
+
+          <div class="kh-filters-count">
+            <strong>{{ total() }}</strong> {{ 'common.items' | translate }}
+          </div>
+        </div>
+
+        <div class="kh-filters-grid">
+          <!-- Search -->
+          <div class="kh-field kh-filter-span2">
+            <label class="kh-field-label" for="service-list-q">
+              {{ 'servicesPages.searchLabel' | translate }}
+            </label>
+            <div class="kh-field-input has-clear">
+              <i class="ri-search-line" aria-hidden="true"></i>
+              <input
+                id="service-list-q"
+                type="text"
+                class="kh-txt-input"
+                [placeholder]="'servicesPages.serviceList.searchPlaceholder' | translate"
+                [value]="q()"
+                (input)="onSearch(($any($event.target).value))"
+              />
+              <button
+                *ngIf="q()"
+                type="button"
+                class="kh-field-clear"
+                (click)="onSearch('')"
+                [attr.aria-label]="'common.errors.clear' | translate"
+                [title]="'common.errors.clear' | translate"
+              >
+                <i class="ri-close-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Area -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="service-list-area">
+              {{ 'servicesPages.areaLabel' | translate }}
+            </label>
+            <input
+              id="service-list-area"
+              type="text"
+              class="kh-txt-input"
+              [placeholder]="'servicesPages.areaPlaceholder' | translate"
+              [value]="areaQ()"
+              (input)="onSearchArea(($any($event.target).value))"
+            />
+          </div>
+
+          <!-- Min rating -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="service-list-rating">
+              {{ 'servicesPages.minRatingLabel' | translate }}
+            </label>
+            <select
+              id="service-list-rating"
+              class="kh-select"
+              (change)="onChangeMinRating($any($event.target).value)"
+              [value]="minRating()"
+            >
+              <option value="0">{{ 'servicesPages.anyRating' | translate }}</option>
+              <option value="1">1+</option>
+              <option value="2">2+</option>
+              <option value="3">3+</option>
+              <option value="4">4+</option>
+            </select>
+          </div>
+
+          <!-- Category -->
+          <div class="kh-field">
+            <label class="kh-field-label" for="service-list-cat">
+              {{ 'common.catalog' | translate }}
+            </label>
+            <select
+              id="service-list-cat"
+              class="kh-select"
+              (change)="onChangeCategory($any($event.target).value)"
+              [value]="categoryPick()"
+            >
+              <option value="all">{{ 'servicesPages.all' | translate }}</option>
+              <option *ngFor="let c of categories(); trackBy: trackByCatId" [value]="c.id">
+                {{ c.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mobile / tablet cards -->
+      <div class="kh-cards kh-mobile-only">
+        <article
+          *ngIf="loading()"
+          class="kh-card"
+          aria-hidden="true"
+        >
+          <span class="kh-sk kh-sk-title" style="width:45%;"></span>
+          <span class="kh-sk kh-sk-line"></span>
+          <span class="kh-sk kh-sk-line" style="width:70%;"></span>
+          <span class="kh-sk kh-sk-line" style="width:55%;"></span>
+        </article>
+
+        <div *ngIf="!loading() && paged().length === 0" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-store-2-line" aria-hidden="true"></i></span>
+          <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+          <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+          <button
+            *ngIf="noMatches()"
+            type="button"
+            class="kh-btn kh-empty-action"
+            (click)="resetFilters()"
+          >
+            <i class="ri-close-circle-line" aria-hidden="true"></i>
+            {{ 'common.listNoMatchesAction' | translate }}
+          </button>
+        </div>
+
+        <article *ngFor="let x of paged(); trackBy: trackById" class="kh-card">
+          <div class="kh-card-head">
+            <div class="kh-page-head-copy">
+              <div class="kh-cell-id" style="font-size:0.9rem;" [title]="x.name">
+                {{ x.name }}
+              </div>
+              <div class="kh-cell-soft" style="font-size:0.76rem;margin-top:0.15rem;">
+                <span class="kh-cell-id">#{{ x.id }}</span>
+                · {{ categoryNameById(x.categoryId) }}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="kh-icon-btn"
+              (click)="openView(x)"
+              [attr.title]="'servicesPages.viewDetailsTitle' | translate"
+              [attr.aria-label]="'servicesPages.viewDetailsTitle' | translate"
+            >
+              <i class="ri-eye-line" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <dl class="kh-card-fields">
+            <div class="kh-field">
+              <dt>{{ 'common.phone' | translate }}</dt>
+              <dd class="kh-cell-mono" dir="ltr">{{ x.phone || '—' }}</dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ 'servicesPages.table.area' | translate }}</dt>
+              <dd>{{ x.area || '—' }}</dd>
+            </div>
+
+            <div class="kh-field kh-field-span">
+              <dt>{{ 'servicesPages.table.coordinates' | translate }}</dt>
+              <dd>
+                <ng-container *ngIf="coordsText(x) as c; else noCoordsM">
+                  <span class="kh-cell-mono" dir="ltr" style="font-weight:700;">{{ c }}</span>
+
+                  <a
+                    *ngIf="mapUrl(x) as m"
+                    class="kh-link"
+                    [href]="m"
+                    target="_blank"
+                    rel="noopener"
+                    style="margin-inline-start:0.5rem;"
+                  >
+                    <i class="ri-map-pin-line" aria-hidden="true"></i>
+                    {{ 'servicesPages.openMap' | translate }}
+                  </a>
+                </ng-container>
+                <ng-template #noCoordsM>—</ng-template>
+              </dd>
+            </div>
+          </dl>
+
+          <div class="kh-card-actions">
+            <button
+              type="button"
+              class="kh-btn kh-grow"
+              (click)="openView(x)"
+              [attr.title]="'servicesPages.viewDetailsTitle' | translate"
+              [attr.aria-label]="'servicesPages.viewDetailsTitle' | translate"
+            >
+              <i class="ri-eye-line" aria-hidden="true"></i>
+              {{ 'common.view' | translate }}
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="kh-table-scroll kh-desktop-only">
+        <table class="kh-table kh-table-min-lg">
+          <thead>
+            <tr>
+              <th>{{ 'common.id' | translate }}</th>
+              <th>{{ 'common.name' | translate }}</th>
+              <th>{{ 'common.phone' | translate }}</th>
+              <th>{{ 'common.catalog' | translate }}</th>
+              <th>{{ 'servicesPages.table.area' | translate }}</th>
+              <th>{{ 'servicesPages.table.coordinates' | translate }}</th>
+              <th class="kh-cell-center">{{ 'servicesPages.table.actions' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngIf="loading()"
+              [attr.aria-hidden]="true"
+            >
+              <td
+                *ngFor="let w of skeletonWidths"
+                class="kh-skeleton-cell"
+                [style.--sk-w]="w + '%'"
+              >
+                <span class="kh-sk kh-sk-line"></span>
+              </td>
+            </tr>
+
+            <tr *ngIf="!loading() && paged().length === 0">
+              <td class="kh-table-state" colspan="7">
+                <div class="kh-empty">
+                  <span class="kh-empty-icon"><i class="ri-store-2-line" aria-hidden="true"></i></span>
+                  <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
+                  <p>{{ noMatches() ? ('common.listNoMatchesHint' | translate) : ('common.listEmptyHint' | translate) }}</p>
+                  <button
+                    *ngIf="noMatches()"
+                    type="button"
+                    class="kh-btn kh-empty-action"
+                    (click)="resetFilters()"
+                  >
+                    <i class="ri-close-circle-line" aria-hidden="true"></i>
+                    {{ 'common.listNoMatchesAction' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngFor="let x of paged(); trackBy: trackById">
+              <td class="kh-cell-id">#{{ x.id }}</td>
+
+              <td>
+                <span style="font-weight:700;" [title]="x.name">{{ x.name }}</span>
+              </td>
+
+              <td>
+                <span class="kh-cell-mono" dir="ltr" style="font-weight:600;">{{ x.phone || '—' }}</span>
+              </td>
+
+              <td class="kh-cell-soft">
+                {{ categoryNameById(x.categoryId) }}
+              </td>
+
+              <td class="kh-cell-soft">
+                <span style="overflow:hidden;text-overflow:ellipsis;max-width:16rem;display:inline-block;white-space:nowrap;vertical-align:bottom;" [title]="x.area || ''">
+                  {{ x.area || '—' }}
+                </span>
+              </td>
+
+              <td>
+                <ng-container *ngIf="coordsText(x) as c; else noCoords">
+                  <div class="kh-cell-mono" dir="ltr" style="font-weight:600;" [title]="c">
+                    {{ c }}
+                  </div>
+
+                  <a
+                    *ngIf="mapUrl(x) as m"
+                    class="kh-link"
+                    [href]="m"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <i class="ri-map-pin-line" aria-hidden="true"></i>
+                    {{ 'servicesPages.openMap' | translate }}
+                  </a>
+                </ng-container>
+                <ng-template #noCoords><span class="kh-cell-soft">—</span></ng-template>
+              </td>
+
+              <td>
+                <div class="kh-cell-actions kh-cell-actions-center">
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openView(x)"
+                    [disabled]="loading()"
+                    [attr.title]="'servicesPages.viewDetailsTitle' | translate"
+                    [attr.aria-label]="'servicesPages.viewDetailsTitle' | translate"
+                  >
+                    <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <nav class="kh-pager" [attr.aria-label]="'common.paginationLabel' | translate">
+        <div class="kh-pager-info">
+          {{ 'common.showing' | translate }}
+          <strong>{{ rangeStart() }}</strong> – <strong>{{ rangeEnd() }}</strong>
+          {{ 'common.of' | translate }}
+          <strong>{{ total() }}</strong>
+        </div>
+
+        <div class="kh-pager-size">
+          <label class="kh-pager-size-label" for="service-list-page-size">
+            {{ 'common.rowsPerPage' | translate }}
+          </label>
+          <select
+            id="service-list-page-size"
+            class="kh-pager-size-select"
+            (change)="changeLimit($any($event.target).value)"
+          >
+            <option
+              *ngFor="let s of limitSizes"
+              [value]="s"
+              [selected]="s === limit()"
+            >
+              {{ s }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-pager-buttons">
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="prevPage()"
+            [disabled]="loading() || page() === 1"
+          >
+            {{ 'common.prev' | translate }}
+          </button>
+
+          <div class="kh-pager-page">
+            {{ 'common.page' | translate }}
+            <strong>{{ page() }}</strong> / <strong>{{ pages() }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="nextPage()"
+            [disabled]="loading() || page() >= pages()"
+          >
+            {{ 'common.next' | translate }}
+          </button>
+        </div>
+      </nav>
+</div>
+
+<!-- ✅ View details modal -->
+<div *ngIf="viewOpen()" class="kh-modal">
+  <button type="button" class="kh-modal-overlay" (click)="closeView()" aria-label="Close"></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:56rem;"
+    tabindex="-1"
+    [khModalTrapActive]="viewOpen()"
+    (khModalTrapClosed)="closeView()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">
+          <span class="kh-avatar" style="margin-inline-end:0.45rem;vertical-align:middle;"><i class="ri-store-2-line" aria-hidden="true"></i></span>
+          {{ viewItem()?.name || '—' }}
+        </h2>
+
+        <p class="kh-modal-hint" style="display:flex;flex-wrap:wrap;gap:0.35rem 0.5rem;margin-top:0.4rem;">
+          <span class="kh-id-badge" dir="ltr">ID: {{ viewItem()?.id || '—' }}</span>
+
+          <span class="kh-id-badge">CategoryId: {{ viewItem()?.categoryId || '—' }}</span>
+
+          <span class="kh-id-badge">
+            <i class="ri-grid-line" aria-hidden="true"></i>
+            {{ categoryNameById(viewItem()?.categoryId) }}
+          </span>
+
+          <span class="kh-badge kh-badge-warning">
+            <i class="ri-star-smile-line" aria-hidden="true"></i>
+            {{ ratingLabel(viewItem()!) }}
+          </span>
+
+          <span class="kh-id-badge">
+            <i class="ri-time-line" aria-hidden="true"></i>
+            {{ workHoursText(viewItem()!) }}
+          </span>
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeView()"
+        [attr.title]="'common.close' | translate"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body" *ngIf="viewItem() as x">
+      <div class="kh-detail-grid">
+        <div class="kh-detail-box">
+          <div class="kh-detail-label"><i class="ri-phone-line" aria-hidden="true"></i>{{ 'common.phone' | translate }}</div>
+          <div class="kh-detail-value" dir="ltr">{{ x.phone || '—' }}</div>
+        </div>
+
+        <div class="kh-detail-box">
+          <div class="kh-detail-label"><i class="ri-map-pin-2-line" aria-hidden="true"></i>{{ 'servicesPages.table.area' | translate }}</div>
+          <div class="kh-detail-value">{{ x.area || '—' }}</div>
+        </div>
+
+        <div class="kh-detail-box">
+          <div class="kh-detail-label"><i class="ri-road-map-line" aria-hidden="true"></i>{{ 'servicesPages.table.address' | translate }}</div>
+          <div class="kh-detail-value">{{ x.address || '—' }}</div>
+        </div>
+
+        <div class="kh-detail-box">
+          <div class="kh-detail-label"><i class="ri-links-line" aria-hidden="true"></i>{{ 'servicesPages.table.menuUrl' | translate }}</div>
+
+          <ng-container *ngIf="x.menuUrl; else noMenu">
+            <a
+              *ngIf="safeHref(x.menuUrl) as menuHref"
+              class="kh-link"
+              [href]="menuHref"
+              target="_blank"
+              rel="noopener"
+              dir="ltr"
+              style="font-size:0.8rem;text-align:start;overflow-wrap:anywhere;"
+              [title]="menuHref"
+            >
+              <i class="ri-external-link-line" aria-hidden="true"></i>
+              {{ x.menuUrl }}
+            </a>
+            <div *ngIf="!safeHref(x.menuUrl)" class="kh-detail-value kh-detail-value-soft" dir="ltr" style="overflow-wrap:anywhere;">
+              {{ x.menuUrl }}
+            </div>
+          </ng-container>
+
+          <ng-template #noMenu>
+            <div class="kh-detail-value kh-detail-value-soft">—</div>
+          </ng-template>
+        </div>
+      </div>
+
+      <!-- Coordinates + map -->
+      <div class="kh-detail-box" style="align-items:flex-start;text-align:start;">
+        <div class="kh-detail-label"><i class="ri-crosshair-2-line" aria-hidden="true"></i>{{ 'servicesPages.table.coordinates' | translate }}</div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;width:100%;margin-top:0.2rem;">
+          <span class="kh-cell-mono" dir="ltr" style="font-weight:700;font-size:0.85rem;">
+            {{ coordsText(x) || '—' }}
+          </span>
+
+          <a
+            *ngIf="mapUrl(x) as m"
+            class="kh-btn"
+            [href]="m"
+            target="_blank"
+            rel="noopener"
+          >
+            <i class="ri-map-pin-line" aria-hidden="true"></i>
+            {{ 'servicesPages.openMap' | translate }}
+          </a>
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div class="kh-detail-box" style="align-items:flex-start;text-align:start;">
+        <div class="kh-detail-label"><i class="ri-star-line" aria-hidden="true"></i>{{ 'servicesPages.table.rating' | translate }}</div>
+
+        <div style="display:flex;align-items:center;gap:0.35rem;margin-top:0.2rem;">
+          <i
+            *ngFor="let _ of fullStarsArray(x)"
+            class="ri-star-fill"
+            style="font-size:1.05rem;color:var(--kh-cat-amber-dot);"
+            aria-hidden="true"
+          ></i>
+
+          <i
+            *ngIf="starHasHalf(x)"
+            class="ri-star-half-fill"
+            style="font-size:1.05rem;color:var(--kh-cat-amber-dot);"
+            aria-hidden="true"
+          ></i>
+
+          <i
+            *ngFor="let _ of emptyStarsArray(x)"
+            class="ri-star-line"
+            style="font-size:1.05rem;color:var(--kh-line-strong);"
+            aria-hidden="true"
+          ></i>
+
+          <span class="kh-detail-value" style="margin-inline-start:0.4rem;">{{ ratingLabel(x) }}</span>
+        </div>
+
+        <div class="kh-detail-grid" style="margin-top:0.55rem;">
+          <div class="kh-detail-box" style="background:var(--kh-surface-tint);">
+            <div class="kh-detail-label">Avg</div>
+            <div class="kh-detail-value">{{ (x.ratingAvg ?? 0) | number:'1.1-1' }}</div>
+          </div>
+
+          <div class="kh-detail-box" style="background:var(--kh-surface-tint);">
+            <div class="kh-detail-label">Count</div>
+            <div class="kh-detail-value">{{ x.ratingCount ?? 0 }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dates -->
+      <div class="kh-detail-grid">
+        <div class="kh-detail-box">
+          <div class="kh-detail-label">{{ 'servicesPages.table.createdAt' | translate }}</div>
+          <div class="kh-detail-value">{{ dateText(x.createdAt) }}</div>
+        </div>
+
+        <div class="kh-detail-box">
+          <div class="kh-detail-label">{{ 'servicesPages.table.updatedAt' | translate }}</div>
+          <div class="kh-detail-value">{{ dateText(x.updatedAt) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

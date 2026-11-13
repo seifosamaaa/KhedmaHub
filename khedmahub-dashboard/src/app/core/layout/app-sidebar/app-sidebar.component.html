@@ -1,0 +1,149 @@
+
+<div
+  class="sidebar-backdrop"
+  [class.sidebar-backdrop-visible]="isOpen"
+  [attr.aria-hidden]="!isOpen"
+  (click)="close.emit()"
+></div>
+
+<aside
+  class="sidebar-panel"
+  [class.sidebar-panel-open]="isOpen"
+  [attr.dir]="isRtl ? 'rtl' : 'ltr'"
+  [attr.aria-label]="tr('sidebar.mainNav')"
+  [attr.aria-hidden]="!isOpen && isMobileView"
+>
+  <div class="sidebar-glass">
+    <!-- Mobile-only context: label + close affordance. Never rendered on desktop. -->
+    <div class="sidebar-mobile-head">
+      <span class="sidebar-mobile-title">{{ tr('sidebar.workspace') }}</span>
+
+      <button
+        class="sidebar-close-button"
+        type="button"
+        (click)="close.emit()"
+        [attr.aria-label]="tr('sidebar.close')"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-navigation" [attr.aria-label]="tr('sidebar.mainNav')">
+      <div class="sidebar-section-heading">
+        <span>{{ tr('sidebar.workspace') }}</span>
+        <span class="section-heading-dot" aria-hidden="true"></span>
+      </div>
+
+      <ng-container *ngFor="let item of navItems; trackBy: trackById">
+        <div
+          class="navigation-group"
+          [class.navigation-group-active]="isItemActive(item)"
+        >
+          <a
+            *ngIf="item.to"
+            class="navigation-link"
+            [routerLink]="item.to"
+            routerLinkActive="navigation-link-active"
+            [routerLinkActiveOptions]="exactMatchOptions"
+            [attr.aria-current]="isChildActive(item) ? 'page' : null"
+            (click)="onNavigate()"
+          >
+            <span class="navigation-icon" aria-hidden="true">
+              <i [class]="item.icon"></i>
+            </span>
+
+            <span class="navigation-label">{{ itemLabel(item) }}</span>
+
+            <span
+              *ngIf="isChildActive(item)"
+              class="active-indicator"
+              aria-hidden="true"
+            ></span>
+          </a>
+
+          <button
+            *ngIf="item.children?.length"
+            class="navigation-link navigation-group-toggle"
+            type="button"
+            [class.navigation-link-active]="isItemActive(item)"
+            [attr.aria-expanded]="isExpanded(item.id)"
+            (click)="toggleGroup(item)"
+          >
+            <span class="navigation-icon" aria-hidden="true">
+              <i [class]="item.icon"></i>
+            </span>
+
+            <span class="navigation-label">{{ itemLabel(item) }}</span>
+
+            <span class="navigation-group-meta">
+              <span class="navigation-count">
+                {{ item.children?.length }}
+              </span>
+
+              <i
+                class="ri-arrow-down-s-line navigation-chevron"
+                [class.navigation-chevron-open]="isExpanded(item.id)"
+                aria-hidden="true"
+              ></i>
+            </span>
+          </button>
+
+          <div
+            *ngIf="item.children?.length && isExpanded(item.id)"
+            class="navigation-children"
+          >
+            <a
+              *ngFor="let child of item.children; trackBy: trackById"
+              class="navigation-child-link"
+              [routerLink]="child.to"
+              routerLinkActive="navigation-child-link-active"
+              [routerLinkActiveOptions]="exactMatchOptions"
+              [attr.aria-current]="isChildActive(child) ? 'page' : null"
+              (click)="onNavigate()"
+            >
+              <span class="child-indicator" aria-hidden="true"></span>
+
+              <span class="child-icon" aria-hidden="true">
+                <i [class]="child.icon"></i>
+              </span>
+
+              <span class="navigation-label">{{ itemLabel(child) }}</span>
+
+              <i
+                *ngIf="isChildActive(child)"
+                class="ri-arrow-left-s-line child-active-arrow"
+                [class.child-active-arrow-rtl]="isRtl"
+                aria-hidden="true"
+              ></i>
+            </a>
+          </div>
+        </div>
+      </ng-container>
+    </nav>
+
+    <!-- User block + real sign out -->
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <span class="sidebar-user-ava" aria-hidden="true">{{ initials() }}</span>
+
+        <span class="sidebar-user-copy">
+          <b>{{ roleLabel() }}</b>
+          <span>KhedmaHub</span>
+        </span>
+
+        <span class="sidebar-user-tag">{{ roleTag() }}</span>
+      </div>
+
+      <button
+        class="sidebar-signout"
+        type="button"
+        [attr.title]="tr('sidebar.signOut')"
+        [attr.aria-label]="tr('sidebar.signOut')"
+        (click)="onSignOut($event)"
+      >
+        <i class="ri-logout-box-r-line" aria-hidden="true"></i>
+        <span>{{ tr('sidebar.signOut') }}</span>
+      </button>
+    </div>
+  </div>
+</aside>

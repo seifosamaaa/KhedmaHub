@@ -1,0 +1,170 @@
+/* ============================================================
+   ≤1023px: drawer below the appbar
+   ============================================================ */
+
+@media (max-width: 1023px) {
+  :host {
+    position: fixed;
+    top: var(--kh-shell-h);
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: 1000;
+    width: min(86vw, 320px);
+    max-width: calc(100vw - 20px);
+    height: auto;
+    flex: none;
+    pointer-events: none;
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    top: var(--kh-shell-h);
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 999;
+    display: block;
+    background: rgb(14 30 21 / 0%);
+    backdrop-filter: blur(0);
+    -webkit-backdrop-filter: blur(0);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      background 220ms ease,
+      backdrop-filter 220ms ease,
+      visibility 220ms ease;
+  }
+
+  .sidebar-backdrop-visible {
+    background: rgb(14 30 21 / 44%);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sidebar-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    z-index: 1001; /* stays above the 999 backdrop so it is clickable */
+    width: 100%;
+    height: 100%;
+    transform: translateX(-105%);
+    transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1);
+    will-change: transform;
+  }
+
+  :host-context([dir='rtl']) .sidebar-panel {
+    transform: translateX(105%);
+  }
+
+  .sidebar-panel-open {
+    transform: translateX(0) !important;
+    pointer-events: auto;
+  }
+
+  .sidebar-glass {
+    gap: 12px;
+    padding: 12px 12px 12px;
+    border-inline-end: 1px solid var(--kh-rail-line);
+    box-shadow: 0 24px 70px rgb(10 34 21 / 35%);
+  }
+
+  /* Mobile-only head becomes visible; no desktop close button remains. */
+  .sidebar-mobile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    padding: 4px 5px 10px;
+    border-bottom: 1px solid var(--kh-rail-line);
+  }
+
+  .sidebar-close-button {
+    display: inline-flex;
+  }
+
+  /* The WORKSPACE label doubles in the head; hide the standalone one. */
+  .sidebar-section-heading {
+    display: none;
+  }
+
+  .sidebar-navigation {
+    gap: 2px;
+  }
+
+  .sidebar-user-copy span {
+    font-size: 10px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+  :host {
+    width: min(90vw, 300px);
+    max-width: calc(100vw - 14px);
+  }
+
+  .navigation-link {
+    gap: 9px;
+    min-height: 42px;
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .navigation-icon {
+    flex-basis: 20px;
+    width: 20px;
+  }
+
+  .navigation-icon i {
+    font-size: 18px;
+  }
+
+  .navigation-count {
+    min-width: 18px;
+    height: 17px;
+    font-size: 9px;
+  }
+
+  .navigation-children {
+    padding-inline-start: 10px;
+  }
+
+  .navigation-child-link {
+    gap: 7px;
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+
+  .sidebar-user {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .sidebar-user-ava {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .sidebar-user-tag {
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-panel,
+  .sidebar-backdrop,
+  .navigation-link,
+  .navigation-child-link,
+  .navigation-chevron {
+    transition: none !important;
+  }
+
+  .navigation-children {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,666 @@
+<div class="kh-page" [attr.dir]="dir()">
+  <!-- ================= Page header (outside the panel) ================= -->
+  <header class="kh-page-head">
+    <div class="kh-page-head-copy">
+      <h1 class="kh-page-title">{{ tr('adminUsers.title', 'Admin Users') }}</h1>
+      <p class="kh-page-lede">{{ tr('adminUsers.subtitle', 'Manage dashboard accounts (admin/user).') }}</p>
+    </div>
+
+    <div class="kh-page-actions">
+      <div class="kh-segmented">
+        <span class="kh-segmented-label" aria-hidden="true">
+          {{ tr('adminUsers.sortLabel', 'Sort') }}
+        </span>
+
+        <div class="kh-segmented-track">
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'newest'"
+            (click)="onChangeSort('newest')"
+            [disabled]="loading()"
+            [attr.aria-pressed]="sort() === 'newest'"
+          >
+            {{ tr('adminUsers.sortNewest', 'Newest') }}
+          </button>
+
+          <button
+            type="button"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'oldest'"
+            (click)="onChangeSort('oldest')"
+            [disabled]="loading()"
+            [attr.aria-pressed]="sort() === 'oldest'"
+          >
+            {{ tr('adminUsers.sortOldest', 'Oldest') }}
+          </button>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="resetFilters()"
+        [disabled]="loading()"
+      >
+        <i class="ri-refresh-line" aria-hidden="true"></i>
+        {{ tr('servicesPages.resetFilters', 'Reset filters') }}
+      </button>
+
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary"
+        (click)="openCreate()"
+        [disabled]="loading()"
+      >
+        <i class="ri-user-add-line" aria-hidden="true"></i>
+        {{ tr('adminUsers.newUser', '+ New User') }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= Records: filters + list + pager, direct in flow (Clients pattern) ================= -->
+  <!-- Filters -->
+      <section class="kh-filters" [attr.aria-label]="tr('common.filter', 'Filter')">
+        <div class="kh-filters-head">
+          <div class="kh-filters-title">
+            <i class="ri-filter-3-line" aria-hidden="true"></i>
+            {{ tr('adminUsers.filtersTitle', 'Filters') }}
+          </div>
+
+          <div class="kh-filters-count">
+            <strong>{{ visible().length }}</strong>
+            {{ tr('adminUsers.usersCountLabel', 'users') }}
+          </div>
+        </div>
+
+        <div class="kh-filters-grid">
+          <div class="kh-field kh-filter-span2">
+            <label
+              for="admin-users-search"
+              class="kh-field-label"
+            >
+              {{ tr('adminUsers.searchLabel', 'Search') }}
+            </label>
+
+            <div class="kh-field-input has-clear">
+              <i class="ri-search-line" aria-hidden="true"></i>
+              <input
+                id="admin-users-search"
+                type="search"
+                autocomplete="off"
+                class="kh-txt-input"
+                [placeholder]="tr('adminUsers.searchPlaceholder', 'Search by email or ID')"
+                [value]="q()"
+                (input)="onSearch($any($event.target).value)"
+              />
+              <button
+                *ngIf="q()"
+                type="button"
+                class="kh-field-clear"
+                (click)="onSearch('')"
+                [attr.aria-label]="tr('common.errors.clear', 'Clear')"
+                [title]="tr('common.errors.clear', 'Clear')"
+              >
+                <i class="ri-close-fill" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="kh-field">
+            <label
+              for="admin-users-role"
+              class="kh-field-label"
+            >
+              {{ tr('adminUsers.roleFilterLabel', 'Role') }}
+            </label>
+
+            <select
+              id="admin-users-role"
+              class="kh-select"
+              [value]="roleFilter()"
+              (change)="setRoleFilter($any($event.target).value)"
+            >
+              <option value="all">
+                {{ tr('adminUsers.roleFilterAll', 'All') }}
+              </option>
+
+              <option value="admin">
+                {{ tr('adminUsers.roles.admin', 'Admin') }}
+              </option>
+
+              <option value="user">
+                {{ tr('adminUsers.roles.user', 'User') }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- List error -->
+      <div *ngIf="error()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ error() }}</span>
+      </div>
+
+      <!-- Mobile / tablet cards -->
+      <div class="kh-cards kh-mobile-only" [attr.aria-busy]="loading()">
+        <!-- Loading skeleton -->
+        <div *ngIf="loading()" class="kh-card" aria-hidden="true">
+          <span class="kh-sk kh-sk-title" style="width:40%;"></span>
+          <span class="kh-sk kh-sk-line"></span>
+          <span class="kh-sk kh-sk-line" style="width:70%;"></span>
+          <span class="kh-sk kh-sk-line" style="width:55%;"></span>
+        </div>
+
+        <!-- Empty state -->
+        <div *ngIf="!loading() && visible().length === 0" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-user-search-line" aria-hidden="true"></i></span>
+          <strong>{{ noMatches() ? tr('common.listNoMatchesTitle', 'No matching results') : tr('common.listEmptyTitle', 'No users found.') }}</strong>
+          <p>{{ noMatches() ? tr('common.listNoMatchesHint', 'No records match the current search or filters.') : tr('common.listEmptyHint', 'Nothing has been added so far. New records will appear here.') }}</p>
+          <button
+            *ngIf="noMatches()"
+            type="button"
+            class="kh-btn kh-empty-action"
+            (click)="resetFilters()"
+          >
+            <i class="ri-close-circle-line" aria-hidden="true"></i>
+            {{ tr('common.listNoMatchesAction', 'Clear filters') }}
+          </button>
+        </div>
+
+        <!-- User cards -->
+        <article
+          *ngFor="let u of visible(); trackBy: trackById"
+          class="kh-card"
+        >
+          <div class="kh-card-head">
+            <div class="kh-page-head-copy" style="display:flex;align-items:center;gap:0.65rem;min-width:0;">
+              <span class="kh-avatar"><i class="ri-user-3-line" aria-hidden="true"></i></span>
+
+              <span style="min-width:0;">
+                <span class="kh-cell-id" style="display:block;font-size:0.85rem;overflow-wrap:anywhere;" dir="ltr">{{ u.email }}</span>
+              </span>
+            </div>
+
+            <span
+              class="kh-badge"
+              [ngClass]="isAdminRole(u.role) ? 'kh-badge-success' : 'kh-badge-neutral'"
+            >
+              <span class="kh-badge-dot" aria-hidden="true"></span>
+              {{ roleLabel(u.role) }}
+            </span>
+          </div>
+
+          <dl class="kh-card-fields">
+            <div class="kh-field">
+              <dt>{{ tr('adminUsers.table.id', 'ID') }}</dt>
+              <dd dir="ltr">{{ u.id }}</dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ tr('adminUsers.table.created', 'Created') }}</dt>
+              <dd dir="ltr">
+                {{ u.createdAt | date: 'mediumDate' }}
+                {{ u.createdAt | date: 'shortTime' }}
+              </dd>
+            </div>
+          </dl>
+
+          <div class="kh-card-actions">
+            <button
+              type="button"
+              class="kh-btn kh-grow"
+              (click)="openEdit(u)"
+              [attr.aria-label]="tr('adminUsers.actions.edit', 'Edit')"
+              [title]="tr('adminUsers.actions.edit', 'Edit')"
+            >
+              <i class="ri-edit-line" aria-hidden="true"></i>
+              {{ tr('adminUsers.actions.edit', 'Edit') }}
+            </button>
+
+            <button
+              type="button"
+              class="kh-icon-btn kh-icon-btn-danger"
+              (click)="openDelete(u)"
+              [attr.aria-label]="tr('adminUsers.actions.delete', 'Delete')"
+              [title]="tr('adminUsers.actions.delete', 'Delete')"
+            >
+              <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="kh-table-scroll kh-desktop-only" [attr.aria-busy]="loading()">
+        <table class="kh-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ tr('adminUsers.table.id', 'ID') }}</th>
+              <th scope="col">{{ tr('adminUsers.table.email', 'Email') }}</th>
+              <th scope="col">{{ tr('adminUsers.table.role', 'Role') }}</th>
+              <th scope="col">{{ tr('adminUsers.table.created', 'Created') }}</th>
+              <th scope="col" class="kh-cell-center">{{ tr('adminUsers.table.actions', 'Actions') }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngIf="loading()"
+              [attr.aria-hidden]="true"
+            >
+              <td
+                *ngFor="let w of skeletonWidths"
+                class="kh-skeleton-cell"
+                [style.--sk-w]="w + '%'"
+              >
+                <span class="kh-sk kh-sk-line"></span>
+              </td>
+            </tr>
+
+            <tr *ngIf="!loading() && visible().length === 0">
+              <td class="kh-table-state" colspan="5">
+                <div class="kh-empty">
+                  <span class="kh-empty-icon"><i class="ri-user-search-line" aria-hidden="true"></i></span>
+                  <strong>{{ noMatches() ? tr('common.listNoMatchesTitle', 'No matching results') : tr('common.listEmptyTitle', 'No users found.') }}</strong>
+                  <p>{{ noMatches() ? tr('common.listNoMatchesHint', 'No records match the current search or filters.') : tr('common.listEmptyHint', 'Nothing has been added so far. New records will appear here.') }}</p>
+                  <button
+                    *ngIf="noMatches()"
+                    type="button"
+                    class="kh-btn kh-empty-action"
+                    (click)="resetFilters()"
+                  >
+                    <i class="ri-close-circle-line" aria-hidden="true"></i>
+                    {{ tr('common.listNoMatchesAction', 'Clear filters') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngFor="let u of visible(); trackBy: trackById">
+              <td class="kh-cell-id" dir="ltr">
+                {{ u.id }}
+              </td>
+
+              <td dir="ltr">{{ u.email }}</td>
+
+              <td>
+                <span
+                  class="kh-badge"
+                  [ngClass]="isAdminRole(u.role) ? 'kh-badge-success' : 'kh-badge-neutral'"
+                >
+                  <span class="kh-badge-dot" aria-hidden="true"></span>
+                  {{ roleLabel(u.role) }}
+                </span>
+              </td>
+
+              <td class="kh-cell-soft" dir="ltr">
+                {{ u.createdAt | date: 'medium' }}
+              </td>
+
+              <td>
+                <div class="kh-cell-actions kh-cell-actions-center">
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openEdit(u)"
+                    [attr.aria-label]="tr('adminUsers.actions.edit', 'Edit')"
+                    [title]="tr('adminUsers.actions.edit', 'Edit')"
+                  >
+                    <i class="ri-edit-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn kh-icon-btn-danger"
+                    (click)="openDelete(u)"
+                    [attr.aria-label]="tr('adminUsers.actions.delete', 'Delete')"
+                    [title]="tr('adminUsers.actions.delete', 'Delete')"
+                  >
+                    <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <nav class="kh-pager">
+        <div class="kh-pager-info">
+          {{ tr('common.showing', 'Showing') }}
+          <strong>{{ rangeStart() }}</strong> – <strong>{{ rangeEnd() }}</strong>
+          {{ tr('common.of', 'of') }}
+          <strong>{{ total() }}</strong>
+        </div>
+
+        <div class="kh-pager-size">
+          <label class="kh-pager-size-label" for="users-page-size">
+            {{ tr('common.rowsPerPage', 'Rows per page') }}
+          </label>
+          <select
+            id="users-page-size"
+            class="kh-pager-size-select"
+            (change)="changeLimit($any($event.target).value)"
+          >
+            <option
+              *ngFor="let s of limitSizes"
+              [value]="s"
+              [selected]="s === limit()"
+            >
+              {{ s }}
+            </option>
+          </select>
+        </div>
+
+        <nav class="kh-pager-buttons" [attr.aria-label]="tr('adminUsers.paginationLabel', 'User pagination')">
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="prevPage()"
+            [disabled]="loading() || offset() === 0"
+          >
+            {{ tr('common.prev', 'Prev') }}
+          </button>
+
+          <div class="kh-pager-page" aria-live="polite">
+            {{ tr('common.page', 'Page') }}
+            <strong>{{ page() }}</strong> / <strong>{{ pages() }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="nextPage()"
+            [disabled]="loading() || (offset() + limit() >= total())"
+          >
+            {{ tr('common.next', 'Next') }}
+          </button>
+        </nav>
+      </nav>
+</div>
+
+<!-- ================= Create/Edit modal ================= -->
+<div
+  *ngIf="modalOpen()"
+  class="kh-modal"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="mode() === 'create'
+    ? tr('adminUsers.modal.createTitle', 'Create User')
+    : tr('adminUsers.modal.editTitle', 'Edit User')"
+>
+  <div
+    class="kh-modal-overlay"
+    (click)="closeModal()"
+    aria-hidden="true"
+  ></div>
+
+  <section
+    class="kh-modal-panel"
+    style="max-width:30rem;"
+    tabindex="-1"
+    (click)="$event.stopPropagation()"
+    [khModalTrapActive]="modalOpen()"
+    (khModalTrapClosed)="closeModal()"
+  >
+    <header class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">
+          {{
+            mode() === 'create'
+              ? tr('adminUsers.modal.createTitle', 'Create User')
+              : tr('adminUsers.modal.editTitle', 'Edit User')
+          }}
+        </h2>
+
+        <p class="kh-modal-hint">
+          {{
+            mode() === 'create'
+              ? tr('adminUsers.modal.createHint', 'Add a new dashboard account.')
+              : tr('adminUsers.modal.editHint', 'Update email / role, and optionally password.')
+          }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeModal()"
+        [disabled]="saving()"
+        [attr.aria-label]="tr('common.close', 'Close')"
+        [title]="tr('common.close', 'Close')"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <form class="kh-modal-body" [formGroup]="form" (ngSubmit)="submit()">
+      <div *ngIf="modalError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ modalError() }}</span>
+      </div>
+
+      <div class="kh-modal-fields">
+        <!-- Email -->
+        <div class="kh-field kh-field-span">
+          <label for="admin-user-email" class="kh-field-label">
+            {{ tr('adminUsers.form.email', 'Email') }}
+          </label>
+
+          <input
+            id="admin-user-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            class="kh-txt-input"
+            [placeholder]="tr('adminUsers.form.emailPlaceholder', 'user@company.com')"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+            dir="ltr"
+          />
+
+          <p
+            *ngIf="form.controls.email.touched && form.controls.email.invalid"
+            class="kh-field-error"
+            role="alert"
+          >
+            {{ tr('adminUsers.form.emailInvalid', 'Please enter a valid email.') }}
+          </p>
+        </div>
+
+        <!-- Role -->
+        <div class="kh-field">
+          <label for="admin-user-role" class="kh-field-label">
+            {{ tr('adminUsers.form.role', 'Role') }}
+          </label>
+
+          <select id="admin-user-role" formControlName="role" class="kh-select">
+            <option value="admin">
+              {{ tr('adminUsers.roles.admin', 'Admin') }}
+            </option>
+
+            <option value="user">
+              {{ tr('adminUsers.roles.user', 'User') }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Password -->
+        <div class="kh-field">
+          <label for="admin-user-password" class="kh-field-label">
+            {{ tr('adminUsers.form.password', 'Password') }}
+
+            <span style="font-weight:600;letter-spacing:0;text-transform:none;color:var(--kh-faint);">
+              {{
+                mode() === 'create'
+                  ? tr('adminUsers.form.passwordRequired', '(required)')
+                  : tr('adminUsers.form.passwordOptional', '(leave empty to keep unchanged)')
+              }}
+            </span>
+          </label>
+
+          <input
+            id="admin-user-password"
+            type="password"
+            formControlName="password"
+            [attr.autocomplete]="mode() === 'create' ? 'new-password' : 'new-password'"
+            class="kh-txt-input"
+            [placeholder]="tr('adminUsers.form.passwordPlaceholder', 'Minimum 8 characters')"
+            [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          />
+
+          <p
+            *ngIf="form.controls.password.touched && form.controls.password.invalid"
+            class="kh-field-error"
+            role="alert"
+          >
+            {{ tr('adminUsers.form.passwordInvalid', 'Password must be at least 8 characters.') }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <footer class="kh-modal-foot">
+        <button
+          type="button"
+          class="kh-btn"
+          (click)="closeModal()"
+          [disabled]="saving()"
+        >
+          {{ tr('adminUsers.actions.cancel', 'Cancel') }}
+        </button>
+
+        <button
+          type="submit"
+          class="kh-btn kh-btn-primary"
+          [disabled]="saving()"
+        >
+          <i *ngIf="saving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+          {{
+            saving()
+              ? tr('adminUsers.actions.saving', 'Saving...')
+              : (
+                  mode() === 'create'
+                    ? tr('adminUsers.actions.create', 'Create')
+                    : tr('adminUsers.actions.update', 'Update')
+                )
+          }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>
+
+<!-- ================= Delete modal ================= -->
+<div
+  *ngIf="deleteOpen() && deletingUser() as u"
+  class="kh-modal"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="tr('adminUsers.deleteModal.title', 'Confirm delete')"
+>
+  <div
+    class="kh-modal-overlay"
+    (click)="closeDeleteModal()"
+    aria-hidden="true"
+  ></div>
+
+  <section
+    class="kh-modal-panel"
+    style="max-width:27rem;"
+    tabindex="-1"
+    (click)="$event.stopPropagation()"
+    [khModalTrapActive]="deleteOpen()"
+    (khModalTrapClosed)="closeDeleteModal()"
+  >
+    <header class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ tr('adminUsers.deleteModal.title', 'Confirm delete') }}</h2>
+
+        <p class="kh-modal-hint">{{ tr('adminUsers.deleteModal.hint', 'Type the user email to confirm deletion.') }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeDeleteModal()"
+        [disabled]="deleting()"
+        [attr.aria-label]="tr('common.close', 'Close')"
+        [title]="tr('common.close', 'Close')"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="kh-modal-body">
+      <div class="kh-danger-panel">
+        <span class="kh-danger-icon"><i class="ri-delete-bin-6-line" aria-hidden="true"></i></span>
+
+        <p class="kh-danger-copy" style="margin:0;">
+          {{ tr('adminUsers.deleteModal.warning', 'Warning: this action cannot be undone.') }}
+        </p>
+
+        <div class="kh-pager-info">
+          {{ tr('adminUsers.table.email', 'Email') }}:
+          <strong style="overflow-wrap:anywhere;" dir="ltr">{{ u.email }}</strong>
+        </div>
+      </div>
+
+      <div class="kh-confirm-field">
+        <label class="kh-field-label" for="user-confirm-email">
+          {{ tr('adminUsers.deleteModal.confirmLabel', 'Confirmation email') }}
+          <span class="kh-confirm-context" dir="ltr">{{ u.email }}</span>
+        </label>
+
+        <input
+          id="user-confirm-email"
+          type="text"
+          class="kh-txt-input"
+          autocomplete="off"
+          [placeholder]="tr('adminUsers.deleteModal.confirmPlaceholder', 'Type the email exactly')"
+          [value]="deleteConfirmEmail()"
+          [attr.aria-invalid]="!deleteValidity().ok && deleteConfirmEmail().trim() ? true : null"
+          (input)="onDeleteConfirm($any($event.target).value)"
+        />
+
+        <p *ngIf="deleteValidity().message" class="kh-field-error" aria-live="polite">
+          {{ deleteValidity().message }}
+        </p>
+      </div>
+
+      <div *ngIf="deleteError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ deleteError() }}</span>
+      </div>
+
+      <footer class="kh-modal-foot">
+        <button
+          type="button"
+          class="kh-btn"
+          (click)="closeDeleteModal()"
+          [disabled]="deleting()"
+        >
+          {{ tr('adminUsers.actions.cancel', 'Cancel') }}
+        </button>
+
+        <button
+          type="button"
+          class="kh-btn kh-btn-danger"
+          (click)="confirmDelete()"
+          [disabled]="deleting() || !deleteValidity().ok"
+        >
+          <i *ngIf="deleting()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+          <span *ngIf="!deleting()">
+            {{ tr('adminUsers.deleteModal.deleteBtn', 'Delete') }}
+          </span>
+
+          <span *ngIf="deleting()">
+            {{ tr('adminUsers.deleteModal.deleting', 'Deleting...') }}
+          </span>
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

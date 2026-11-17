@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from './core/auth/auth';
 import { I18nService } from './core/i18n/i18n.service';
+import { environment } from './core/config/enviroment';
 
 import { AppHeaderComponent } from './core/layout/app-header/app-header.component';
 import {
@@ -201,6 +202,21 @@ export class AppComponent {
   }
 
   async signOut(): Promise<void> {
+    // Demo sessions: tell the backend first so the dataset is restored.
+    // Best-effort — local sign-out proceeds regardless of the network.
+    if (this.auth.isDemoSession()) {
+      try {
+        const base = environment.apiUrl.replace(/\/+$/, '');
+        await fetch(`${base}/dashboard/demo/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${this.auth.token()}` },
+          keepalive: true, // survives tab-close in most cases
+        });
+      } catch {
+        /* the 30-min inactivity sweeper is the safety net */
+      }
+    }
+
     this.auth.logout(true);
     this.sidebarOpen.set(false);
 

@@ -32,6 +32,10 @@ export class LoginPageComponent implements OnInit {
   submitting = signal(false);
   errorMsg = signal<string | null>(null);
 
+  /** Public demo credentials (fetched from the backend; hidden when unset). */
+  demo = signal<{ email: string; password: string } | null>(null);
+  copied = signal<'email' | 'password' | ''>('');
+
   form: LoginForm;
 
   constructor(
@@ -60,6 +64,45 @@ export class LoginPageComponent implements OnInit {
     if (this.auth.isLoggedIn()) {
       const returnUrl = this.getSafeReturnUrl();
       this.router.navigateByUrl(returnUrl, { replaceUrl: true });
+      return;
+    }
+
+    // Best-effort: fetch the public demo credentials for the login card.
+    // Hidden entirely when the deployment has no demo account configured.
+    void this.loadDemoInfo();
+  }
+
+  private loadDemoInfo(): void {
+    const base = String(environment.apiUrl || '').replace(/\/+$/, '');
+    const url = base.endsWith('/api')
+      ? `${base}/dashboard/demo/info`
+      : `${base}/api/dashboard/demo/info`;
+    this.http
+      .get<{ enabled: boolean; email?: string; password?: string }>(url, {
+        headers: new HttpHeaders({ Accept: 'application/json' }),
+      })
+      .subscribe({
+        next: (info) => {
+          if (info?.enabled && info.email && info.password) {
+            this.demo.set({ email: String(info.email), password: String(info.password) });
+          }
+        },
+        error: () => {
+          /* no demo info -> keep the box hidden */
+        },
+      });
+  }
+
+  async copyDemo(kind: 'email' | 'password'): Promise<void> {
+    const demo = this.demo();
+    if (!demo) return;
+    const value = kind === 'email' ? demo.email : demo.password;
+    try {
+      await navigator.clipboard.writeText(value);
+      this.copied.set(kind);
+      setTimeout(() => this.copied.set(''), 1600);
+    } catch {
+      /* clipboard unavailable */
     }
   }
 

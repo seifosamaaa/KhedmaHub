@@ -7,6 +7,8 @@ type JwtPayload = {
   role?: DashboardRole;
   app?: string;
   exp?: number;
+  /** Present only on managed public-demo session tokens. */
+  sid?: string;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -33,10 +35,16 @@ export class AuthService {
   // ===== Public computed signals =====
   readonly token = computed(() => this._token());
 
+  /** True while the active token is a managed public-demo session (has sid). */
+  readonly isDemoSession = computed(() => {
+    const p = this.parseJwt(this._token());
+    return !!p && !!p.sid;
+  });
+
   /**
    * role:
-   * 1) من JWT لو موجود وصالح
-   * 2) fallback من storage لو JWT مفيهوش role (علشان login مايقعش)
+   * 1) Ù…Ù† JWT Ù„Ùˆ Ù…ÙˆØ¬ÙˆØ¯ ÙˆØµØ§Ù„Ø­
+   * 2) fallback Ù…Ù† storage Ù„Ùˆ JWT Ù…ÙÙŠÙ‡ÙˆØ´ role (Ø¹Ù„Ø´Ø§Ù† login Ù…Ø§ÙŠÙ‚Ø¹Ø´)
    */
   readonly role = computed<DashboardRole | null>(() => {
     const t = this._token();
@@ -46,15 +54,15 @@ export class AuthService {
       if (p.role === 'admin' || p.role === 'user') return p.role;
     }
 
-    // fallback من storage
+    // fallback Ù…Ù† storage
     const r = this._storedRole();
     return r === 'admin' || r === 'user' ? r : null;
   });
 
   /**
-   * ✅ isLoggedIn:
-   * token موجود + app=dashboard + not expired
-   * (ما نعتمدش على role جوه التوكن علشان التوكن القديم/الناقص مايكسرش الدخول)
+   * âœ… isLoggedIn:
+   * token Ù…ÙˆØ¬ÙˆØ¯ + app=dashboard + not expired
+   * (Ù…Ø§ Ù†Ø¹ØªÙ…Ø¯Ø´ Ø¹Ù„Ù‰ role Ø¬ÙˆÙ‡ Ø§Ù„ØªÙˆÙƒÙ† Ø¹Ù„Ø´Ø§Ù† Ø§Ù„ØªÙˆÙƒÙ† Ø§Ù„Ù‚Ø¯ÙŠÙ…/Ø§Ù„Ù†Ø§Ù‚Øµ Ù…Ø§ÙŠÙƒØ³Ø±Ø´ Ø§Ù„Ø¯Ø®ÙˆÙ„)
    */
   readonly isLoggedIn = computed(() => {
     const t = this._token();
@@ -70,10 +78,10 @@ export class AuthService {
   });
 
   /**
-   * ✅ remember=true  -> localStorage
-   * ✅ remember=false -> sessionStorage
+   * âœ… remember=true  -> localStorage
+   * âœ… remember=false -> sessionStorage
    *
-   * بيرجع true لو token صالح (dashboard + مش expired)
+   * Ø¨ÙŠØ±Ø¬Ø¹ true Ù„Ùˆ token ØµØ§Ù„Ø­ (dashboard + Ù…Ø´ expired)
    */
   setToken(token: string, remember: boolean = true): boolean {
     const t = String(token || '').trim();
@@ -86,7 +94,7 @@ export class AuthService {
 
     const p = this.parseJwt(t);
 
-    // لازم يكون dashboard + مش expired (role optional هنا)
+    // Ù„Ø§Ø²Ù… ÙŠÙƒÙˆÙ† dashboard + Ù…Ø´ expired (role optional Ù‡Ù†Ø§)
     const ok = !!p && p.app === 'dashboard' && !this.isExpired(p);
 
     if (!ok) {
@@ -95,7 +103,7 @@ export class AuthService {
       return false;
     }
 
-    // لو التوكن فيه role خزّنه برضه
+    // Ù„Ùˆ Ø§Ù„ØªÙˆÙƒÙ† ÙÙŠÙ‡ role Ø®Ø²Ù‘Ù†Ù‡ Ø¨Ø±Ø¶Ù‡
     const tokenRole =
       p?.role === 'admin' || p?.role === 'user' ? (p.role as DashboardRole) : null;
     if (tokenRole) this.setRole(tokenRole, remember);
@@ -111,8 +119,8 @@ export class AuthService {
   }
 
   /**
-   * ✅ setRole منفصلة
-   * مفيدة لو backend بيرجع role في response لكن التوكن ناقص role (حالة غير مثالية)
+   * âœ… setRole Ù…Ù†ÙØµÙ„Ø©
+   * Ù…ÙÙŠØ¯Ø© Ù„Ùˆ backend Ø¨ÙŠØ±Ø¬Ø¹ role ÙÙŠ response Ù„ÙƒÙ† Ø§Ù„ØªÙˆÙƒÙ† Ù†Ø§Ù‚Øµ role (Ø­Ø§Ù„Ø© ØºÙŠØ± Ù…Ø«Ø§Ù„ÙŠØ©)
    */
   setRole(role: DashboardRole, remember: boolean = true) {
     const r = role === 'admin' || role === 'user' ? role : null;
@@ -210,7 +218,7 @@ export class AuthService {
     if (!p) return false;
     if (p.app !== 'dashboard') return false;
     if (this.isExpired(p)) return false;
-    return true; // ✅ role optional
+    return true; // âœ… role optional
   }
 
   private isExpired(p: JwtPayload): boolean {

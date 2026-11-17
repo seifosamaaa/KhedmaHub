@@ -157,7 +157,16 @@
       "errors": {
         "invalidCredentials": "Invalid credentials.",
         "unreachable": "Server is unreachable.",
-        "failed": "Login failed."
+        "failed": "Login failed.",
+        "demoBusy": "The demo is currently in use by another visitor. Please try again shortly."
+      },
+      "demo": {
+        "badge": "Demo account",
+        "notice": "Shared public demo — data resets after each session.",
+        "emailLabel": "Email",
+        "passwordLabel": "Password",
+        "copy": "Copy",
+        "copied": "Copied!"
       }
     },
     "status": {
@@ -624,10 +633,26 @@
     "switchToArabic": "Switch to Arabic",
     "switchToEnglish": "Switch to English",
     "signOut": "Sign out",
-    "searchPlaceholder": "Search clients…",
-    "searchAria": "Search clients",
+    "searchPlaceholder": "Search orders, clients, providers…",
+    "ctxPlaceholder_client": "Search clients by name or phone…",
+    "ctxPlaceholder_provider": "Search providers by name or phone…",
+    "ctxPlaceholder_order": "Search orders by order number…",
+    "ctxPlaceholder_service": "Search public services…",
+    "ctxPlaceholder_craft": "Search crafts…",
+    "ctxPlaceholder_serviceCategory": "Search service categories…",
+    "ctxPlaceholder_user": "Search users by email…",
+    "searchAria": "Search the dashboard",
     "searchLoading": "Searching…",
-    "searchNoResults": "No clients found",
+    "searchNoResults": "No matches found",
+    "searchError": "Search failed. Please try again.",
+    "searchGroup_section": "Sections",
+    "searchGroup_client": "Clients",
+    "searchGroup_provider": "Providers",
+    "searchGroup_order": "Orders",
+    "searchGroup_service": "Services",
+    "searchGroup_craft": "Crafts",
+    "searchGroup_serviceCategory": "Service categories",
+    "searchGroup_user": "Users",
     "account": "Account",
     "languageGroup": "Language"
   },

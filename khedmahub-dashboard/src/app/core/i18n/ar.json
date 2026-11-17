@@ -157,7 +157,16 @@
       "errors": {
         "invalidCredentials": "بيانات الدخول غير صحيحة.",
         "unreachable": "السيرفر غير متاح (اتأكد إن backend شغال على 4000).",
-        "failed": "فشل تسجيل الدخول."
+        "failed": "فشل تسجيل الدخول.",
+        "demoBusy": "الحساب التجريبي قيد الاستخدام حالياً من زائر آخر. برجاء المحاولة بعد قليل."
+      },
+      "demo": {
+        "badge": "حساب تجريبي",
+        "notice": "حساب عام مشترك — تُعاد البيانات الأصلية بعد كل جلسة.",
+        "emailLabel": "البريد",
+        "passwordLabel": "كلمة المرور",
+        "copy": "نسخ",
+        "copied": "تم النسخ!"
       }
     },
     "status": {
@@ -624,10 +633,26 @@
     "switchToArabic": "التبديل إلى العربية",
     "switchToEnglish": "التبديل إلى الإنجليزية",
     "signOut": "تسجيل الخروج",
-    "searchPlaceholder": "ابحث عن عميل…",
-    "searchAria": "البحث عن العملاء",
+    "searchPlaceholder": "ابحث في الطلبات والعملاء والمزودين…",
+    "ctxPlaceholder_client": "ابحث عن عميل بالاسم أو رقم الهاتف…",
+    "ctxPlaceholder_provider": "ابحث عن مزود بالاسم أو رقم الهاتف…",
+    "ctxPlaceholder_order": "ابحث عن طلب برقم الطلب…",
+    "ctxPlaceholder_service": "ابحث في الخدمات العامة…",
+    "ctxPlaceholder_craft": "ابحث في الحرف…",
+    "ctxPlaceholder_serviceCategory": "ابحث في تصنيفات الخدمات…",
+    "ctxPlaceholder_user": "ابحث عن مستخدم بالبريد الإلكتروني…",
+    "searchAria": "البحث في لوحة التحكم",
     "searchLoading": "جارٍ البحث…",
-    "searchNoResults": "لا يوجد عملاء مطابقون",
+    "searchNoResults": "لا توجد نتائج مطابقة",
+    "searchError": "تعذر إتمام البحث، حاول مرة أخرى.",
+    "searchGroup_section": "الأقسام",
+    "searchGroup_client": "العملاء",
+    "searchGroup_provider": "المزودون",
+    "searchGroup_order": "الطلبات",
+    "searchGroup_service": "الخدمات",
+    "searchGroup_craft": "الحرف",
+    "searchGroup_serviceCategory": "تصنيفات الخدمات",
+    "searchGroup_user": "المستخدمون",
     "account": "الحساب",
     "languageGroup": "اللغة"
   },

@@ -1,5 +1,6 @@
 const { verifyToken } = require("../utils/jwt");
-const { isSessionValid } = require("../utils/tokenVersion");
+const { getAuthState } = require("../utils/tokenVersion");
+const demoSession = require("../services/demoSession");
 
 async function requireDashboardAuth(req, res, next) {
   try {
@@ -12,11 +13,29 @@ async function requireDashboardAuth(req, res, next) {
       return res.status(403).json({ message: "Invalid token scope" });
     }
 
-    // Session revocation: tokens issued before a password change are rejected
-    // once admins.tokenVersion exists and no longer matches the `tv` claim.
     if (Number.isInteger(payload.sub)) {
-      const valid = await isSessionValid(payload.sub, payload.tv);
-      if (!valid) return res.status(401).json({ message: "Session expired. Please sign in again." });
+      // Single consolidated lookup: account existence + session-revocation
+      // state in one query (post-migration) or one COUNT (pre-migration).
+      // Generic responses: a deleted account is indistinguishable from any
+      // other invalid token (no account-existence leak).
+      const state = await getAuthState(payload.sub, payload.tv);
+      if (!state.exists) return res.status(401).json({ message: "Invalid token" });
+      if (!state.valid)
+        return res.status(401).json({ message: "Session expired. Please sign in again." });
+    }
+
+    // Demo tokens carry `sid`: the request is only valid while its demo
+    // session is active. Every authenticated demo request doubles as an
+    // activity heartbeat (30-min inactivity window).
+    if (payload.sid) {
+      const active = await demoSession.isSessionActive(payload.sid);
+      if (!active) {
+        return res.status(401).json({
+          code: "demo_session_ended",
+          message: "Demo session ended. The dataset has been restored.",
+        });
+      }
+      await demoSession.touchSession(payload.sid);
     }
 
     req.auth = payload;

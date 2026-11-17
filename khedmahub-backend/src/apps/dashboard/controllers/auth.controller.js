@@ -1,10 +1,12 @@
 const { Op } = require("sequelize");
+const { sequelize } = require("../../../models");
 const { Admin } = require("../../../models");
 const { comparePassword, hashPassword } = require("../../../utils/password");
 const { signToken } = require("../../../utils/jwt");
 const { validatePassword, passwordPolicyMessage } = require("../../../utils/passwordPolicy");
 const { issueOtp, verifyOtp, lastIssuedAt, issueResetToken, consumeResetToken, RESET_TOKEN_TTL_MS } = require("../../../utils/otp_store");
 const { getTokenVersion, bumpTokenVersion } = require("../../../utils/tokenVersion");
+const demoSession = require("../../../services/demoSession");
 const crypto = require("crypto");
 
 // Resend policy: one code per email per 60s window (the UI countdown uses the
@@ -34,7 +36,7 @@ exports.login = async (req, res) => {
   // ✅ مهم: اطلب role صراحة + passwordHash
   const admin = await Admin.findOne({
     where: { email },
-    attributes: ["id", "email", "role", "passwordHash"], // <-- هنا
+    attributes: ["id", "email", "role", "passwordHash", "isDemo"], // <-- هنا
   });
 
   if (!admin) return res.status(401).json({ message: "Invalid credentials" });
@@ -48,6 +50,49 @@ exports.login = async (req, res) => {
     return res.status(500).json({
       message:
         "Account role is missing/invalid. Please set admins.role to admin/user in DB.",
+    });
+  }
+
+  // ---- Demo session handling -------------------------------------------
+  // The public demo account gets a managed demo session: one active demo
+  // visitor at a time (DB-backed slot claim), a 2h token cap, and a `sid`
+  // claim that binds the token to its demo session.
+  if (admin.isDemo) {
+    let session;
+    try {
+      session = await demoSession.createSession(admin.id);
+    } catch (err) {
+      if (err.code === "demo_busy") {
+        return res.status(409).json({
+          code: "demo_busy",
+          message:
+            "The demo is currently in use by another visitor. Please try again shortly.",
+        });
+      }
+      throw err;
+    }
+
+    const token = signToken(
+      {
+        sub: admin.id,
+        app: "dashboard",
+        role,
+        tv: await getTokenVersion(admin.id),
+        sid: session.id, // binds the JWT to its demo session
+      },
+      process.env.JWT_SECRET_DASHBOARD,
+      "2h" // hard cap == MAX_LIFETIME_MS
+    );
+
+    return res.json({
+      token,
+      admin: {
+        id: admin.id,
+        email: admin.email,
+        role,
+        isDemo: true,
+        sessionExpiresAt: session.expiresAt,
+      },
     });
   }
 
@@ -68,11 +113,12 @@ exports.me = async (req, res) => {
   if (!id) return res.status(401).json({ message: "Invalid token" });
 
   const admin = await Admin.findByPk(id, {
-    attributes: ["id", "email", "role", "createdAt", "updatedAt"],
+    attributes: ["id", "email", "role", "isDemo", "createdAt", "updatedAt"],
   });
 
   if (!admin) return res.status(401).json({ message: "Invalid token" });
-  res.json({ admin });
+  const plain = admin.toJSON();
+  res.json({ admin: { ...plain, isDemo: Boolean(plain.isDemo) } });
 };
 
 /**
@@ -202,12 +248,30 @@ exports.updateUser = async (req, res) => {
     }
   }
 
+  // Track whether the role actually changes: an outstanding token still carries
+  // the OLD role in its claim, so a real role change must also revoke sessions
+  // (same mechanism as a password change). No increment when role is unchanged.
+  const roleChanged = patch.role !== undefined && patch.role !== admin.role;
+
   try {
-    await admin.update(patch);
-    // Revoke the target user's outstanding sessions only after the change is
-    // actually persisted (a failed update must not log them out).
-    if (patch.passwordHash !== undefined) {
-      await bumpTokenVersion(id);
+    // Atomic: the account change and the session-revocation increment commit
+    // together or not at all. A bump failure rolls back the update instead of
+    // leaving old privileged sessions valid beside changed credentials/role.
+    // A real role change revokes too: outstanding tokens still carry the OLD
+    // role in their claim. No increment when the role stays the same.
+    // No-op compatibility: without the tokenVersion column (migration
+    // 2026-11-12-add-token-version.sql — PREPARED, not executed) the bump is a
+    // graceful no-op and this behaves as a plain transactional update.
+    const t = await sequelize.transaction();
+    try {
+      await admin.update(patch, { transaction: t });
+      if (patch.passwordHash !== undefined || roleChanged) {
+        await bumpTokenVersion(id, { transaction: t });
+      }
+      await t.commit();
+    } catch (txErr) {
+      await t.rollback();
+      throw txErr;
     }
     return res.json({ admin: toSafeAdmin(admin) });
   } catch (err) {
@@ -263,8 +327,9 @@ exports.forgotPassword = async (req, res) => {
       "If the email belongs to an account, a verification code has been sent.",
   };
 
-  // Resend policy: one code per email per RESEND_COOLDOWN_MS. Applies to known
-  // accounts only (unknown emails get the generic response without state).
+  // Resend policy: one code per email per RESEND_COOLDOWN_MS. The cooldown is
+  // tracked for EVERY requested email (known or not), so the 429/response shape
+  // carries no signal about whether the account exists.
   const issuedAt = lastIssuedAt("password-reset", email);
   if (issuedAt && Date.now() - issuedAt < RESEND_COOLDOWN_MS) {
     const retryAfter = Math.ceil(
@@ -276,9 +341,19 @@ exports.forgotPassword = async (req, res) => {
     });
   }
 
-  const admin = await Admin.findOne({ where: { email } });
-  if (!admin) return res.json(generic); // same shape, no enumeration
+  // Demo-account guard: the public demo account must not be recoverable.
+  // Response shape stays identical (no existence signal); no OTP is issued.
+  const demoAdmin = await Admin.findOne({
+    where: { email, isDemo: true },
+    attributes: ["id"],
+  });
+  if (demoAdmin) return res.json(generic);
 
+  // Issue the OTP unconditionally — for unknown emails too. The response shape
+  // (message + resendAfter + dev-only code) is then identical for existing and
+  // non-existing accounts: no field, status, or timing difference leaks
+  // account existence. An OTP for an unknown email leads nowhere (verify/reset
+  // look up the account and answer with the same generic rejection).
   const code = issueOtp("password-reset", email);
   if (!code) return res.status(500).json({ message: "Could not start recovery" });
 
@@ -309,9 +384,13 @@ exports.verifyResetCode = async (req, res) => {
     return res.status(400).json({ message: "Invalid or expired verification code" });
   }
 
-  const admin = await Admin.findOne({ where: { email }, attributes: ["id"] });
+  const admin = await Admin.findOne({ where: { email }, attributes: ["id", "isDemo"] });
   if (!admin) {
     // Do not reveal account existence; the OTP was consumed either way.
+    return res.status(400).json({ message: "Invalid or expired verification code" });
+  }
+  if (admin.isDemo) {
+    // Demo account: not recoverable. Same rejection as a wrong code.
     return res.status(400).json({ message: "Invalid or expired verification code" });
   }
 
@@ -366,12 +445,26 @@ exports.resetPassword = async (req, res) => {
       message: "Invalid or expired reset authorization. Please verify the code again.",
     });
   }
+  if (admin.isDemo) {
+    // Demo account: not recoverable. Same rejection as invalid authorization.
+    return res.status(400).json({
+      message: "Invalid or expired reset authorization. Please verify the code again.",
+    });
+  }
 
-  admin.passwordHash = await hashPassword(password);
-  await admin.save();
-  // Revoke existing sessions AFTER the password is actually changed, and pass
-  // the numeric id (a Model instance would bind as an invalid SQL parameter).
-  await bumpTokenVersion(admin.id);
+  // Atomic: password change + session revocation commit together (see updateUser).
+  const t = await sequelize.transaction();
+  try {
+    admin.passwordHash = await hashPassword(password);
+    await admin.save({ transaction: t });
+    // Revoke existing sessions within the same transaction, and pass the
+    // numeric id (a Model instance would bind as an invalid SQL parameter).
+    await bumpTokenVersion(admin.id, { transaction: t });
+    await t.commit();
+  } catch (txErr) {
+    await t.rollback();
+    throw txErr;
+  }
 
   return res.json({ message: "Password updated successfully" });
 };

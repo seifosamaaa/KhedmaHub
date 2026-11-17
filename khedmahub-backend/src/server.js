@@ -11,24 +11,33 @@ require("dotenv").config();
 const app = require("./app");
 const { sequelize } = require("./models");
 const { runAutoSeed } = require("./seed");
+const { ensureDemoAccount } = require("./seed/demoAccount");
+const { recoverDemoSessions, startDemoSweeper } = require("./services/demoSession");
 
 const PORT = process.env.PORT || 4000;
 const isProduction = String(process.env.NODE_ENV).toLowerCase() === "production";
 
 // ---- Fail fast when required configuration is missing.
-const requiredEnv = ["DB_NAME", "DB_USER", "JWT_SECRET_DASHBOARD"];
-const missing = requiredEnv.filter((k) => !process.env[k]);
-if (missing.length > 0) {
-  console.error("❌ Missing required environment variables:", missing.join(", "));
-  process.exit(1);
+if (isProduction) {
+  // Production: full fail-fast validation (DB host/password, CORS allow-list,
+  // JWT secret strength). Errors are printed without echoing any secret.
+  const { validateProductionEnv } = require("./config/startupChecks");
+  const validation = validateProductionEnv(process.env);
+  if (!validation.ok) {
+    console.error("Production configuration is invalid:");
+    for (const e of validation.errors) console.error("  - " + e);
+    process.exit(1);
+  }
+} else {
+  // Development: light checks only — local setups legitimately run with an
+  // empty DB password and root@localhost.
+  const requiredEnv = ["DB_NAME", "DB_USER", "JWT_SECRET_DASHBOARD"];
+  const missing = requiredEnv.filter((k) => !process.env[k]);
+  if (missing.length > 0) {
+    console.error("Missing required environment variables:", missing.join(", "));
+    process.exit(1);
+  }
 }
-
-// A weak JWT secret in production is worse than a failed boot.
-if (String(process.env.JWT_SECRET_DASHBOARD).length < 24 && isProduction) {
-  console.error("❌ JWT_SECRET_DASHBOARD is too short for production (min 24 chars).");
-  process.exit(1);
-}
-
 // Auto-seed creates an admin with a known .env password — never in production,
 // even if someone forgets to remove AUTO_SEED from the env file.
 if (isProduction && String(process.env.AUTO_SEED).toLowerCase() === "true") {
@@ -49,6 +58,13 @@ async function start() {
     await sequelize.sync({ alter });
 
     await runAutoSeed();
+
+    // Demo session foundation: dedicated demo account (env-driven) +
+    // restart recovery (expire abandoned sessions / retry failed restores)
+    // + the 60s sweeper for inactivity and hard-cap expiry.
+    await ensureDemoAccount();
+    await recoverDemoSessions();
+    startDemoSweeper();
 
     const server = app.listen(PORT, () => {
       console.log(`✅ API running on port ${PORT} (${process.env.NODE_ENV || "development"})`);

@@ -1,6 +1,8 @@
-﻿# KhedmaHub â€” Production Readiness Report (Dashboard-Only Edition)
+# KhedmaHub â€” Production Readiness Report (Dashboard-Only Edition)
 
-**Date:** 2026-11-12, updated 2026-11-13 (Phase 1 hardening â€” Â§17) Â· **Branch:** `chore/khedmahub-dashboard-review` Â· **Scope:** final architecture change (Client/Provider app removal), auth fixes (Forgot Password, password policy), re-audit of every previous finding, real QA against the real backend/database.
+**Date:** 2026-11-12, updated 2026-11-13 (Phase 1 hardening â€" Â§17) Â· **Branch:** `chore/khedmahub-dashboard-review` Â· **Scope:** final architecture change (Client/Provider app removal), auth fixes (Forgot Password, password policy), re-audit of every previous finding, real QA against the real backend/database.
+
+> **Documentation note (2026-11-14, Phase 5+):** this report is preserved as a **historical engineering log** (Phases 1–3). Some findings have since evolved and are annotated inline rather than rewritten: §19.2's dependency-audit numbers were superseded by Phase 5 remediation (backend 10 → 2 accepted moderate, dashboard 9 high → 0 in production scope); §19.1's repository-integrity finding was resolved by the `d0767fb` commit + push; §19.6's "CI not committed" note is outdated (the workflow is now committed and active). Current numbers live in [`../security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md`](../security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md).
 
 **Product definition (final, owner-decided):** KhedmaHub = **Admin Dashboard (Angular) + Backend API (Node/Express) + MySQL**. The Client App and Provider App are removed from the product and the repository.
 
@@ -22,8 +24,7 @@ No new architecture was introduced. The Dashboard's routes, components, design t
 
 **Dependency audit result (before deletion):** every Dashboard service call targets `/api/dashboard/*` (`clients-service.ts`, `orders.service.ts`, `providers-service.ts`, `users-service.ts`, `auth`). Zero references to `/api/client/*` from the Dashboard. All 19 files under `khedmahub-backend/src/apps/client/` served the removed app exclusively.
 
-Removed (untracked files were backed up first to
-`C:\Users\DELL\AppData\Local\Temp\opencode\removed-apps-backup\client\`):
+Removed (untracked files were backed up first to a local temp backup folder outside the repository — path redacted for publication; not tracked in Git):
 
 - `src/apps/client/` â€” 19 files: controllers (`auth`, `crafts`, `services`, `requests`, `profile`, `addresses`, `favorites`, `providers`, `notifications`), routes (9 + `index.js`)
 - `src/middlewares/requireClientAuth.js`
@@ -149,7 +150,7 @@ No records were deleted; all QA used isolated `e2e-` rows with cleanup (residual
 | 20 | Lockout: correct code rejected after 5 strikes | âœ… |
 | 21 | Expired reset authorization rejected | âœ… |
 
-**Browser E2E (real flow, `e2e-ui2@x.com`, screenshots captured):** wrong code `145678` â†’ "Invalid or expired verification code", red inputs, **stayed on step 2** (New Password NOT reachable); correct code â†’ step 3; strong password + confirm â†’ done screen; login with new password 200, old 401. Second EN/LTR flow (`e2e-ui3@x.com`): full-code paste â†’ verify â†’ step 3; refresh/deep-link on `/forgot-password` renders a fresh standalone page. Mobile 390Ã—844 AR/RTL capture: 6 digit boxes, no overlap, no horizontal scroll, countdown visible (screenshots in `C:\Users\DELL\AppData\Local\Temp\opencode\mobile-ar-*.png`).
+**Browser E2E (real flow, `e2e-ui2@x.com`, screenshots captured):** wrong code `145678` â†’ "Invalid or expired verification code", red inputs, **stayed on step 2** (New Password NOT reachable); correct code â†’ step 3; strong password + confirm â†’ done screen; login with new password 200, old 401. Second EN/LTR flow (`e2e-ui3@x.com`): full-code paste â†’ verify â†’ step 3; refresh/deep-link on `/forgot-password` renders a fresh standalone page. Mobile 390Ã—844 AR/RTL capture: 6 digit boxes, no overlap, no horizontal scroll, countdown visible (screenshots captured to a local temp directory - path redacted for publication).
 
 **Delivery channel: EMAIL.** Dashboard accounts authenticate by `admins.email` and have **no phone column** â€” recovery is email-based end to end (frontend label, backend lookup, OTP key). Provider status: **BLOCKED for production** â€” see Â§14 for the prepared provider options (no account created, nothing purchased).
 
@@ -257,7 +258,7 @@ Not tested (blocked/external): real email/SMS delivery (no provider â€” Â�
 ## 13. Remaining blockers
 
 1. **Email/SMS OTP delivery** â€” no provider configured; production password recovery is **BLOCKED**. Recovery identifier is **email** (accounts have no phone column). Required: a provider account + credentials (see Â§14 options), integration at the `issueOtp` call site, and one real successful delivery test. Nothing was purchased or activated.
-2. **FK deletion-policy migration** â€” `migrations/2026-11-11-fk-delete-policy.sql` prepared; full review in **`migrations/MIGRATION-REVIEW.md`** (constraint names re-verified against the live DB on 2026-11-13); needs explicit owner approval to execute (app-level guards already active).
+2. **FK deletion-policy migration** — `migrations/2026-11-11-fk-delete-policy.sql` prepared; full review in **[`MIGRATION-REVIEW.md`](../database/MIGRATION-REVIEW.md)** (constraint names re-verified against the live DB on 2026-11-13); needs explicit owner approval to execute (app-level guards already active).
 3. **tokenVersion migration** â€” `migrations/2026-11-12-add-token-version.sql` prepared (additive `INT NOT NULL DEFAULT 0` on `admins`); supporting code verified and a revocation-blocking bug fixed this phase (Â§17.1); needs owner approval to execute.
 4. ~~`role:"user"` PII scope~~ **RESOLVED (Phase 2, owner-approved):** the Dashboard is an internal staff tool; non-admins intentionally have the same business-data access as admins; only Users Management is admin-only (§18). The previous recommendation to restrict/redact client PII was superseded by this decision.
 5. **Stray root file** `ses_*.json` â€” identified (agent tooling artifact, no sensitive content), gitignored; owner may delete.
@@ -306,7 +307,7 @@ Basis (evidence-driven, not aspirational):
 - The final Admin/User authorization model (owner-approved, §18) is implemented, automated (backend matrix cases), and browser-verified (nav hiding, direct-URL guard, logout redirect). The former §13.4 PII decision is resolved.
 - Authentication is materially stronger: server-authoritative OTP verification with single-use reset authorization (bypass eliminated), immediate session revocation implemented (activates with its migration), rate limits and resend cooldown enforced server-side.
 - Backend suite now **51/51**, Angular **8/8**, production build green, all browser E2E parts green, zero `e2e-` test residue, real business data untouched (4 clients / 8 providers / 9 requests / 4 admins).
-- Remaining ~10%: Resend credentials + one real delivery test (hard blocker), execution of the two prepared migrations (reviewed, safe, awaiting owner approval — execution plan in `MIGRATION-REVIEW.md`), and CI wiring for the test suite.
+- Remaining ~10%: Resend credentials + one real delivery test (hard blocker), execution of the two prepared migrations (reviewed, safe, awaiting owner approval — execution plan in [`MIGRATION-REVIEW.md`](../database/MIGRATION-REVIEW.md)), and CI wiring for the test suite.
 
 Reaching ~95-97% requires: email provider configured + one successful real delivery, both migrations approved and executed, and the suite wired into CI.
 
@@ -390,7 +391,7 @@ No schema, data, or frontend design changes were made in this phase; the Angular
 
 ---
 
-*All work is uncommitted (per instructions). Nothing was pushed, deployed, or destructively migrated; no business records were deleted; isolated `e2e-` test records were fully cleaned up (residual = 0). Screenshot evidence: `C:\Users\DELL\AppData\Local\Temp\opencode\mobile-ar-*.png` (mobile AR/RTL) and the opencode browser capture directory (`opencode-browser-*\screenshot.png` â€” desktop EN/AR flows).*
+*All work is uncommitted (per instructions). Nothing was pushed, deployed, or destructively migrated; no business records were deleted; isolated `e2e-` test records were fully cleaned up (residual = 0). Screenshot evidence: mobile AR/RTL screenshots and browser captures on the local machine (paths redacted for publication â€” desktop EN/AR flows).*
 
 ---
 
@@ -447,7 +448,7 @@ One part-2b failure occurred mid-development (request created against an already
 ### 18.4 Migrations - reviewed, NOT executed (execution plan added)
 
 - Both migrations re-verified against the live DB on **2026-11-13**: all 7 FK constraint names in `2026-11-11-fk-delete-policy.sql` match the live schema exactly (same names, same columns, currently all CASCADE); `admins.tokenVersion` does not exist yet.
-- `migrations/MIGRATION-REVIEW.md` now contains a step-by-step **execution plan**: pre-flight backup + state snapshot, run token-version first (sub-second, safe live), FK migration second (short maintenance window), post-verification queries, rollback/abort procedures, and an explicit owner-approval checklist.
+- [`MIGRATION-REVIEW.md`](../database/MIGRATION-REVIEW.md) now contains a step-by-step **execution plan**: pre-flight backup + state snapshot, run token-version first (sub-second, safe live), FK migration second (short maintenance window), post-verification queries, rollback/abort procedures, and an explicit owner-approval checklist. (Path at the time: `khedmahub-backend/migrations/MIGRATION-REVIEW.md`; relocated 2026-11-14 to `docs/database/`.)
 - **STOPPED before execution** per instructions; nothing destructive was run.
 
 ### 18.5 Phase 2 files changed
@@ -470,7 +471,7 @@ Frontend code: **unchanged** (verified correct as-is).
 
 **Critical - required before public deployment (blockers):**
 1. Resend account + verified sending domain + `RESEND_API_KEY`/`MAIL_FROM` in production env + one real successful delivery test (recovery is otherwise unusable in production).
-2. Owner approval + execution of the two prepared migrations (order + plan in `MIGRATION-REVIEW.md`).
+2. Owner approval + execution of the two prepared migrations (order + plan in [`MIGRATION-REVIEW.md`](../database/MIGRATION-REVIEW.md)).
 3. Production secrets: real `JWT_SECRET_DASHBOARD` (at least 24 chars, freshly generated, never the dev value), `DB_*` credentials; `.env` never committed/shipped.
 4. `CORS_ORIGINS` set to the exact dashboard origin (unset = open CORS - a loud boot warning exists).
 5. HTTPS termination + hosting config (nginx reverse proxy with `TRUST_PROXY=true` so rate limiting sees real IPs).
@@ -486,7 +487,7 @@ Frontend code: **unchanged** (verified correct as-is).
 **Optional - future improvements:**
 1. Audit-log table for destructive dashboard actions (who deleted what, when).
 2. Password rotation reminders / forced re-login UX on revocation.
-3. Rotate the real `admin@dakrory.com` password after go-live (optional hygiene).
+3. Rotate the production admin account's password after go-live (optional hygiene; account email redacted for publication).
 
 ### 18.7 Final readiness
 
@@ -497,9 +498,11 @@ Frontend code: **unchanged** (verified correct as-is).
 
 ## 19. Phase 3 - Pre-Production Audit & Deployment Preparation (2026-11-13)
 
-Audit-only phase: independent inspection of Git integrity, production configuration, secrets, dependencies, auth implementation, migrations, and email readiness. **No deployments, no migrations, no commits, no infra changes, nothing deleted.** Supporting documents created this phase: `DEPLOYMENT-PLAN.md`, `PRODUCTION-ENVIRONMENT.md`, `DATABASE-MIGRATION-RUNBOOK.md`, `PRODUCTION-SMOKE-TESTS.md`, and a proposed test-only CI workflow (`.github/workflows/ci-tests.yml` - marked in-file as proposed; not active until committed).
+Audit-only phase: independent inspection of Git integrity, production configuration, secrets, dependencies, auth implementation, migrations, and email readiness. **No deployments, no migrations, no commits, no infra changes, nothing deleted.** Supporting documents created this phase: `DEPLOYMENT-PLAN.md`, `PRODUCTION-ENVIRONMENT.md`, `DATABASE-MIGRATION-RUNBOOK.md`, `PRODUCTION-SMOKE-TESTS.md`, and a proposed test-only CI workflow (`.github/workflows/ci-tests.yml` - marked in-file as proposed; not active until committed — *since committed and active, see §19.6 note below*).
 
 ### 19.1 Git & repository integrity (most significant finding)
+
+> **Resolved 2026-11-13:** the full tree was committed as `d0767fb` ("preserve complete KhedmaHub project baseline") and pushed to `origin/chore/khedmahub-dashboard-review`. The original findings are preserved below as the historical record.
 
 - Branch `chore/khedmahub-dashboard-review` has **exactly one commit** (`aec5fb7 "Initial commit"`), which tracks the **old** paths `eldakrory-backend/` (76 files) + `eldakrory-dashboard/` (68 files).
 - The entire current codebase (`khedmahub-backend/`, `khedmahub-dashboard/`, all Phase reports) is **untracked**. The "149 uncommitted changes" = 144 old-path deletions (directory renamed on disk, never committed) + 5 untracked top-level entries. **No modified/staged files exist** - the working product exists only on this machine, with no off-machine backup.
@@ -509,6 +512,8 @@ Audit-only phase: independent inspection of Git integrity, production configurat
 - Gitignore gap (pre-commit task): root `.gitignore` covers only `ses_*.json`; add root-level `.env`, `node_modules/`, `*.log`, `dist/` before the first commit of the new tree (defense-in-depth; package-level ignores already cover backend `.env` and dashboard `dist`).
 
 ### 19.2 Dependency vulnerability audit (`npm audit --omit=dev`, 2026-11-13)
+
+> **Superseded 2026-11-14 (Phase 5):** all advisories below were remediated with in-range updates — backend 10 → **2 moderate** (accepted, verified unreachable `uuid` chain), dashboard 9 high → **0 vulnerabilities**. Verified by re-run audits plus backend tests 51/51 and dashboard tests 8/8 + production build. Full detail: [`../security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md`](../security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md) §2–§6. The audit snapshot below is retained as the historical "before" state.
 
 **Backend: 10 advisories (1 critical, 5 high, 4 moderate) - all have available fixes** (`npm audit fix` / dependency updates; NOT run - would modify package-lock):
 
@@ -554,12 +559,12 @@ Audit-only phase: independent inspection of Git integrity, production configurat
 ### 19.5 Migration & email status (unchanged, re-stated precisely)
 
 - **Migrations:** both remain PREPARED then REVIEWED then **NOT approved / NOT executed / NOT verified**. Re-verified live 2026-11-13: 7/7 FK constraint names match the live MariaDB 10.4 schema (all currently CASCADE); `admins.tokenVersion` absent. `DATABASE-MIGRATION-RUNBOOK.md` added: backup + integrity-verification procedure, execution order (token-version then FK policy - order unchanged and re-validated), post-checks, smoke tests, abort/rollback criteria, monitoring.
-- **Resend:** implementation still NOT present in code (integration point documented: the `issueOtp` call site in `forgotPassword`). Activation checklist (account, verified domain, DNS, env vars, restart, real test email, full workflow test, failure-behavior check) is in section 18.3 of this report and `PRODUCTION-ENVIRONMENT.md`. **No delivery has been tested; nothing activated.**
+- **Resend:** implementation still NOT present in code (integration point documented: the `issueOtp` call site in `forgotPassword`). Activation checklist (account, verified domain, DNS, env vars, restart, real test email, full workflow test, failure-behavior check) is in section 18.3 of this report and [`PRODUCTION-ENVIRONMENT.md`](../architecture/PRODUCTION-ENVIRONMENT.md). **No delivery has been tested; nothing activated.**
 
 ### 19.6 CI/CD & release gates
 
 - **Existing automation: none.** No `.github/workflows` in the repository (only `node_modules` sub-package metadata noise - not workflows).
-- Proposed: `.github/workflows/ci-tests.yml` - three jobs (backend suite against an ephemeral MySQL service container; Angular tests + production build; `npm audit` advisory job). **Test-only, zero deploy capability, clearly marked as proposed in-file.** Not committed, therefore not active.
+- Proposed: `.github/workflows/ci-tests.yml` - three jobs (backend suite against an ephemeral MySQL service container; Angular tests + production build; `npm audit` advisory job). **Test-only, zero deploy capability, clearly marked as proposed in-file.** ~~Not committed, therefore not active.~~ → **Update 2026-11-14: the workflow is now committed (in `d0767fb`) and active on GitHub for pushes/PRs on this branch.**
 - Recommended release gates (no auto-deploy): CI green on the PR, owner-approved merge, manual migration step per runbook, manual deploy per DEPLOYMENT-PLAN section 3, smoke tests per PRODUCTION-SMOKE-TESTS.md. Branch protection on `main` (require PR + passing CI) recommended once the tree is committed.
 
 ### 19.7 Updated readiness
@@ -570,4 +575,4 @@ Audit-only phase: independent inspection of Git integrity, production configurat
 - **New critical pre-deployment items:** (1) commit the entire untracked codebase (owner approval - currently zero off-machine backup of all work); (2) patch the 10 backend dependency advisories (all fixable, mostly patch-level); (3) dedicated DB app user for production (never root).
 - Unchanged externals: Resend credentials + real delivery test; migration execution approval; CI adoption decision.
 
-The safest next step remains: **owner approves one commit of the current tree, then patch backend deps, then approve and run migrations per runbook, then configure Resend, then deploy per DEPLOYMENT-PLAN.md.**
+The safest next step remains: **owner approves one commit of the current tree, then patch backend deps, then approve and run migrations per runbook, then configure Resend, then deploy per the deployment plan.** → **Update 2026-11-14:** the commit step is done (`d0767fb`); backend deps were patched in Phase 5; migrations and Resend remain pending owner approval; deployment direction has moved to the $0 free-tier evaluation (see [`../deployment/DEPLOYMENT-PLAN.md`](../deployment/DEPLOYMENT-PLAN.md) §1a).

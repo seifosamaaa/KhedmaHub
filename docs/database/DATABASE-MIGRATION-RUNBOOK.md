@@ -1,6 +1,6 @@
 # KhedmaHub — Database Migration Runbook
 
-**Status of both migrations: PREPARED → REVIEWED (in depth: `MIGRATION-REVIEW.md`; re-verified against the live schema 2026-11-13). NOT approved, NOT executed, NOT verified. This runbook is the operational procedure to execute ONLY after explicit owner approval.**
+**Status of both migrations: PREPARED → REVIEWED (in depth: [`MIGRATION-REVIEW.md`](MIGRATION-REVIEW.md); re-verified against the live schema 2026-11-13). NOT approved, NOT executed, NOT verified. This runbook is the operational procedure to execute ONLY after explicit owner approval.**
 
 | Migration | Purpose | Status |
 |---|---|---|
@@ -60,7 +60,8 @@ SHOW COLUMNS FROM admins LIKE 'tokenVersion';  -- expected: empty (absent)
 ### Step 1 — token-version
 
 ```bash
-mysql -u <admin> -p dakrory_backend < migrations/2026-11-12-add-token-version.sql
+# from the repository root
+mysql -u <admin> -p dakrory_backend < khedmahub-backend/migrations/2026-11-12-add-token-version.sql
 ```
 
 Expected runtime: sub-second (4 admin rows). Safe to run with the app up, but a restart right after is cleanest.
@@ -68,7 +69,8 @@ Expected runtime: sub-second (4 admin rows). Safe to run with the app up, but a 
 ### Step 2 — FK delete policy (maintenance window)
 
 ```bash
-mysql -u <admin> -p dakrory_backend < migrations/2026-11-11-fk-delete-policy.sql
+# from the repository root
+mysql -u <admin> -p dakrory_backend < khedmahub-backend/migrations/2026-11-11-fk-delete-policy.sql
 ```
 
 Expected runtime: seconds (7 small-table ALTERs). Each takes a metadata lock — the app must be stopped or idle.

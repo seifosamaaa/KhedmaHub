@@ -1,13 +1,12 @@
 # =============================================================================
 # KhedmaHub CI — TESTS ONLY (no deployment)
 #
-# PROPOSED workflow added during the Phase 3 pre-production audit.
-# This workflow runs automated tests and a production build only. It contains
-# NO deploy jobs and cannot reach any server, database, or cloud account
-# beyond the ephemeral CI service containers it starts itself.
+# Runs automated tests, a production build, and an advisory dependency audit.
+# This workflow contains NO deploy jobs and cannot reach any server, database,
+# or cloud account beyond the ephemeral CI service containers it starts itself.
 #
-# Owner review required before this file is ever committed. It is NOT active
-# until that commit happens (the repo currently has no committed workflows).
+# Committed 2026-11-13 (in `d0767fb`) and ACTIVE on GitHub for all pushes and
+# pull requests on this repository.
 # =============================================================================
 
 name: CI (tests only)
@@ -43,8 +42,13 @@ jobs:
       JWT_SECRET_DASHBOARD: ci-only-secret-not-for-production-0123456789
       JWT_EXPIRES_IN: 1d
       AUTO_SEED: "true"
-      SEED_ADMIN_EMAIL: admin@dakrory.com
-      SEED_ADMIN_PASSWORD: Admin12345
+      # CI-only throwaway identity (reserved example.com address, never a real account).
+      SEED_ADMIN_EMAIL: admin@example.com
+      # CI-only throwaway password (policy-compliant, reserved example.com account).
+      # Caveat: the dev auto-seed hashes whatever value it is given WITHOUT running
+      # the login password policy (validatePassword) — this value is deliberately
+      # policy-compliant anyway so it also works if created through the real API.
+      SEED_ADMIN_PASSWORD: Admin12345!x
       DB_SYNC_ALTER: "true"
     steps:
       - uses: actions/checkout@v4
@@ -80,7 +84,7 @@ jobs:
 
   dependency-audit:
     runs-on: ubuntu-latest
-    continue-on-error: true # advisory until the Phase-3 audit findings are patched
+    continue-on-error: true # advisory job: backend still carries 2 accepted moderate advisories (uuid chain, unreachable) — see docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md §6
     strategy:
       matrix:
         package: [khedmahub-backend, khedmahub-dashboard]

@@ -2,7 +2,7 @@
 
 **Runbook for the production release. Items marked ⛔ require real production infrastructure (domain/HTTPS/prod DB) and CANNOT be executed in the dev environment. Dev-verified items reference existing evidence.**
 
-Execute in order after deployment-day steps 1–5 in `DEPLOYMENT-PLAN.md`. Record pass/fail with timestamps; any Critical failure = stop go-live.
+Execute in order after deployment-day steps 1–5 in [`DEPLOYMENT-PLAN.md`](../deployment/DEPLOYMENT-PLAN.md). Record pass/fail with timestamps; any Critical failure = stop go-live.
 
 ## 1. Infrastructure
 

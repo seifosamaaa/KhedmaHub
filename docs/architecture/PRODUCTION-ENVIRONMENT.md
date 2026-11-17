@@ -24,13 +24,13 @@ Source of truth: `khedmahub-backend/.env.example` + `grep process.env` across `s
 | `PORT` | API | Yes | HTTP listen port | `4000` | Behind nginx, bind localhost only |
 | `DB_HOST` | API | **Yes** | MySQL host | `127.0.0.1` | Use a private/internal host; never expose MySQL publicly |
 | `DB_PORT` | API | Yes | MySQL port | `3306` | — |
-| `DB_NAME` | API | **Yes** (fail-fast at boot) | Database name | `dakrory_backend` | — |
+| `DB_NAME` | API | **Yes** (fail-fast at boot) | Database name | `<database-name>` (dev value shown in `khedmahub-backend/.env.example`) | — |
 | `DB_USER` | API | **Yes** (fail-fast at boot) | DB user | dedicated app user | **Must NOT be `root` in production** (dev uses root — see §4) |
 | `DB_PASSWORD` | API | **Yes** | DB password | strong random | Set; never commit |
 | `JWT_SECRET_DASHBOARD` | API | **Yes** (fail-fast; ≥24 chars enforced in production) | Signs/verifies dashboard JWTs | 48+ hex chars (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`) | Generate fresh for production; store in secret manager; never reuse the dev value |
 | `JWT_EXPIRES_IN` | API | Recommended | Token TTL | `30d` dev; `7d` recommended for launch (tokenVersion revocation exists) | Only `JWT_SECRET_DASHBOARD` is required; client/provider secrets are dead (apps removed) |
 | `JWT_SECRET_CLIENT` / `JWT_SECRET_PROVIDER` | API | **No — unused** | Legacy from removed apps | — | Omit from production env |
-| `CORS_ORIGINS` | API | **Yes** | Exact dashboard origin(s), comma-separated | `https://dashboard.example.com` | Unset = open CORS with a loud boot warning — never acceptable in production |
+| `CORS_ORIGINS` | API | **Yes** | Exact dashboard origin(s), comma-separated | `https://dashboard.example.com` | **Fail-fast since Phase A (2026-11-14): production refuses to boot if unset, empty, or containing wildcard/non-http(s) origins** (`src/config/startupChecks.js`) |
 | `TRUST_PROXY` | API | **Yes** (behind nginx) | Makes express-rate-limit and logging see real client IPs | `true` | Without it, all clients share the proxy IP and rate limiting misfires |
 | `DB_SYNC_ALTER` | API | No | Dev schema drift tool | `false` | **Force-ignored in production**; leave unset |
 | `AUTO_SEED` | API | No | Dev auto-seed of admin + catalog | `false` | **Force-ignored in production**; leave unset or `false` |
@@ -53,14 +53,14 @@ Source of truth: `khedmahub-backend/.env.example` + `grep process.env` across `s
 
 ## 4. Database security requirements
 
-- **Dedicated least-privilege user** for the app: `SELECT, INSERT, UPDATE, DELETE` on `dakrory_backend.*` only. The dev environment connects as `root@localhost` (verified via `SHOW GRANTS`) — this must not carry to production.
+- **Dedicated least-privilege user** for the app: `SELECT, INSERT, UPDATE, DELETE` on the application schema only (`<database-name>`.*). The dev environment connects as `root@localhost` (verified via `SHOW GRANTS`) — this must not carry to production.
 - **TLS:** dev connection uses no cipher (verified via `Ssl_cipher` = empty). If the app and DB are not on the same host, require TLS on the DB connection (MariaDB `REQUIRE SSL` + mysql2 `ssl` option — a code change, must be planned).
 - Bind MySQL to localhost/private interface only; firewall the DB port.
 - Connection pool is fixed at `max: 10` (`src/config/db.js`) — adequate for a small dashboard; monitor `Max_used_connections`.
-- MariaDB 10.4 note: both prepared migrations were validated against this server version; verify `ALTER` behavior on the FK rebuild in a maintenance window (runbook: `DATABASE-MIGRATION-RUNBOOK.md`).
+- MariaDB 10.4 note: both prepared migrations were validated against this server version; verify `ALTER` behavior on the FK rebuild in a maintenance window (runbook: [`DATABASE-MIGRATION-RUNBOOK.md`](../database/DATABASE-MIGRATION-RUNBOOK.md)).
 
 ## 5. Secrets management
 
-- `.env` files are gitignored in both packages (verified: `khedmahub-backend/.gitignore` lists `.env`; the dashboard has no `.env` at all). The **root** `.gitignore` currently covers only `ses_*.json` — before the first commit, add root-level coverage for `.env`, `*.log`, `node_modules/` as defense-in-depth (proposal documented in DEPLOYMENT-PLAN.md).
+- `.env` files are gitignored in both packages (verified: `khedmahub-backend/.gitignore` lists `.env`; the dashboard has no `.env` at all). The **root** `.gitignore` (verified against the current file) covers `.env`/`.env.*` (with `!.env.example` kept tracked), `node_modules/`, `dist/`, coverage/`.angular/`, `*.log`, database dumps/backups (`*.dump`, `*.bak`, `*_backup_*.sql`, `*.sql.gz`), keys/certificates (`*.pem`, `*.key`, `*.pfx`, `*.p12`, `*.crt`), OS junk, and `ses_*.json` tooling artifacts. Migration SQL files in `khedmahub-backend/migrations/*.sql` remain deliberately tracked (documented in the file itself).
 - Production secrets belong in the platform's secret store (systemd `EnvironmentFile=` with `chmod 600`, or a secrets manager). Never bake secrets into images, repos, or the Angular bundle.
 - No hardcoded secrets were found in any source file or built bundle during this audit.

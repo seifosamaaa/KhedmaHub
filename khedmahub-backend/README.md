@@ -20,13 +20,13 @@ one dashboard admin and base catalog rows on first boot.
 
 ## Health
 
-`GET /health` â†’ `{ ok, db }` (503 when the database is unreachable).
+`GET /health` → `{ ok, db }` (503 when the database is unreachable).
 
 ## Conventions
 
 - Auth middleware per app: `src/middlewares/require*Auth.js`; role checks via
   `requireDashboardRole(["admin"])` (role is read from the signed JWT).
-- Central error handling in `src/middlewares/errorHandler.js` â€” clients never
+- Central error handling in `src/middlewares/errorHandler.js` — clients never
   receive stack traces or raw Sequelize errors.
 - Strict rate limiting on auth-sensitive routes (`authRateLimiter`), a global
   limiter in `src/app.js`.

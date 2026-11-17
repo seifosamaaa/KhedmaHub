@@ -12,9 +12,18 @@ function makeKey(userType, phone) {
   return `${userType}:${normalizePhone(phone)}`;
 }
 
+/** Drop expired entries so the in-memory stores stay bounded (lazy TTL cleanup). */
+function sweepExpired() {
+  const now = Date.now();
+  for (const [k, v] of store) if (now > v.expiresAt) store.delete(k);
+  for (const [k, v] of resetTokens) if (now > v.expiresAt) resetTokens.delete(k);
+}
+
 function issueOtp(userType, phone, ttlMs = DEFAULT_TTL_MS) {
   const clean = normalizePhone(phone);
   if (!clean) return null;
+
+  sweepExpired();
 
   const code = String(crypto.randomInt(100000, 1000000)); // cryptographically secure 6-digit code
   store.set(makeKey(userType, clean), {
@@ -69,6 +78,7 @@ function issueResetToken(email, ttlMs = RESET_TOKEN_TTL_MS) {
   const clean = normalizePhone(email);
   if (!clean) return null;
 
+  sweepExpired(); // keep unconsumed expired tokens from accumulating forever
   const token = crypto.randomBytes(32).toString("hex"); // 256-bit, unguessable
   resetTokens.set(`reset-token:${clean}`, {
     token,

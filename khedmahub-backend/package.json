@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node tests/auth-recovery.test.cjs"
+    "test": "node tests/startup-config.test.cjs && node tests/auth-recovery.test.cjs && node tests/search.test.cjs"
   },
   "keywords": [],
   "author": "",
@@ -18,8 +18,8 @@
     "express": "^5.2.1",
     "express-rate-limit": "^7.5.1",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.16.0",
-    "sequelize": "^6.37.7"
+    "mysql2": "^3.24.6",
+    "sequelize": "^6.37.8"
   },
   "devDependencies": {
     "nodemon": "^3.1.11"

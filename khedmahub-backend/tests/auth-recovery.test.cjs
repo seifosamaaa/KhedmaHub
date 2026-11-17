@@ -46,7 +46,7 @@ function check(name, cond, extra) {
 
 (async () => {
   // ---- setup: real admin login + isolated e2e- account --------------------
-  const [ls, lj] = await post("/api/dashboard/auth/login", { email: "admin@dakrory.com", password: "Admin12345" });
+  const [ls, lj] = await post("/api/dashboard/auth/login", { email: "admin@example.com", password: "Admin12345!x" });
   check("setup: admin login", ls === 200);
   const tok = lj.token;
 
@@ -94,10 +94,10 @@ function check(name, cond, extra) {
   check("reset: error response leaks no 'reason' state", !("reason" in gj), gj);
 
   // ---- 7) reset: token bound to account (use token with another email) -----
-  const [bs] = await post("/api/dashboard/auth/reset", { email: "admin@dakrory.com", resetToken, password: "x".length ? "E2e-Otp!new1" : "" });
+  const [bs] = await post("/api/dashboard/auth/reset", { email: "admin@example.com", resetToken, password: "x".length ? "E2e-Otp!new1" : "" });
   check("reset: token of another account rejected", bs === 400, bs);
   // NOTE: admin password untouched — verify login still works with original pw
-  const [al] = await post("/api/dashboard/auth/login", { email: "admin@dakrory.com", password: "Admin12345" });
+  const [al] = await post("/api/dashboard/auth/login", { email: "admin@example.com", password: "Admin12345!x" });
   check("real admin password untouched by cross-account attempt", al === 200);
 
   // ---- 8) reset: weak password does NOT burn the token ---------------------
@@ -117,6 +117,20 @@ function check(name, cond, extra) {
   check("login with reset password", ns === 200);
   const [os] = await post("/api/dashboard/auth/login", { email, password: "E2e-Otp!old1" });
   check("old password rejected after reset", os === 401);
+
+  // ---- 11b) forgot: unknown account must be indistinguishable (M1) -----------
+  // Enumeration fix: cooldown state + response shape apply to EVERY email.
+  const unknownEmail = `e2e-otp-unknown-${Date.now()}@x.com`;
+  const [ufs, ufj] = await post("/api/dashboard/auth/forgot", { email: unknownEmail });
+  check(
+    "forgot unknown: 200 with identical shape (resendAfter + dev OTP in dev)",
+    ufs === 200 && Number(ufj.resendAfter) > 0 && !!ufj.devOtp,
+    ufj
+  );
+  const [ufs2, ufj2] = await post("/api/dashboard/auth/forgot", { email: unknownEmail });
+  check("forgot unknown: cooldown 429 identical to known", ufs2 === 429 && Number(ufj2.retryAfter) > 0, ufj2);
+  const [uvs, uvj] = await post("/api/dashboard/auth/verify-reset", { email: unknownEmail, code: ufj.devOtp });
+  check("verify unknown: generic 400, no resetToken", uvs === 400 && !uvj.resetToken, uvj);
 
   // ---- 12) expired OTP (direct store test: 50ms TTL) -------------------------
   const expEmail = "e2e-exp-otp@x.com";
@@ -146,6 +160,59 @@ function check(name, cond, extra) {
   await new Promise((r) => setTimeout(r, 120));
   const exd = otpStore.consumeResetToken(exEmail, t1);
   check("expired reset authorization rejected", exd.ok === false && exd.reason === "expired", exd);
+
+  // ---- 14c) reset-token memory sweep on issue (Phase A review fix) -----------
+  // An expired, never-consumed reset token must be swept by the NEXT
+  // issueResetToken call (previously it stayed in the Map forever).
+  const swToken = otpStore.issueResetToken("e2e-sweep-a@x.com", 50);
+  await new Promise((r) => setTimeout(r, 120));
+  otpStore.issueResetToken("e2e-sweep-b@x.com"); // triggers sweepExpired()
+  const swd = otpStore.consumeResetToken("e2e-sweep-a@x.com", swToken);
+  check("expired reset token swept by subsequent issue (gone, not 'expired')", swd.ok === false && swd.reason === "missing", swd);
+
+  // ---- 14b) role-change session revocation (H1) ------------------------------  // A real role change must revoke outstanding tokens the same way a password
+  // change does. BEHAVIOR IS MIGRATION-GATED: until admins.tokenVersion exists
+  // (2026-11-12-add-token-version.sql — PREPARED, not executed) revocation is a
+  // documented no-op and the old claim-based session stays valid. This test
+  // asserts both sides so it keeps working when the migration is applied.
+  const roleEmail = `e2e-otp-role-${Date.now()}@x.com`;
+  const aapi = async (method, p, body) => {
+    const r = await fetch(B + p, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: body ? JSON.stringify(body) : undefined });
+    return [r.status, await r.json().catch(() => ({}))];
+  };
+  const [rcs] = await aapi("POST", "/api/dashboard/auth/users", { email: roleEmail, password: "E2e-Role!1x", role: "admin" });
+  check("h1 setup: role-change admin created", rcs === 201, rcs);
+  const [rls, rlj] = await post("/api/dashboard/auth/login", { email: roleEmail, password: "E2e-Role!1x" });
+  check("h1 setup: login ok", rls === 200 && !!rlj.token, rlj);
+  const rTok = rlj.token;
+  const rapi = async (method, p, body) => {
+    const r = await fetch(B + p, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + rTok }, body: body ? JSON.stringify(body) : undefined });
+    return [r.status, await r.json().catch(() => ({}))];
+  };
+  const rId = rlj?.admin?.id;
+  const [rup] = await aapi("PUT", `/api/dashboard/auth/users/${rId}`, { role: "user" });
+  check("h1: role downgraded", rup === 200, rup);
+  const dbq = await mysql.createConnection({ host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD || "", database: process.env.DB_NAME });
+  const [tvRow] = await dbq.query("SELECT COUNT(*) AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admins' AND COLUMN_NAME = 'tokenVersion'");
+  await dbq.end();
+  const tvActive = Number(tvRow[0]?.c) > 0;
+  const [rme] = await rapi("GET", "/api/dashboard/auth/users");
+  check(
+    tvActive
+      ? "h1: revoked after role change (migration active → old session rejected)"
+      : "h1: pre-migration documented behavior (revocation inactive → old session still valid)",
+    tvActive ? rme !== 200 : rme === 200,
+    { tvActive, rme }
+  );
+  // user-management access with the downgraded role must still be refused for
+  // any NEW session issued after the change.
+  const [rnls, rnlj] = await post("/api/dashboard/auth/login", { email: roleEmail, password: "E2e-Role!1x" });
+  check("h1: new login succeeds after role change", rnls === 200 && !!rnlj.token, rnlj);
+  const rnapi = async (method, p) => {
+    const r = await fetch(B + p, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + rnlj.token } });
+    return r.status;
+  };
+  check("h1: new session cannot access Users Management", (await rnapi("GET", "/api/dashboard/auth/users")) === 403);
 
   // ---- 15) delete guards: reviews block deletion (app-level, pre-FK) ---------
   const authHeaders = { "Content-Type": "application/json", Authorization: "Bearer " + tok };
@@ -275,6 +342,91 @@ function check(name, cond, extra) {
   check("matrix: user delete request/provider/client/craft", mdelR === 200 && mdelP === 200 && mdelC === 200 && mdelK === 200, { mdelR, mdelP, mdelC, mdelK });
   const [mduS] = await api("DELETE", `/api/dashboard/auth/users/${muJ?.admin?.id}`);
   check("matrix cleanup: e2e user deleted by admin", mduS === 200, mduS);
+  // H3: a token belonging to a deleted account must be rejected at the
+  // middleware level with the generic unauthorized response.
+  const [dmeS, dmeJ] = await uapi("GET", "/api/dashboard/auth/me");
+  check("token of deleted account rejected (generic 401)", dmeS === 401 && dmeJ.message === "Invalid token", { dmeS, dmeJ });
+
+  // ---- 20) ATOMIC UPDATE + REVOCATION (Phase A review fixes) -----------------
+  // Update and tokenVersion increment commit in ONE transaction: a bump failure
+  // rolls the update back. "Exactly once" increments are observable only after
+  // the tokenVersion migration — assertions are migration-gated so the same
+  // test stays valid before and after the column exists.
+  const tEmail = `e2e-otp-atomic-${Date.now()}@x.com`;
+  const [tcs, tcj] = await api("POST", "/api/dashboard/auth/users", { email: tEmail, password: "E2e-Atom!1x", role: "user" });
+  check("atomic setup: e2e admin created", tcs === 201, tcj);
+  const [tls, tlj] = await post("/api/dashboard/auth/login", { email: tEmail, password: "E2e-Atom!1x" });
+  check("atomic setup: e2e admin login", tls === 200 && !!tlj.token, tlj);
+  const tId = tcj?.admin?.id;
+  const tdb = await mysql.createConnection({ host: process.env.DB_HOST, port: +process.env.DB_PORT, user: process.env.DB_USER, password: process.env.DB_PASSWORD || "", database: process.env.DB_NAME });
+  const [tvRow2] = await tdb.query("SELECT COUNT(*) AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admins' AND COLUMN_NAME = 'tokenVersion'");
+  const tvActive2 = Number(tvRow2[0]?.c) > 0;
+  const readTv = async () => {
+    const [r] = await tdb.query("SELECT COALESCE(tokenVersion, 0) AS v FROM admins WHERE id = ?", [tId]);
+    return Number(r[0]?.v ?? 0);
+  };
+
+  // (5) unrelated profile update (email change only) → NO increment
+  const uniq = `${Date.now()}`.slice(-8);
+  const [euS] = await api("PUT", `/api/dashboard/auth/users/${tId}`, { email: `e2e-otp-atomic-${uniq}x@x.com` });
+  check("atomic: unrelated email update ok", euS === 200, euS);
+  if (tvActive2) check("atomic: email-only update does NOT increment", (await readTv()) === 0, { tv: await readTv() });
+
+  // (2) role change → exactly one increment; old claim-based session dies post-migration
+  const [ruS] = await api("PUT", `/api/dashboard/auth/users/${tId}`, { role: "admin" });
+  check("atomic: role change ok", ruS === 200, ruS);
+  if (tvActive2) check("atomic: role change increments exactly once", (await readTv()) === 1, { tv: await readTv() });
+  const [omeS, omeJ] = await (async () => { const r = await fetch(B + "/api/dashboard/auth/me", { headers: { Authorization: "Bearer " + tlj.token } }); return [r.status, await r.json().catch(() => ({}))]; })();
+  check(
+    tvActive2 ? "atomic: old session rejected after role change" : "atomic: pre-migration old session still valid (documented)",
+    tvActive2 ? omeS === 401 : omeS === 200,
+    { omeS, omeJ }
+  );
+
+  // (3) password change → exactly one increment; old token revoked post-migration
+  const [puS] = await api("PUT", `/api/dashboard/auth/users/${tId}`, { password: "E2e-Atom!2x" });
+  check("atomic: password change ok", puS === 200, puS);
+  if (tvActive2) check("atomic: password change increments exactly once", (await readTv()) === 2, { tv: await readTv() });
+  const [pmeS] = [await (async () => { const r = await fetch(B + "/api/dashboard/auth/me", { headers: { Authorization: "Bearer " + tlj.token } }); return r.status; })()];
+  check(tvActive2 ? "atomic: old session rejected after password change" : "atomic: pre-migration old session valid after password change", tvActive2 ? pmeS === 401 : pmeS === 200, pmeS);
+  // new login works with the new password (1 extra auth call, last one)
+  const [nlS] = await post("/api/dashboard/auth/login", { email: `e2e-otp-atomic-${uniq}x@x.com`, password: "E2e-Atom!2x" });
+  check("atomic: login with changed password + email", nlS === 200, nlS);
+
+  // (4) role+password together → single increment
+  const [bpS] = await api("PUT", `/api/dashboard/auth/users/${tId}`, { role: "user", password: "E2e-Atom!3x" });
+  check("atomic: combined role+password change ok", bpS === 200, bpS);
+  if (tvActive2) check("atomic: combined change increments exactly once (not twice)", (await readTv()) === 3, { tv: await readTv() });
+
+  // (1) failure injection: update + bump in one transaction, bump fails → rollback.
+  // Direct transactional primitive test (same code path the controller uses):
+  // Sequelize model update + bumpTokenVersion({transaction}) inside a tx, then a
+  // simulated downstream failure → rollback must revert BOTH writes.
+  {
+    const { Sequelize } = require("sequelize");
+    const sq = new Sequelize(process.env.DB_NAME, process.env.DB_USER, process.env.DB_PASSWORD || "", { host: process.env.DB_HOST, port: +process.env.DB_PORT, dialect: "mysql", logging: false });
+    const { bumpTokenVersion: bump } = require("../src/utils/tokenVersion");
+    const tx = await sq.transaction();
+    let injected = false;
+    try {
+      await sq.query("UPDATE admins SET role = 'admin' WHERE id = ?", { replacements: [tId], transaction: tx });
+      if (tvActive2) await bump(tId, { transaction: tx });
+      injected = true; // downstream work done — now simulate the failure
+      throw new Error("simulated downstream failure");
+    } catch (e) {
+      await tx.rollback();
+      check("atomic rollback: transaction rolls back update+bump on failure", injected || !tvActive2, e.message);
+    }
+    const [rbRow] = await tdb.query("SELECT role FROM admins WHERE id = ?", [tId]);
+    check("atomic rollback: role unchanged after rollback", rbRow[0]?.role === "user", rbRow[0]);
+    if (tvActive2) check("atomic rollback: tokenVersion unchanged after rollback", (await readTv()) === 3, { tv: await readTv() });
+    await sq.close();
+  }
+
+  // cleanup: delete the atomic e2e admin via API (before the SQL safety net)
+  const [tdel] = await api("DELETE", `/api/dashboard/auth/users/${tId}`);
+  check("atomic cleanup: e2e admin deleted", tdel === 200, tdel);
+  await tdb.end();
 
   // cleanup -------------------------------------------------------------------
 

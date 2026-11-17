@@ -38,12 +38,14 @@ async function getTokenVersion(adminId) {
   return Number(rows[0]?.v ?? 0);
 }
 
-/** Increment (i.e. revoke all outstanding tokens) — no-op without the column. */
-async function bumpTokenVersion(adminId) {
+/** Increment (i.e. revoke all outstanding tokens) — no-op without the column.
+ * Accepts an optional Sequelize transaction so the increment can be committed
+ * atomically together with the account update that caused it. */
+async function bumpTokenVersion(adminId, options = {}) {
   if (!(await columnReady())) return false;
   await sequelize.query(
     "UPDATE admins SET tokenVersion = COALESCE(tokenVersion, 0) + 1 WHERE id = ?",
-    { replacements: [adminId] }
+    { replacements: [adminId], transaction: options.transaction }
   );
   return true;
 }
@@ -58,4 +60,44 @@ async function isSessionValid(adminId, claimedTv) {
   return current === Number(claimedTv);
 }
 
-module.exports = { getTokenVersion, bumpTokenVersion, isSessionValid };
+/**
+ * Existence check for the token subject: tokens issued for an admin account
+ * that has since been deleted must be rejected at the middleware level
+ * (otherwise deleted accounts keep passing authentication until expiry).
+ */
+async function adminExists(adminId) {
+  const [rows] = await sequelize.query("SELECT COUNT(*) AS c FROM admins WHERE id = ?", {
+    replacements: [adminId],
+  });
+  return Number(rows[0]?.c) > 0;
+}
+
+/**
+ * Consolidated per-request auth lookup (one query, one round-trip).
+ * Distinguishes the three middleware outcomes without leaking why:
+ *   - { exists: false } → account deleted → generic 401
+ *   - { exists: true, valid: true }  → session ok
+ *   - { exists: true, valid: false } → version mismatch (revoked) → session 401
+ * Pre-migration fallback: single COUNT only; validity keeps the exact legacy
+ * semantics (column absent ⇒ stored version 0 ⇒ only tv-less/`tv:0` tokens pass).
+ */
+async function getAuthState(adminId, claimedTv) {
+  if (await columnReady()) {
+    const [rows] = await sequelize.query(
+      "SELECT COUNT(*) AS e, COALESCE(tokenVersion, 0) AS v FROM admins WHERE id = ?",
+      { replacements: [adminId] }
+    );
+    const row = rows[0];
+    if (!row || Number(row.e) === 0) return { exists: false, valid: false };
+    const valid = claimedTv === undefined ? true : Number(row.v) === Number(claimedTv);
+    return { exists: true, valid };
+  }
+  const [rows] = await sequelize.query("SELECT COUNT(*) AS e FROM admins WHERE id = ?", {
+    replacements: [adminId],
+  });
+  const exists = Number(rows[0]?.e) > 0;
+  const valid = exists && (claimedTv === undefined || Number(claimedTv) === 0);
+  return { exists, valid };
+}
+
+module.exports = { getTokenVersion, bumpTokenVersion, isSessionValid, adminExists, getAuthState };

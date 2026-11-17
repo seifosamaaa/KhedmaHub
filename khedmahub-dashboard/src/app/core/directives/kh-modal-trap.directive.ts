@@ -3,7 +3,7 @@
 //  - Escape closes the modal            -> emits khModalTrapClosed
 //  - Tab is trapped inside the panel    -> no focus escapes behind the overlay
 //  - Focus moves to the panel on open   -> and is restored to the opener on close
-//  - Body scroll is locked while open   -> adds the global `.overflow-hidden` utility
+//  - Background scroll is locked while open -> body + the app scroll owner (`main`)
 //
 // Usage (modal panel element):
 //   <div class="kh-modal-panel"
@@ -39,6 +39,9 @@ const FOCUSABLE_SELECTOR = [
 export class KhModalTrapDirective implements OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** How many modals are currently open (supports stacked modals). */
+  private static openCount = 0;
+
   /** Whether the modal currently displays (bind the modal-mode signal). */
   readonly khModalTrapActive = input(false);
 
@@ -46,20 +49,20 @@ export class KhModalTrapDirective implements OnDestroy {
   readonly khModalTrapClosed = output<void>();
 
   private lastFocused: HTMLElement | null = null;
-  private bodyLocked = false;
+  private locked = false;
 
   constructor() {
     effect(() => this.toggleActive(this.khModalTrapActive()));
   }
 
   private toggleActive(active: boolean): void {
-    if (active && !this.bodyLocked) {
+    if (active && !this.locked) {
       this.lastFocused =
         document.activeElement instanceof HTMLElement
           ? document.activeElement
           : null;
-      document.body.classList.add('overflow-hidden');
-      this.bodyLocked = true;
+      this.applyScrollLock(true);
+      this.locked = true;
 
       const panel = this.host.nativeElement;
       if (!panel.hasAttribute('tabindex')) {
@@ -69,17 +72,35 @@ export class KhModalTrapDirective implements OnDestroy {
       return;
     }
 
-    if (!active && this.bodyLocked) {
-      document.body.classList.remove('overflow-hidden');
-      this.bodyLocked = false;
+    if (!active && this.locked) {
+      this.applyScrollLock(false);
+      this.locked = false;
       this.lastFocused?.focus({ preventScroll: true });
       this.lastFocused = null;
     }
   }
 
+  /**
+   * Lock background scrolling while any modal is open. The shell's scroll
+   * owner is `main` (overflow-auto), so locking only `document.body` has no
+   * effect — both are locked, released when the last modal closes.
+   */
+  private applyScrollLock(lock: boolean): void {
+    KhModalTrapDirective.openCount += lock ? 1 : -1;
+    if (KhModalTrapDirective.openCount < 0) {
+      KhModalTrapDirective.openCount = 0;
+    }
+    const shouldLock = KhModalTrapDirective.openCount > 0;
+
+    document.body.classList.toggle('overflow-hidden', shouldLock);
+    document
+      .querySelector('main')
+      ?.classList.toggle('kh-scroll-lock', shouldLock);
+  }
+
   /** Escape closes; Tab cycles within the panel. */
   onKeydown(event: KeyboardEvent): void {
-    if (!this.bodyLocked) return;
+    if (!this.locked) return;
 
     if (event.key === 'Escape') {
       event.stopPropagation();
@@ -119,9 +140,9 @@ export class KhModalTrapDirective implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.bodyLocked) {
-      document.body.classList.remove('overflow-hidden');
-      this.bodyLocked = false;
+    if (this.locked) {
+      this.applyScrollLock(false);
+      this.locked = false;
       this.lastFocused?.focus({ preventScroll: true });
       this.lastFocused = null;
     }

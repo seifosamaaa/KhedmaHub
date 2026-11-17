@@ -17,6 +17,7 @@ import {
   CraftCategoryDto,
   ProviderDto,
 } from '../../../service/providers/providers-service';
+import { GlobalSearchService } from '../../../service/search/search-service';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 
@@ -35,6 +36,7 @@ export class CraftsmenCategoriesComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly searchApi = inject(GlobalSearchService);
   private readonly i18n = inject(TranslateService);
 
   /** Card-per-page options for the pager size selector. */
@@ -126,6 +128,12 @@ export class CraftsmenCategoriesComponent {
       });
 
     this.fetch();
+
+    // Seed the local search from ?q= (global header search hands off here).
+    const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
+    if (seedQ) this.onSearch(seedQ);
+    // Consume the transport param: the URL stays clean (e.g. /providers/craftsmen).
+    this.searchApi.clearQParam(this.route);
 
     // Dashboard quick-action handoff: /providers/craftsmen?action=add opens the create modal.
     if (this.route.snapshot.queryParamMap.get('action') === 'add') {

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
@@ -11,6 +12,7 @@ import {
   RequestStatus,
   ServiceRequestDto,
 } from '../../service/orders/orders.service';
+import { GlobalSearchService } from '../../service/search/search-service';
 
 type StatusFilter = 'all' | RequestStatus;
 type SortKey = 'newest' | 'oldest';
@@ -26,6 +28,8 @@ export class OrdersPageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(OrdersService);
   private readonly translate = inject(TranslateService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly searchApi = inject(GlobalSearchService);
 
   /** Rows-per-page options for the pager size selector. */
   readonly limitSizes: readonly number[] = [10, 20, 50];
@@ -141,6 +145,12 @@ export class OrdersPageComponent {
   });
 
   constructor() {
+    // Seed the local search from ?q= (global header search hands off here).
+    const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
+    if (seedQ) this.onSearch(seedQ);
+    // Consume the transport param: the URL stays clean (e.g. /orders).
+    this.searchApi.clearQParam(this.route);
+
     // search debounce -> local filter only (NO server fetch)
     this.q$
       .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))

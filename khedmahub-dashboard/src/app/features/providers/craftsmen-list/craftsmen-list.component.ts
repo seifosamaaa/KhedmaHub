@@ -20,6 +20,7 @@ import {
   ProviderStatus,
   ProviderDocumentDto,
 } from '../../../service/providers/providers-service';
+import { GlobalSearchService } from '../../../service/search/search-service';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 
@@ -39,6 +40,7 @@ export class CraftsmenListComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly providersApi = inject(ProvidersService);
+  private readonly searchApi = inject(GlobalSearchService);
   private readonly i18n = inject(TranslateService);
 
   readonly loading = signal(false);
@@ -222,6 +224,12 @@ export class CraftsmenListComponent {
         const resolvedId = id ? Number(id) : num ? num : null;
         this.craftCategoryId.set(resolvedId);
         this.craftSlug.set(craft && !num ? String(craft) : null);
+
+        // Seed the search box from ?q= (global header search hands off here).
+        const seedQ = String(qm.get('q') || '').trim();
+        if (seedQ && seedQ !== this.q()) this.onSearch(seedQ);
+        // Consume the transport param after seeding (URL stays clean).
+        this.searchApi.clearQParam(this.route);
 
         this.page.set(1);
         this.fetch();

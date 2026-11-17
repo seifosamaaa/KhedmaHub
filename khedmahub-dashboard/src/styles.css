@@ -1231,6 +1231,13 @@ button.bg-slate-900:hover:not(:disabled) {
 }
 
 /* ---------- Modals ---------- */
+/* Scroll lock applied by KhModalTrapDirective to the shell's scroll owner
+   (`main`). `!important` is required here to beat the Tailwind `overflow-auto`
+   utility on the same element. */
+.kh-scroll-lock {
+  overflow: hidden !important;
+}
+
 .kh-modal {
   position: fixed;
   inset: 0;

@@ -88,6 +88,16 @@
     font-size: 12.5px;
   }
 
+  /* Mobile: anchor-free full-width sheet below the appbar (never overflows). */
+  .search-pop {
+    position: fixed;
+    inset-inline: 10px;
+    top: calc(var(--kh-shell-h) + 6px);
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - var(--kh-shell-h) - 24px);
+  }
+
   .lang-opt {
     min-width: 38px;
     font-size: 11px;
@@ -166,6 +176,16 @@
   .profile-menu-item,
   .search-item {
     transition: none;
+  }
+
+  .search-pop {
+    animation: none;
+  }
+
+  .sk-ava,
+  .sk-title,
+  .sk-meta {
+    animation: none;
   }
 }
 

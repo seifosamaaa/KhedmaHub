@@ -28,6 +28,7 @@ import {
   ClientRow,
   ClientsListResponse,
 } from '../../service/clients/clients-service';
+import { GlobalSearchService } from '../../service/search/search-service';
 import { I18nService } from '../../core/i18n/i18n.service';
 
 type SortMode = 'newest' | 'oldest';
@@ -57,6 +58,7 @@ export class ClientsPageComponent {
   private readonly clientsApi = inject(ClientsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
+  private readonly searchApi = inject(GlobalSearchService);
 
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
@@ -248,7 +250,9 @@ export class ClientsPageComponent {
   private lastFocused: HTMLElement | null = null;
 
   constructor() {
-    // Lock body scrolling while a modal is open.
+    // Lock background scrolling while a modal is open.
+    // The shell's scroll owner is `main` (overflow-auto), so the lock must
+    // also cover `main` — the shared `.kh-scroll-lock` primitive in styles.css.
     effect(() => {
       if (!this.isBrowser) return;
 
@@ -259,8 +263,10 @@ export class ClientsPageComponent {
 
       if (modalOpen) {
         body.classList.add('overflow-hidden');
+        this.document.querySelector('main')?.classList.add('kh-scroll-lock');
       } else {
         body.classList.remove('overflow-hidden');
+        this.document.querySelector('main')?.classList.remove('kh-scroll-lock');
       }
     });
 
@@ -272,10 +278,11 @@ export class ClientsPageComponent {
       });
     }
 
-    // Restore body scrolling when the component is destroyed.
+    // Restore background scrolling when the component is destroyed.
     this.destroyRef.onDestroy(() => {
       if (this.isBrowser) {
         this.document.body?.classList?.remove('overflow-hidden');
+        this.document.querySelector('main')?.classList.remove('kh-scroll-lock');
       }
     });
 
@@ -370,12 +377,15 @@ export class ClientsPageComponent {
         .subscribe((params) => {
           const preset = String(params.get('q') || '').trim();
 
-          if (!preset || preset === this.qMain()) return;
+          if (preset && preset !== this.qMain()) {
+            queryPreset = true;
+            this.qMain.set(preset);
+            this.offset.set(0);
+            this.reload();
+          }
 
-          queryPreset = true;
-          this.qMain.set(preset);
-          this.offset.set(0);
-          this.reload();
+          // Consume the transport param after seeding (URL stays clean).
+          this.searchApi.clearQParam(this.route);
         });
     }
 

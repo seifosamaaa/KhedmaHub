@@ -12,6 +12,7 @@ import {
   ServicesService,
   ServiceCategoryDto,
 } from '../../../service/services/services.service';
+import { GlobalSearchService } from '../../../service/search/search-service';
 
 type ModalMode = 'create' | 'edit';
 
@@ -31,6 +32,7 @@ export class ServicesCatalogComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly searchApi = inject(GlobalSearchService);
   private readonly i18n = inject(TranslateService);
 
   /** Card-per-page options for the pager size selector. */
@@ -102,6 +104,12 @@ export class ServicesCatalogComponent {
   readonly deleteId = signal<number | null>(null);
 
   constructor() {
+    // Seed the client-side search from ?q= (global header search hands off here).
+    const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
+    if (seedQ) this.onSearch(seedQ);
+    // Consume the transport param: the URL stays clean (e.g. /services/catalog).
+    this.searchApi.clearQParam(this.route);
+
     this.q$
       .pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((v) => {

@@ -36,7 +36,7 @@
     </span>
   </ng-container>
 
-  <!-- Plain client search backed by the real clients API -->
+  <!-- Context-aware search: global on /dashboard, scoped per resource page -->
   <div class="appbar-search" [class.search-open]="searchOpen()">
     <i class="ri-search-line" aria-hidden="true"></i>
     <input
@@ -44,12 +44,13 @@
       type="text"
       class="search-input"
       autocomplete="off"
-      [placeholder]="tr('header.searchPlaceholder')"
+      [placeholder]="searchPlaceholder()"
       [attr.aria-label]="tr('header.searchAria')"
       [value]="searchQ()"
       (input)="onSearch($any($event.target).value)"
       (focus)="onSearchFocus()"
       (keydown.escape)="closeSearch()"
+      (keydown.enter)="pickFirst()"
     />
 
     <button
@@ -62,32 +63,83 @@
       <i class="ri-close-line" aria-hidden="true"></i>
     </button>
 
-    <!-- Suggestions: real client rows only (no commands, no page shortcuts) -->
+    <!-- Results popover: sections + real records, grouped by resource type -->
     <div class="search-pop" *ngIf="searchOpen()" role="listbox" [attr.aria-label]="tr('header.searchAria')">
+      <!-- Loading: skeleton rows (stable layout, subtle pulse) -->
       <ng-container *ngIf="searching(); else searchDone">
-        <div class="search-empty">{{ tr('header.searchLoading') }}</div>
+        <div class="search-skeleton" *ngFor="let row of [0, 1, 2]" aria-hidden="true">
+          <span class="sk-ava"></span>
+          <span class="sk-copy">
+            <span class="sk-title"></span>
+            <span class="sk-meta"></span>
+          </span>
+        </div>
+        <span class="search-visually-hidden" role="status">{{ tr('header.searchLoading') }}</span>
       </ng-container>
 
       <ng-template #searchDone>
-        <ng-container *ngIf="results().length; else noResults">
-          <button
-            *ngFor="let client of results()"
-            class="search-item"
-            type="button"
-            role="option"
-            (click)="pickClient(client)"
-          >
-            <span class="search-item-ava" aria-hidden="true">{{ clientInitials(client) }}</span>
-            <span class="search-item-copy">
-              <b>{{ client.name }}</b>
-              <span>{{ clientMeta(client) }}</span>
-            </span>
-          </button>
-        </ng-container>
+        <!-- Backend/network error: distinct from "no results" -->
+        <div class="search-empty search-error" *ngIf="searchError()">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          <span>{{ tr('header.searchError') }}</span>
+        </div>
 
-        <ng-template #noResults>
-          <div class="search-empty">{{ tr('header.searchNoResults') }}</div>
-        </ng-template>
+        <ng-container *ngIf="!searchError()">
+          <!-- Matching dashboard sections (global search on /dashboard only) -->
+          <ng-container *ngIf="sectionResults().length">
+            <div class="search-group-label">{{ tr('header.searchGroup_section') }}</div>
+            <button
+              *ngFor="let item of sectionResults()"
+              class="search-item"
+              type="button"
+              role="option"
+              (click)="pickResult(item)"
+            >
+              <span class="search-item-ava is-section" aria-hidden="true">
+                <i [class]="typeIcon('section')"></i>
+              </span>
+              <span class="search-item-copy">
+                <b>{{ item.title }}</b>
+              </span>
+              <i class="search-item-go ri-arrow-right-s-line" aria-hidden="true"></i>
+            </button>
+          </ng-container>
+
+          <!-- Real records, grouped by resource type -->
+          <ng-container *ngFor="let group of results()">
+            <div class="search-group-label">{{ groupLabel(group.type) }}</div>
+            <button
+              *ngFor="let item of group.items"
+              class="search-item"
+              type="button"
+              role="option"
+              (click)="pickResult(item)"
+            >
+              <span class="search-item-ava" aria-hidden="true">
+                <i [class]="typeIcon(group.type)"></i>
+              </span>
+              <span class="search-item-copy">
+                <b>{{ item.title }}</b>
+                <span *ngIf="item.meta">{{ item.meta }}</span>
+              </span>
+              <span
+                *ngIf="item.status || item.role"
+                class="search-tag"
+                [attr.data-kind]="item.status || item.role"
+              >{{ item.status || item.role }}</span>
+              <i class="search-item-go ri-arrow-right-s-line" aria-hidden="true"></i>
+            </button>
+          </ng-container>
+
+          <!-- Nothing matched anywhere -->
+          <div
+            *ngIf="!sectionResults().length && !results().length"
+            class="search-empty"
+          >
+            <i class="ri-search-eye-line" aria-hidden="true"></i>
+            <span>{{ tr('header.searchNoResults') }}</span>
+          </div>
+        </ng-container>
       </ng-template>
     </div>
   </div>

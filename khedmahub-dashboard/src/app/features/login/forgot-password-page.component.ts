@@ -21,7 +21,7 @@ function isValidEmail(value: string): boolean {
 /**
  * Visible checklist rules (user-facing). The backend also enforces a silent
  * 72-character maximum (bcrypt's safe input limit) but that is NOT shown as a
- * password "requirement" — see PRODUCTION-READINESS-REPORT.md §7.
+ * password "requirement" — see docs/reports/PRODUCTION-READINESS-REPORT.md §9.
  */
 interface PwRule {
   key: string;

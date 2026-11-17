@@ -48,6 +48,12 @@ export class AppSidebarComponent implements OnChanges {
   /** Role of the signed-in user ('admin' | 'user') — drives the profile block. */
   @Input() role: 'admin' | 'user' | string | null = null;
 
+  /**
+   * Developer credit rendered at the very bottom of the rail.
+   * Reusable branding hook: override per project, or leave the default.
+   */
+  @Input() developerCredit = 'Developed by Seif Osama';
+
   @Output() close = new EventEmitter<void>();
   @Output() signOut = new EventEmitter<void>();
 

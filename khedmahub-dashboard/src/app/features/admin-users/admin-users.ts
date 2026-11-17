@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 
 import { UsersService, AdminUser, UserRole } from '../../service/users/users-service';
+import { GlobalSearchService } from '../../service/search/search-service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
 
@@ -41,6 +42,7 @@ export class AdminUsers {
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private readonly searchApi = inject(GlobalSearchService);
 
   // Localization
   readonly dir = computed(() => this.i18n.dir());
@@ -194,6 +196,15 @@ export class AdminUsers {
       .subscribe();
 
     this.reload();
+
+    // Seed the server-side search from ?q= (global header search hands off here).
+    const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
+    if (seedQ) {
+      this.q.set(seedQ);
+      this.onSearch(seedQ);
+    }
+    // Consume the transport param: the URL stays clean (e.g. /users).
+    this.searchApi.clearQParam(this.route);
 
     // Dashboard quick-action handoff: /users?action=add opens the create modal.
     if (this.route.snapshot.queryParamMap.get('action') === 'add') {

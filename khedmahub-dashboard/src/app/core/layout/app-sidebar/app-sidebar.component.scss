@@ -468,6 +468,29 @@
   font-size: 15px;
 }
 
+/* ---------- developer signature ---------- */
+.sidebar-signature {
+  flex: 0 0 auto;
+  overflow: hidden;
+  padding: 2px 4px 0;
+
+  color: var(--kh-rail-faint);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sidebar-signature b,
+.sidebar-signature strong {
+  color: var(--kh-rail-muted);
+  font-weight: 700;
+}
+
 /* ---------- focus ---------- */
 .sidebar-close-button:focus-visible,
 .navigation-link:focus-visible,

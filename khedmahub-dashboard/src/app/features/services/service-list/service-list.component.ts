@@ -13,6 +13,7 @@ import {
   ServiceCategoryDto,
   PublicServiceDto,
 } from '../../../service/services/services.service';
+import { GlobalSearchService } from '../../../service/search/search-service';
 
 type SortKey = 'newest' | 'oldest';
 
@@ -26,6 +27,7 @@ export class ServiceListComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly servicesApi = inject(ServicesService);
+  private readonly searchApi = inject(GlobalSearchService);
   private readonly i18n = inject(TranslateService);
 
   /** Rows-per-page options for the pager size selector. */
@@ -180,6 +182,12 @@ export class ServiceListComponent {
         } else {
           this.categoryPick.set('all');
         }
+
+        // Seed the search box from ?q= (global header search hands off here).
+        const seedQ = String(qm.get('q') || '').trim();
+        if (seedQ && seedQ !== this.q()) this.onSearch(seedQ);
+        // Consume the transport param after seeding (URL stays clean).
+        this.searchApi.clearQParam(this.route);
 
         this.page.set(1);
         this.fetch();

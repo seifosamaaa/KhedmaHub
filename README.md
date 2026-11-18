@@ -67,7 +67,7 @@ KhedmaHub/
 │   ├── database/DATABASE-MIGRATION-RUNBOOK.md       migration execution runbook
 │   ├── database/MIGRATION-REVIEW.md                 in-depth migration safety review
 │   ├── deployment/DEPLOYMENT-PLAN.md                hosting/deployment plan
-│   ├── security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md   dependency security + demo architecture
+│   ├── security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md   dependency security + auth architecture (historical)
 │   ├── testing/PRODUCTION-SMOKE-TESTS.md            release smoke-test runbook
 │   └── reports/PRODUCTION-READINESS-REPORT.md       historical engineering log (Phases 1–3)
 └── .github/workflows/ci-tests.yml    CI (tests only — no deploy capability)
@@ -134,7 +134,7 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 | [`docs/database/DATABASE-MIGRATION-RUNBOOK.md`](docs/database/DATABASE-MIGRATION-RUNBOOK.md) | Operational runbook for the two prepared migrations (backup → execute → verify → rollback) |
 | [`docs/database/MIGRATION-REVIEW.md`](docs/database/MIGRATION-REVIEW.md) | In-depth safety review of both migrations |
 | [`docs/deployment/DEPLOYMENT-PLAN.md`](docs/deployment/DEPLOYMENT-PLAN.md) | Deployment plan incl. the $0 free-tier hosting direction under evaluation |
-| [`docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md`](docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md) | Dependency security remediation + portfolio-demo architecture design |
+| [`docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md`](docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md) | Dependency security remediation + historical Phase-5 architecture report |
 | [`docs/testing/PRODUCTION-SMOKE-TESTS.md`](docs/testing/PRODUCTION-SMOKE-TESTS.md) | Release-day smoke-test runbook |
 | [`docs/reports/PRODUCTION-READINESS-REPORT.md`](docs/reports/PRODUCTION-READINESS-REPORT.md) | Historical engineering log (architecture changes, auth fixes, test evidence — Phases 1–3) |
 
@@ -150,11 +150,11 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 - Email delivery (Resend) for the recovery flow — integration point documented; **not configured**; production recovery is blocked (fails closed) until then.
 
 **Planned / evaluating (not deployed):**
-- A public portfolio **demo deployment** on a $0/month free-tier stack (Cloudflare Pages + Render Free + TiDB Cloud Starter) with an isolated demo database, fictional seed data, and demo accounts — design documented in the Phase 5 report. **No live demo exists yet.**
+- Public deployment of the dashboard (hosting stack under evaluation) — design notes in the Phase 5 report. The application currently runs locally only.
 
 ## 10. Known limitations
 
-- **No live demo / deployment** — the application currently runs locally or on infrastructure the owner provisions; nothing is publicly hosted yet.
+- **No public deployment** — the application currently runs locally or on infrastructure the owner provisions; nothing is publicly hosted yet.
 - **Password recovery is not operational in production** — no email provider is configured; the OTP flow exists and is fully tested server-side, but delivery stays disabled (fail-closed) until an owner-approved provider is set up.
 - **Prepared migrations are not applied** — session revocation and DB-level delete protection activate only after their migrations run.
 - **No file uploads** — provider identity documents are stored as URL/path records; an upload mechanism is future work.

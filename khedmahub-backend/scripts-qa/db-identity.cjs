@@ -21,13 +21,13 @@ const { QueryTypes } = require("sequelize");
         counts[t] = r.c;
       } catch (e) { counts[t] = "MISSING"; }
     }
-    const [admins] = await sequelize.query(
+    const adminRows = await sequelize.query(
       "SELECT id, email, role, is_demo IS NOT NULL AS hasDemoCol FROM admins LIMIT 5", { type: QueryTypes.SELECT }
-    ).catch(() => [[]]);
-    const [statuses] = await sequelize.query(
+    ).catch(() => []);
+    const statuses = await sequelize.query(
       "SELECT status, COUNT(*) AS c FROM service_requests GROUP BY status", { type: QueryTypes.SELECT }
-    ).catch(() => [[]]);
-    console.log(JSON.stringify({ identity: id, counts, adminSample: admins.map(a => ({ id: a.id, email: a.email, role: a.role })), statuses }, null, 1));
+    ).catch(() => []);
+    console.log(JSON.stringify({ identity: id, counts, adminSample: adminRows.map(a => ({ id: a.id, email: a.email, role: a.role })), statuses }, null, 1));
   } catch (e) {
     console.error("DB_ERROR:", e.message);
   } finally {

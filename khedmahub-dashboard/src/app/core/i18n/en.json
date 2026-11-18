@@ -157,16 +157,7 @@
       "errors": {
         "invalidCredentials": "Invalid credentials.",
         "unreachable": "Server is unreachable.",
-        "failed": "Login failed.",
-        "demoBusy": "The demo is currently in use by another visitor. Please try again shortly."
-      },
-      "demo": {
-        "badge": "Demo account",
-        "notice": "Shared public demo — data resets after each session.",
-        "emailLabel": "Email",
-        "passwordLabel": "Password",
-        "copy": "Copy",
-        "copied": "Copied!"
+        "failed": "Login failed."
       }
     },
     "status": {

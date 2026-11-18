@@ -7,8 +7,6 @@ type JwtPayload = {
   role?: DashboardRole;
   app?: string;
   exp?: number;
-  /** Present only on managed public-demo session tokens. */
-  sid?: string;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -34,12 +32,6 @@ export class AuthService {
 
   // ===== Public computed signals =====
   readonly token = computed(() => this._token());
-
-  /** True while the active token is a managed public-demo session (has sid). */
-  readonly isDemoSession = computed(() => {
-    const p = this.parseJwt(this._token());
-    return !!p && !!p.sid;
-  });
 
   /**
    * role:

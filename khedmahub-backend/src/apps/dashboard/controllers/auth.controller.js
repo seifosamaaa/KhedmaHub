@@ -6,7 +6,6 @@ const { signToken } = require("../../../utils/jwt");
 const { validatePassword, passwordPolicyMessage } = require("../../../utils/passwordPolicy");
 const { issueOtp, verifyOtp, lastIssuedAt, issueResetToken, consumeResetToken, RESET_TOKEN_TTL_MS } = require("../../../utils/otp_store");
 const { getTokenVersion, bumpTokenVersion } = require("../../../utils/tokenVersion");
-const demoSession = require("../../../services/demoSession");
 const crypto = require("crypto");
 
 // Resend policy: one code per email per 60s window (the UI countdown uses the
@@ -36,7 +35,7 @@ exports.login = async (req, res) => {
   // ✅ مهم: اطلب role صراحة + passwordHash
   const admin = await Admin.findOne({
     where: { email },
-    attributes: ["id", "email", "role", "passwordHash", "isDemo"], // <-- هنا
+    attributes: ["id", "email", "role", "passwordHash"], // <-- هنا
   });
 
   if (!admin) return res.status(401).json({ message: "Invalid credentials" });
@@ -50,49 +49,6 @@ exports.login = async (req, res) => {
     return res.status(500).json({
       message:
         "Account role is missing/invalid. Please set admins.role to admin/user in DB.",
-    });
-  }
-
-  // ---- Demo session handling -------------------------------------------
-  // The public demo account gets a managed demo session: one active demo
-  // visitor at a time (DB-backed slot claim), a 2h token cap, and a `sid`
-  // claim that binds the token to its demo session.
-  if (admin.isDemo) {
-    let session;
-    try {
-      session = await demoSession.createSession(admin.id);
-    } catch (err) {
-      if (err.code === "demo_busy") {
-        return res.status(409).json({
-          code: "demo_busy",
-          message:
-            "The demo is currently in use by another visitor. Please try again shortly.",
-        });
-      }
-      throw err;
-    }
-
-    const token = signToken(
-      {
-        sub: admin.id,
-        app: "dashboard",
-        role,
-        tv: await getTokenVersion(admin.id),
-        sid: session.id, // binds the JWT to its demo session
-      },
-      process.env.JWT_SECRET_DASHBOARD,
-      "2h" // hard cap == MAX_LIFETIME_MS
-    );
-
-    return res.json({
-      token,
-      admin: {
-        id: admin.id,
-        email: admin.email,
-        role,
-        isDemo: true,
-        sessionExpiresAt: session.expiresAt,
-      },
     });
   }
 
@@ -113,12 +69,11 @@ exports.me = async (req, res) => {
   if (!id) return res.status(401).json({ message: "Invalid token" });
 
   const admin = await Admin.findByPk(id, {
-    attributes: ["id", "email", "role", "isDemo", "createdAt", "updatedAt"],
+    attributes: ["id", "email", "role", "createdAt", "updatedAt"],
   });
 
   if (!admin) return res.status(401).json({ message: "Invalid token" });
-  const plain = admin.toJSON();
-  res.json({ admin: { ...plain, isDemo: Boolean(plain.isDemo) } });
+  res.json({ admin });
 };
 
 /**
@@ -341,14 +296,6 @@ exports.forgotPassword = async (req, res) => {
     });
   }
 
-  // Demo-account guard: the public demo account must not be recoverable.
-  // Response shape stays identical (no existence signal); no OTP is issued.
-  const demoAdmin = await Admin.findOne({
-    where: { email, isDemo: true },
-    attributes: ["id"],
-  });
-  if (demoAdmin) return res.json(generic);
-
   // Issue the OTP unconditionally — for unknown emails too. The response shape
   // (message + resendAfter + dev-only code) is then identical for existing and
   // non-existing accounts: no field, status, or timing difference leaks
@@ -384,13 +331,9 @@ exports.verifyResetCode = async (req, res) => {
     return res.status(400).json({ message: "Invalid or expired verification code" });
   }
 
-  const admin = await Admin.findOne({ where: { email }, attributes: ["id", "isDemo"] });
+  const admin = await Admin.findOne({ where: { email }, attributes: ["id"] });
   if (!admin) {
     // Do not reveal account existence; the OTP was consumed either way.
-    return res.status(400).json({ message: "Invalid or expired verification code" });
-  }
-  if (admin.isDemo) {
-    // Demo account: not recoverable. Same rejection as a wrong code.
     return res.status(400).json({ message: "Invalid or expired verification code" });
   }
 
@@ -441,12 +384,6 @@ exports.resetPassword = async (req, res) => {
 
   const admin = await Admin.findOne({ where: { email } });
   if (!admin) {
-    return res.status(400).json({
-      message: "Invalid or expired reset authorization. Please verify the code again.",
-    });
-  }
-  if (admin.isDemo) {
-    // Demo account: not recoverable. Same rejection as invalid authorization.
     return res.status(400).json({
       message: "Invalid or expired reset authorization. Please verify the code again.",
     });

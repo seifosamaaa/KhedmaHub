@@ -2,7 +2,6 @@
 const { Router } = require("express");
 
 const authRoutes = require("./auth.routes");
-const demoRoutes = require("./demo.routes");
 const providersRoutes = require("./providers.routes");
 const clientsRoutes = require("./clients.routes");
 const catalogRoutes = require("./catalog.routes");
@@ -14,7 +13,6 @@ const { requireDashboardAuth } = require("../../../middlewares/requireDashboardA
 const router = Router();
 
 router.use("/auth", authRoutes);
-router.use("/demo", demoRoutes);
 router.use("/providers", providersRoutes);
 router.use("/clients", clientsRoutes);
 router.use("/catalog", catalogRoutes);

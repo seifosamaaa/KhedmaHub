@@ -11,8 +11,6 @@ require("dotenv").config();
 const app = require("./app");
 const { sequelize } = require("./models");
 const { runAutoSeed } = require("./seed");
-const { ensureDemoAccount } = require("./seed/demoAccount");
-const { recoverDemoSessions, startDemoSweeper } = require("./services/demoSession");
 
 const PORT = process.env.PORT || 4000;
 const isProduction = String(process.env.NODE_ENV).toLowerCase() === "production";
@@ -58,13 +56,6 @@ async function start() {
     await sequelize.sync({ alter });
 
     await runAutoSeed();
-
-    // Demo session foundation: dedicated demo account (env-driven) +
-    // restart recovery (expire abandoned sessions / retry failed restores)
-    // + the 60s sweeper for inactivity and hard-cap expiry.
-    await ensureDemoAccount();
-    await recoverDemoSessions();
-    startDemoSweeper();
 
     const server = app.listen(PORT, () => {
       console.log(`✅ API running on port ${PORT} (${process.env.NODE_ENV || "development"})`);

@@ -15,14 +15,6 @@ module.exports = (sequelize) => {
         allowNull: false,
         defaultValue: "admin",
       },
-      // Dedicated public demo account flag (migration 2026-11-17).
-      // Demo-only policy: managed session lifecycle, no password recovery.
-      isDemo: {
-        type: DataTypes.BOOLEAN, // maps to the `is_demo` TINYINT column
-        allowNull: false,
-        defaultValue: false,
-        field: "is_demo",
-      },
     },
     { tableName: "admins", timestamps: true }
   );

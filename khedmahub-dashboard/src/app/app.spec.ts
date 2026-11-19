@@ -86,16 +86,24 @@ describe('AppComponent', () => {
     expect(localStorage.getItem('khedmahub.lang')).toBe('ar');
   });
 
-  it('should show role-based initials and a real sign-out action in the profile menu', async () => {
+  it('should show identity and sign out in the sidebar only (no header profile)', () => {
     const root = fixture.nativeElement as HTMLElement;
+    const header = root.querySelector('header');
+
+    // P3: the header no longer carries a duplicated profile/sign-out dropdown.
+    expect(header).not.toBeNull();
+    expect(header?.querySelector('.profile, .profile-btn, .profile-menu')).toBeNull();
 
     // Avatar initials are derived from the *displayed* role label, never hardcoded.
-    const ava = root.querySelector('.profile-ava')?.textContent?.trim();
+    const ava = root.querySelector('.sidebar-user-ava')?.textContent?.trim();
     expect(ava?.length).toBeGreaterThan(0);
 
-    const menuItem = root.querySelector('button.profile-menu-item') as HTMLButtonElement;
+    const menuItem = root.querySelector('button.sidebar-signout') as HTMLButtonElement;
     expect(menuItem).not.toBeNull();
     expect(menuItem.getAttribute('title')).toBe('Sign out');
+
+    // Single identity surface: exactly one sign-out control in the shell.
+    expect(root.querySelectorAll('button[title="Sign out"]').length).toBe(1);
   });
 
   it('should log the user out and go to /login when Sign out is clicked', async () => {
@@ -107,7 +115,7 @@ describe('AppComponent', () => {
     expect(auth.isLoggedIn()).toBe(true);
 
     const signOutButton = (fixture.nativeElement as HTMLElement).querySelector(
-      'button[title="Sign out"]',
+      'button.sidebar-signout',
     ) as HTMLButtonElement;
 
     expect(signOutButton).not.toBeNull();

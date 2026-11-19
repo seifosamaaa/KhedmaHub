@@ -22,9 +22,10 @@
 }
 
 .appbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  column-gap: 12px;
   width: 100%;
   min-width: 0;
   height: var(--kh-shell-h);
@@ -35,6 +36,32 @@
   background: var(--kh-rail);
 
   transition: background-color 180ms ease;
+}
+
+/* Three logical zones: start (brand/page) · center (search) · end (language).
+   Equal 1fr side columns keep the search visually centered in the header
+   for both LTR and RTL; content is allowed to shrink/ellipsis, never overlap. */
+.appbar-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.appbar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.appbar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* ---------- brand ---------- */
@@ -111,6 +138,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 220px;
   min-height: 30px;
@@ -139,20 +167,15 @@
   text-overflow: ellipsis;
 }
 
-/* ---------- plain search ---------- */
-.appbar-spacer {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
+/* ---------- plain search (centered in its zone) ---------- */
 .appbar-search {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1 1 240px;
-  min-width: 120px;
-  max-width: 380px;
+  width: 100%;
+  min-width: 0;
+  max-width: 400px;
   height: 36px;
   padding: 0 11px;
 
@@ -266,184 +289,10 @@
   background: var(--kh-rail-accent);
 }
 
-/* ---------- profile ---------- */
-.profile {
-  position: relative;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.profile-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 4px 10px 4px 4px;
-
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  cursor: pointer;
-  font: inherit;
-
-  transition: background var(--kh-speed) var(--kh-ease);
-}
-
-[dir='rtl'] .profile-btn {
-  padding: 4px 4px 4px 10px;
-}
-
-.profile-btn:hover,
-.profile-open .profile-btn {
-  background: var(--kh-rail-field-hover);
-  border-color: var(--kh-rail-line);
-}
-
-.profile-ava {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
-  line-height: 1;
-  letter-spacing: 0.02em;
-
-  color: #cfe8d5;
-  background: linear-gradient(135deg, #2f6b45, #173a28);
-  border-radius: 9px;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 12%),
-    0 4px 10px -4px rgb(126 196 146 / 35%);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-[dir='rtl'] .profile-ava {
-  letter-spacing: 0;
-}
-
-.profile-name {
-  min-width: 0;
-  max-width: 130px;
-  overflow: hidden;
-  color: var(--kh-rail-ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-chev {
-  flex: 0 0 auto;
-  color: var(--kh-rail-muted);
-  font-size: 16px;
-}
-
-/* ---------- profile popover (dark, same family as rail) ---------- */
-.profile-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  inset-inline-end: 0;
-  z-index: 50;
-  width: 240px;
-  padding: 6px;
-  overflow: hidden;
-
-  background: var(--kh-rail-pop);
-  border: 1px solid var(--kh-rail-pop-line);
-  border-radius: 12px;
-  box-shadow: var(--kh-rail-pop-shadow);
-}
-
-.profile-menu::before {
-  content: '';
-  position: absolute;
-  top: -24px;
-  inset-inline-end: 18px;
-  z-index: -1;
-  width: 1px;
-  height: 24px;
-  background: linear-gradient(180deg, transparent, rgb(126 196 146 / 35%));
-  pointer-events: none;
-}
-
-.profile-menu-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 9px 10px;
-  border-bottom: 1px solid var(--kh-rail-line);
-}
-
-.profile-ava-lg {
-  flex-basis: 38px;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.profile-menu-who {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.profile-menu-who b {
-  overflow: hidden;
-  color: var(--kh-rail-ink);
-  font-size: 13px;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.profile-menu-who > span {
-  color: var(--kh-rail-muted);
-  font-size: 10.5px;
-}
-
-.profile-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 38px;
-  margin-top: 5px;
-  padding: 8px 9px;
-
-  color: #d8938e;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  text-align: start;
-
-  transition: background var(--kh-speed) var(--kh-ease);
-}
-
-.profile-menu-item:hover {
-  color: #eab5b0;
-  background: rgb(216 147 142 / 12%);
-}
-
-.profile-menu-item i {
-  flex: 0 0 auto;
-  font-size: 16px;
-}
-
 /* ---------- focus ---------- */
 .menu-button:focus-visible,
 .search-clear:focus-visible,
 .lang-opt:focus-visible,
-.profile-btn:focus-visible,
-.profile-menu-item:focus-visible,
 .search-item:focus-visible {
   outline: 3px solid rgb(126 196 146 / 45%);
   outline-offset: 2px;

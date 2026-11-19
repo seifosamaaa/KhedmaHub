@@ -13,15 +13,13 @@
   </ng-container>
 
   <ng-template #shell>
-    <!-- Full-width appbar: brand + page + search + language + profile -->
+    <!-- Full-width appbar: brand/page + centered search + language -->
     <app-header
       [isRtl]="isRtl()"
-      [role]="userRole()"
       [pageKey]="pageKey()"
       [pageIcon]="pageIcon()"
       (openMenu)="openSidebar()"
       (toggleLanguage)="toggleLanguage()"
-      (signOut)="signOut()"
     ></app-header>
 
     <!-- Below the header: dark navigation rail + main content -->

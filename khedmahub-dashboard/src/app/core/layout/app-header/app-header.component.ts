@@ -22,8 +22,10 @@ import { I18nService } from '../../i18n/i18n.service';
 
 /**
  * Full-width application header ("Console" shell):
- * brand on the left, quiet page chip, plain client search (real API),
- * segmented language switch, and a role-based profile with real sign out.
+ * brand + page context on the start edge, centered global search, and a
+ * segmented language switch on the end edge. User identity and sign out live
+ * in the sidebar (single identity surface) — the header intentionally has no
+ * duplicated profile dropdown.
  */
 @Component({
   selector: 'app-header',
@@ -43,7 +45,6 @@ export class AppHeaderComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   @Input() isRtl = false;
-  @Input() role: 'admin' | 'user' | string | null = null;
 
   /** Nav dictionary key + icon for the current route (e.g. 'nav.clients'). */
   @Input() pageKey: string | null = null;
@@ -51,50 +52,10 @@ export class AppHeaderComponent {
 
   @Output() openMenu = new EventEmitter<void>();
   @Output() toggleLanguage = new EventEmitter<void>();
-  @Output() signOut = new EventEmitter<void>();
 
   /** Translation helper backed by the shared KhedmaHub dictionaries. */
   tr(key: string): string {
     return this.i18n.t(key);
-  }
-
-  // ---------- Profile identity (role-based; no invented user names) ----------
-  readonly roleLabel = computed(() =>
-    this.tr(this.role === 'admin' ? 'header.roleAdmin' : 'header.roleUser'),
-  );
-
-  /** Initials derived from the *displayed* identity text. */
-  readonly initials = computed(() => {
-    const label = (this.roleLabel() || '').trim();
-    if (!label) return '—';
-
-    const words = label.split(/\s+/).filter(Boolean);
-
-    if (words.length >= 2) {
-      return words
-        .slice(0, 2)
-        .map((word) => Array.from(word)[0])
-        .join('');
-    }
-
-    const first = Array.from(words[0])[0];
-
-    return /[\u0600-\u06FF]/.test(first) ? first + '\u0640' : first.toUpperCase();
-  });
-
-  readonly menuOpen = signal(false);
-
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.update((open) => !open);
-    if (this.menuOpen()) this.searchOpen.set(false);
-  }
-
-  onSignOut(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.menuOpen.set(false);
-    this.signOut.emit();
   }
 
   // ---------- Header search (context-aware: global on dashboard, scoped per resource page) ----------
@@ -326,15 +287,12 @@ export class AppHeaderComponent {
     if (!target) return;
 
     if (!target.closest('.appbar-search')) this.searchOpen.set(false);
-    if (!target.closest('.profile')) this.menuOpen.set(false);
   }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     if (this.searchOpen()) {
       this.closeSearch();
-    } else if (this.menuOpen()) {
-      this.menuOpen.set(false);
     }
   }
 }

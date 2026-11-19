@@ -137,6 +137,7 @@
     "na": "غير متوفر",
     "errors": {
       "requestFailed": "فشل الطلب. راجع السجلات/السيرفر.",
+      "tooManyRequests": "عدد كبير من المحاولات. انتظر قليلاً ثم حاول مرة أخرى.",
       "clear": "مسح"
     },
     "login": {
@@ -156,6 +157,7 @@
       "langToggle": "تغيير اللغة",
       "errors": {
         "invalidCredentials": "بيانات الدخول غير صحيحة.",
+        "required": "من فضلك أدخل البريد الإلكتروني وكلمة المرور.",
         "unreachable": "السيرفر غير متاح (اتأكد إن backend شغال على 4000).",
         "failed": "فشل تسجيل الدخول."
       }
@@ -168,7 +170,9 @@
       "blocked": "محظور",
       "accepted": "مقبول",
       "done": "منتهي",
-      "canceled": "ملغي",
+      "awaiting_client_confirmation": "بانتظار تأكيد العميل",
+      "completed": "مكتمل",
+      "cancelled": "ملغي",
       "rejected": "مرفوض",
       "view": "عرض",
       "open": "فتح",
@@ -331,6 +335,10 @@
     "catalogTitle": "كتالوج الخدمات",
     "catalogHint": "إدارة كتالوج الخدمات وتصنيفها لتسهيل التنظيم والبحث.",
     "serviceListTitle": "قائمة الخدمات",
+    "ids": {
+      "id": "المعرّف",
+      "categoryId": "معرّف التصنيف"
+    },
     "noResults": "لا توجد نتائج حالياً",
     "all": "الكل",
     "resetFilters": "إعادة ضبط الفلاتر",
@@ -401,6 +409,9 @@
     "client": "العميل",
     "provider": "الصنايعي",
     "all": "الكل",
+    "statusShort": {
+      "awaiting_client_confirmation": "بانتظار التأكيد"
+    },
     "reset": "إعادة ضبط",
     "sortLabel": "الترتيب",
     "sortNewest": "الأحدث",

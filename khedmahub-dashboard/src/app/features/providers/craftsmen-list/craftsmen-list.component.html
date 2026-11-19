@@ -432,7 +432,7 @@
 
 <!-- ================= View modal ================= -->
 <div *ngIf="viewOpen()" class="kh-modal">
-  <button type="button" class="kh-modal-overlay" (click)="closeView()" aria-label="Close"></button>
+  <button type="button" class="kh-modal-overlay" (click)="closeView()" [attr.aria-label]="'common.close' | translate"></button>
 
   <div
     class="kh-modal-panel"

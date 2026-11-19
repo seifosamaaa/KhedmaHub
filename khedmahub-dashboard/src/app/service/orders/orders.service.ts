@@ -6,8 +6,19 @@ import { environment } from '../../core/config/enviroment';
 
 export type Id = number;
 
-// dashboard statuses (زي backend controller)
-export type RequestStatus = 'pending' | 'accepted' | 'rejected';
+// All six statuses of the backend service_requests enum (requests.controller.js).
+export const REQUEST_STATUSES = [
+  'pending',
+  'accepted',
+  'rejected',
+  'awaiting_client_confirmation',
+  'completed',
+  'cancelled',
+] as const;
+
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+export type PerStatusCounts = Record<RequestStatus, number>;
 
 export type CraftCategoryDto = {
   id: number;
@@ -63,7 +74,7 @@ export type ListRequestsResponse = { items: ServiceRequestDto[] };
 
 export type StatsResponse = {
   totalRequests: number;
-  perStatus: { pending: number; accepted: number; rejected: number };
+  perStatus: PerStatusCounts;
   perCraft: Array<{ craftCategoryId: number; craftName: string | null; count: number }>;
 };
 

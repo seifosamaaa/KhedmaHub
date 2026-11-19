@@ -12,6 +12,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { translatedServerError } from '../../core/utils/server-error';
 import { environment } from '../../core/config/enviroment';
 
 function isValidEmail(value: string): boolean {
@@ -172,8 +173,9 @@ export class ForgotPasswordPageComponent implements OnInit, OnDestroy {
     if (err?.status === 0) {
       this.errorMsg.set(this.i18n.instant('common.forgot.errors.unreachable'));
     } else {
-      const serverMsg = err?.error?.message;
-      this.errorMsg.set(serverMsg ? String(serverMsg) : this.i18n.instant(fallbackKey));
+      // Known backend messages map to translated keys; unknown ones get the
+      // translated fallback — the raw server message is never shown.
+      this.errorMsg.set(translatedServerError(err, this.i18n, fallbackKey));
     }
   }
 
@@ -394,7 +396,7 @@ export class ForgotPasswordPageComponent implements OnInit, OnDestroy {
         // Authorization expired/invalid → restart from the code step.
         this.resetToken = null;
         this.step.set('otp');
-        this.errorMsg.set(err?.error?.message || this.i18n.instant('common.forgot.errors.invalidCode'));
+        this.errorMsg.set(this.i18n.instant('common.forgot.errors.invalidCode'));
       } else {
         this.handleErr(err, 'common.forgot.errors.failed');
       }

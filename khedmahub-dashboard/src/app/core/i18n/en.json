@@ -137,6 +137,7 @@
     "na": "N/A",
     "errors": {
       "requestFailed": "Request failed. Please check server logs.",
+      "tooManyRequests": "Too many attempts. Please wait a moment and try again.",
       "clear": "Clear"
     },
     "login": {
@@ -156,6 +157,7 @@
       "langToggle": "Toggle language",
       "errors": {
         "invalidCredentials": "Invalid credentials.",
+        "required": "Please enter your email and password.",
         "unreachable": "Server is unreachable.",
         "failed": "Login failed."
       }
@@ -168,7 +170,9 @@
       "blocked": "Blocked",
       "accepted": "Accepted",
       "done": "Done",
-      "canceled": "Canceled",
+      "awaiting_client_confirmation": "Awaiting client confirmation",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
       "rejected": "Rejected",
       "view": "View",
       "open": "Open",
@@ -331,6 +335,10 @@
     "catalogTitle": "Services Catalog",
     "catalogHint": "Manage service catalog categories to keep your services organized and easy to find.",
     "serviceListTitle": "Service List",
+    "ids": {
+      "id": "ID",
+      "categoryId": "Category ID"
+    },
     "noResults": "No results",
     "all": "All",
     "resetFilters": "Reset filters",
@@ -401,6 +409,9 @@
     "client": "Client",
     "provider": "Provider",
     "all": "All",
+    "statusShort": {
+      "awaiting_client_confirmation": "Awaiting confirmation"
+    },
     "reset": "Reset",
     "sortLabel": "Sort",
     "sortNewest": "Newest",

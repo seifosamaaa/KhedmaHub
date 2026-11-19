@@ -142,7 +142,7 @@
               </ng-container>
 
               <ng-template #metricLoading>
-                <span class="metric-skeleton" aria-label="Loading"></span>
+                <span class="metric-skeleton" [attr.aria-label]="tr('common.loading')"></span>
               </ng-template>
             </div>
 

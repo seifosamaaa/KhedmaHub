@@ -23,9 +23,26 @@ const REQUEST_ATTRS = [
 ];
 
 /**
- * Dashboard allowed statuses (زي الـ frontend الحالي)
+ * Dashboard allowed statuses — ALL six values of the service_requests enum.
+ * Used for list filtering and stats aggregation (settlement: filters must
+ * accept every valid existing status).
  */
-const DASHBOARD_STATUSES = new Set(["pending", "accepted", "rejected"]);
+const DASHBOARD_STATUSES = new Set([
+  "pending",
+  "accepted",
+  "rejected",
+  "awaiting_client_confirmation",
+  "completed",
+  "cancelled",
+]);
+
+/**
+ * Statuses the dashboard is allowed to SET via quick actions. These are the
+ * only transitions with defined business rules (TRANSITIONS below); the other
+ * three statuses (awaiting_client_confirmation / completed / cancelled) are
+ * managed by their own flows and are never assigned arbitrarily here.
+ */
+const SETTABLE_STATUSES = new Set(["pending", "accepted", "rejected"]);
 
 function toInt(v) {
   const n = Number(v);
@@ -63,7 +80,8 @@ async function loadFullItem(id) {
 /**
  * GET /api/dashboard/requests
  * Filters:
- * - status: pending|accepted|rejected
+ * - status: any of the six request statuses
+ *   (pending | accepted | rejected | awaiting_client_confirmation | completed | cancelled)
  * - clientId
  * - providerId
  * - craftCategoryId (filters by provider craft)
@@ -226,6 +244,8 @@ exports.createRequest = async (req, res) => {
 /**
  * PATCH /api/dashboard/requests/:id/status
  * Body: { status: pending|accepted|rejected }
+ * Only the three statuses with defined dashboard transitions are settable;
+ * awaiting_client_confirmation / completed / cancelled keep their own flows.
  */
 exports.setStatus = async (req, res) => {
   const id = toId(req.params.id);
@@ -233,7 +253,7 @@ exports.setStatus = async (req, res) => {
 
   const status = toStr(req.body?.status);
 
-  if (!isAllowedStatus(status)) {
+  if (!SETTABLE_STATUSES.has(status)) {
     return res.status(400).json({ message: "Invalid status" });
   }
 
@@ -332,21 +352,28 @@ exports.providerHistory = async (req, res) => {
 
 /**
  * GET /api/dashboard/requests/stats
- * - counts per status (pending/accepted/rejected)
- * - counts per craft
+ * - totalRequests: every order in the table, regardless of status
+ * - counts per status (all six statuses of the enum)
+ * - counts per craft (all statuses, so it sums to totalRequests)
  */
 exports.stats = async (req, res) => {
   const { fn, col } = Sequelize;
 
-  // per status (dashboard statuses only)
+  // per status (all six) — no WHERE filter: Total Orders = full table count
   const statusRows = await ServiceRequest.findAll({
     attributes: ["status", [fn("COUNT", col("ServiceRequest.id")), "count"]],
-    where: { status: { [Op.in]: ["pending", "accepted", "rejected"] } },
     group: ["status"],
     raw: true,
   });
 
-  const perStatus = { pending: 0, accepted: 0, rejected: 0 };
+  const perStatus = {
+    pending: 0,
+    accepted: 0,
+    rejected: 0,
+    awaiting_client_confirmation: 0,
+    completed: 0,
+    cancelled: 0,
+  };
   for (const r of statusRows) {
     if (r.status in perStatus) perStatus[r.status] = Number(r.count);
   }
@@ -366,7 +393,7 @@ exports.stats = async (req, res) => {
         include: [{ model: CraftCategory, attributes: [], required: false }],
       },
     ],
-    where: { status: { [Op.in]: ["pending", "accepted", "rejected"] } },
+    where: {},
     group: [
       "Provider.craftCategoryId",
       "Provider->CraftCategory.id",
@@ -383,7 +410,9 @@ exports.stats = async (req, res) => {
     }))
     .sort((a, b) => b.count - a.count);
 
-  const totalRequests = perStatus.pending + perStatus.accepted + perStatus.rejected;
+  // Total Orders = every order regardless of status (database-driven — never
+  // hardcoded), consistent with the unfiltered orders table.
+  const totalRequests = Object.values(perStatus).reduce((sum, n) => sum + n, 0);
 
   res.json({
     totalRequests,

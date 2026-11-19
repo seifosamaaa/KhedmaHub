@@ -386,6 +386,43 @@ button.bg-slate-900:hover:not(:disabled) {
   box-shadow: 0 3px 9px rgba(66, 102, 74, 0.16);
 }
 
+/* ---------- Wrapping filter chips (Orders status filter) ---------- */
+/* Compact chips that can wrap onto multiple rows while staying one visual
+   group — used where a segmented track would overflow its container. */
+.kh-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.kh-filter-chip {
+  flex: 0 0 auto;
+  min-height: 2.05rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--kh-line);
+  border-radius: calc(var(--kh-radius-md) + 2px);
+  background: var(--kh-surface);
+  color: var(--kh-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.kh-filter-chip:hover:not(:disabled) {
+  border-color: var(--kh-sage);
+  background: var(--kh-sage-soft);
+  color: var(--kh-ink);
+}
+
+.kh-filter-chip.kh-segmented-btn-active,
+.kh-filter-chip.kh-segmented-btn-active:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--kh-sage-dark);
+  color: #fff;
+}
+
 /* ---------- Buttons ---------- */
 .kh-btn {
   display: inline-flex;
@@ -590,6 +627,10 @@ button.bg-slate-900:hover:not(:disabled) {
 
   .kh-filter-span2 {
     grid-column: span 2;
+  }
+
+  .kh-filter-span3 {
+    grid-column: span 3;
   }
 }
 

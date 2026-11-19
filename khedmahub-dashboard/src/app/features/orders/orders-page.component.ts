@@ -5,10 +5,12 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
-import { serverErrorMessage } from '../../core/utils/server-error';
+import { translatedServerError } from '../../core/utils/server-error';
 
 import {
   OrdersService,
+  PerStatusCounts,
+  REQUEST_STATUSES,
   RequestStatus,
   ServiceRequestDto,
 } from '../../service/orders/orders.service';
@@ -45,11 +47,17 @@ export class OrdersPageComponent {
   readonly statsLoading = signal(false);
   readonly statsError = signal<string | null>(null);
   readonly totalRequests = signal(0);
-  readonly perStatus = signal<{ pending: number; accepted: number; rejected: number }>({
+  readonly perStatus = signal<PerStatusCounts>({
     pending: 0,
     accepted: 0,
     rejected: 0,
+    awaiting_client_confirmation: 0,
+    completed: 0,
+    cancelled: 0,
   });
+
+  /** All six statuses (for the filter buttons and stats band). */
+  readonly statusOptions = REQUEST_STATUSES;
 
   // ===== filters
   readonly status = signal<StatusFilter>('all');
@@ -217,10 +225,14 @@ export class OrdersPageComponent {
       case 'pending':
         return 'kh-badge-warning';
       case 'accepted':
+      case 'completed':
         return 'kh-badge-success';
       case 'rejected':
         return 'kh-badge-danger';
+      case 'awaiting_client_confirmation':
+        return 'kh-badge-info';
       default:
+        // cancelled (and any future unmapped status)
         return 'kh-badge-neutral';
     }
   }
@@ -254,7 +266,8 @@ export class OrdersPageComponent {
     try {
       const s = await this.api.stats();
       this.totalRequests.set(Number(s?.totalRequests || 0));
-      this.perStatus.set(s?.perStatus || { pending: 0, accepted: 0, rejected: 0 });
+      // merge defensively: any missing status key falls back to 0
+      this.perStatus.set({ ...this.perStatus(), ...(s?.perStatus || {}) });
     } catch (e: any) {
       this.statsError.set(this.readErr(e));
     } finally {
@@ -340,6 +353,8 @@ export class OrdersPageComponent {
   }
 
   private readErr(err: any): string {
-    return serverErrorMessage(err, this.translate);
+    // Known backend messages map to translated keys; unknown ones get the
+    // translated generic fallback — raw server text is never shown.
+    return translatedServerError(err, this.translate);
   }
 }

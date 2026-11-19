@@ -420,7 +420,7 @@
 
 <!-- ✅ View details modal -->
 <div *ngIf="viewOpen()" class="kh-modal">
-  <button type="button" class="kh-modal-overlay" (click)="closeView()" aria-label="Close"></button>
+  <button type="button" class="kh-modal-overlay" (click)="closeView()" [attr.aria-label]="'common.close' | translate"></button>
 
   <div
     class="kh-modal-panel"
@@ -437,9 +437,9 @@
         </h2>
 
         <p class="kh-modal-hint" style="display:flex;flex-wrap:wrap;gap:0.35rem 0.5rem;margin-top:0.4rem;">
-          <span class="kh-id-badge" dir="ltr">ID: {{ viewItem()?.id || '—' }}</span>
+          <span class="kh-id-badge" dir="ltr">{{ 'servicesPages.ids.id' | translate }}: {{ viewItem()?.id || '—' }}</span>
 
-          <span class="kh-id-badge">CategoryId: {{ viewItem()?.categoryId || '—' }}</span>
+          <span class="kh-id-badge">{{ 'servicesPages.ids.categoryId' | translate }}: {{ viewItem()?.categoryId || '—' }}</span>
 
           <span class="kh-id-badge">
             <i class="ri-grid-line" aria-hidden="true"></i>

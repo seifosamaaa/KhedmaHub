@@ -64,6 +64,21 @@
       <span class="kh-stat-label"><i class="ri-close-circle-line" aria-hidden="true"></i>{{ 'common.status.rejected' | translate }}</span>
       <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().rejected }}</span>
     </div>
+
+    <div class="kh-stat-card kh-stat-tint-info">
+      <span class="kh-stat-label"><i class="ri-user-follow-line" aria-hidden="true"></i>{{ 'common.status.awaiting_client_confirmation' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().awaiting_client_confirmation }}</span>
+    </div>
+
+    <div class="kh-stat-card kh-stat-tint-success">
+      <span class="kh-stat-label"><i class="ri-checkbox-circle-line" aria-hidden="true"></i>{{ 'common.status.completed' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().completed }}</span>
+    </div>
+
+    <div class="kh-stat-card">
+      <span class="kh-stat-label"><i class="ri-forbid-line" aria-hidden="true"></i>{{ 'common.status.cancelled' | translate }}</span>
+      <span class="kh-stat-value">{{ statsLoading() ? '—' : perStatus().cancelled }}</span>
+    </div>
   </section>
 
   <!-- ================= Records: direct in flow (Clients pattern) ================= -->
@@ -108,13 +123,14 @@
             </div>
           </div>
 
-          <div class="kh-field kh-filter-span2">
+          <div class="kh-field kh-filter-span3">
             <span class="kh-field-label">{{ 'common.status.label' | translate }}</span>
-            <div class="kh-segmented-track" role="group" [attr.aria-label]="'common.status.label' | translate">
+            <div class="kh-filter-chips" role="group" [attr.aria-label]="'common.status.label' | translate">
               <button
                 type="button"
-                class="kh-segmented-btn"
+                class="kh-segmented-btn kh-filter-chip"
                 [class.kh-segmented-btn-active]="status() === 'all'"
+                [attr.aria-pressed]="status() === 'all'"
                 (click)="setStatus('all')"
               >
                 {{ 'ordersPages.all' | translate }}
@@ -122,29 +138,17 @@
 
               <button
                 type="button"
-                class="kh-segmented-btn"
-                [class.kh-segmented-btn-active]="status() === 'pending'"
-                (click)="setStatus('pending')"
+                *ngFor="let st of statusOptions"
+                class="kh-segmented-btn kh-filter-chip"
+                [class.kh-segmented-btn-active]="status() === st"
+                [attr.aria-pressed]="status() === st"
+                (click)="setStatus(st)"
               >
-                {{ 'common.status.pending' | translate }}
-              </button>
-
-              <button
-                type="button"
-                class="kh-segmented-btn"
-                [class.kh-segmented-btn-active]="status() === 'accepted'"
-                (click)="setStatus('accepted')"
-              >
-                {{ 'common.status.accepted' | translate }}
-              </button>
-
-              <button
-                type="button"
-                class="kh-segmented-btn"
-                [class.kh-segmented-btn-active]="status() === 'rejected'"
-                (click)="setStatus('rejected')"
-              >
-                {{ 'common.status.rejected' | translate }}
+                {{
+                  (st === 'awaiting_client_confirmation'
+                    ? 'ordersPages.statusShort.awaiting_client_confirmation'
+                    : 'common.status.' + st) | translate
+                }}
               </button>
             </div>
           </div>
@@ -364,7 +368,7 @@
 
 <!-- ========================= MODAL (VIEW / DELETE) ========================= -->
 <div *ngIf="modal() !== 'none'" class="kh-modal">
-  <button type="button" class="kh-modal-overlay" (click)="closeModal()" aria-label="Close"></button>
+  <button type="button" class="kh-modal-overlay" (click)="closeModal()" [attr.aria-label]="'common.close' | translate"></button>
 
   <div
     class="kh-modal-panel"

@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { translatedServerError } from '../../core/utils/server-error';
 import { environment } from '../../core/config/enviroment';
 
 function isValidEmail(value: string): boolean {
@@ -163,19 +164,15 @@ export class LoginPageComponent implements OnInit {
       const returnUrl = this.getSafeReturnUrl();
       await this.router.navigateByUrl(returnUrl, { replaceUrl: true });
     } catch (err: any) {
-      // Known auth failures (invalid credentials) are localized; the backend's
-      // own message is only surfaced for unexpected server-side errors.
-      if (err?.status === 401) {
-        this.errorMsg.set(this.i18n.instant('common.login.errors.invalidCredentials'));
-      } else if (err?.status === 0) {
+      // Known auth failures are localized (invalid credentials, rate limiting,
+      // missing fields). The raw server message is NEVER surfaced — unknown
+      // errors get the translated generic fallback.
+      if (err?.status === 0) {
         this.errorMsg.set(this.i18n.instant('common.login.errors.unreachable'));
       } else {
-        const serverMsg = err?.error?.message;
-        if (serverMsg) {
-          this.errorMsg.set(String(serverMsg));
-        } else {
-          this.errorMsg.set(this.i18n.instant('common.login.errors.failed'));
-        }
+        this.errorMsg.set(
+          translatedServerError(err, this.i18n, 'common.login.errors.failed')
+        );
       }
     } finally {
       this.submitting.set(false);

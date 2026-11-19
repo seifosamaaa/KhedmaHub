@@ -25,6 +25,12 @@ type LoginForm = FormGroup<{
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, TranslateModule],
   templateUrl: './login-page.component.html',
+  styleUrls: [
+    './login-page.component.scss',
+    './login-page.form.scss',
+    './login-page.brand.scss',
+    './login-page.responsive.scss',
+  ],
 })
 export class LoginPageComponent implements OnInit {
   dir: 'rtl' | 'ltr' = 'rtl';
@@ -108,6 +114,11 @@ export class LoginPageComponent implements OnInit {
       if (!this.i18n.getDefaultLang?.()) this.i18n.setDefaultLang('ar');
       await firstValueFrom(this.i18n.use(lang));
     } catch {}
+
+    // The banner stores an already-translated string; clear it so a language
+    // switch never leaves a message in the previous language. Field-level
+    // errors are key-based and re-render automatically.
+    this.errorMsg.set(null);
 
     this.cdr.detectChanges();
   }

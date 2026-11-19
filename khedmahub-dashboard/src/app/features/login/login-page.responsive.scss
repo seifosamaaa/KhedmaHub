@@ -1,0 +1,76 @@
+/* ============================================================
+   Login — responsive tiers, keyboard focus and reduced motion.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   Focus visibility (keyboard only)
+   ------------------------------------------------------------ */
+.kh-lang-opt:focus-visible,
+.kh-eye:focus-visible,
+.kh-link:focus-visible,
+.kh-submit:focus-visible,
+.kh-check input:focus-visible {
+  outline: 2px solid var(--kh-sage-dark);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------
+   Responsive — form stays prominent, never overflows
+   ------------------------------------------------------------ */
+@media (max-width: 900px) {
+  .kh-login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .kh-form-panel {
+    align-items: flex-start;
+    padding: 22px 18px 34px;
+  }
+
+  .kh-form-inner {
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 24px 22px;
+    border-radius: var(--kh-radius-lg);
+  }
+}
+
+@media (max-width: 420px) {
+  .kh-form-panel {
+    padding: 18px 12px 28px;
+  }
+
+  .kh-form-inner {
+    padding: 20px 17px;
+    border-radius: 16px;
+  }
+
+  .kh-panel-top {
+    margin-bottom: 18px;
+  }
+
+  .kh-title {
+    font-size: 22px;
+  }
+
+  .kh-lang-opt {
+    min-width: 50px;
+    padding: 5px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kh-lang-opt,
+  .kh-control-icon,
+  .kh-input,
+  .kh-eye,
+  .kh-submit,
+  .kh-submit-arrow {
+    transition: none;
+  }
+
+  .kh-spinner {
+    animation-duration: 1.6s;
+  }
+}

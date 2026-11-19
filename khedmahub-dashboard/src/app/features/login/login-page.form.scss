@@ -1,0 +1,182 @@
+/* ============================================================
+   Login — form controls (fields, password reveal, errors, links).
+   Split from the panel stylesheet to respect component budgets.
+   ============================================================ */
+
+.kh-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.kh-label {
+  color: var(--kh-ink-mid);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.kh-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.kh-control-icon {
+  position: absolute;
+  inset-inline-start: 13px;
+  color: var(--kh-faint);
+  font-size: 16px;
+  pointer-events: none;
+  transition: color var(--kh-speed) var(--kh-ease);
+}
+
+.kh-control:focus-within .kh-control-icon {
+  color: var(--kh-sage-dark);
+}
+
+.kh-input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  padding-inline-start: 40px;
+
+  color: var(--kh-ink-strong);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.4;
+
+  background: var(--kh-surface);
+  border: 1px solid var(--kh-line-strong);
+  border-radius: 11px;
+  outline: none;
+  transition:
+    border-color var(--kh-speed) var(--kh-ease),
+    box-shadow var(--kh-speed) var(--kh-ease),
+    background var(--kh-speed) var(--kh-ease);
+}
+
+.kh-input-password {
+  padding-inline-end: 52px;
+}
+
+.kh-input::placeholder {
+  color: var(--kh-faint);
+}
+
+.kh-input:hover {
+  border-color: #bccfbf;
+}
+
+.kh-input:focus {
+  border-color: var(--kh-sage);
+  box-shadow: 0 0 0 3px rgb(102 134 108 / 18%);
+}
+
+.kh-input.is-invalid {
+  border-color: var(--kh-danger-line);
+  background: var(--kh-danger-soft);
+}
+
+.kh-input.is-invalid:focus {
+  border-color: var(--kh-danger);
+  box-shadow: 0 0 0 3px rgb(184 66 66 / 14%);
+}
+
+/* Eye / eye-off — type=button so it can never submit the form. */
+.kh-eye {
+  position: absolute;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+
+  color: var(--kh-muted);
+  font-size: 17px;
+
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background var(--kh-speed) var(--kh-ease),
+    color var(--kh-speed) var(--kh-ease);
+}
+
+.kh-eye:hover {
+  color: var(--kh-ink);
+  background: var(--kh-surface-tint);
+}
+
+.kh-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+
+  color: var(--kh-danger);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.kh-error i {
+  font-size: 13px;
+}
+
+.kh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin-top: 2px;
+}
+
+.kh-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  color: var(--kh-ink-mid);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.kh-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+
+  accent-color: var(--kh-action);
+  cursor: pointer;
+}
+
+.kh-link {
+  padding: 2px 0;
+
+  color: var(--kh-sage-dark);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.kh-link:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,73 @@
+version: "3.9"
+
+# KhedmaHub — single-box production stack (VPS path).
+# One host runs: nginx (TLS termination, static dashboard, /api reverse proxy),
+# the Node backend, and MariaDB. Same-origin /api -> no CORS complexity.
+#
+# Usage:
+#   1. Copy .env.production.example -> .env.production and fill it in.
+#   2. Put TLS certs in deploy/certs (or run certbot on the host).
+#   3. docker compose --env-file .env.production up -d --build
+#
+# NOTE: the backend container runs migrations via
+#   node scripts-qa/apply-demo-migration.cjs --confirm-db=$DB_NAME
+# on first boot (one-off, idempotent).
+
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./khedmahub-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET_DASHBOARD: ${JWT_SECRET_DASHBOARD}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      CORS_ORIGINS: ${PUBLIC_URL}
+      AUTO_SEED: "false"
+      DB_SYNC_ALTER: "false"
+      SEED_ADMIN_EMAIL: ${OWNER_ADMIN_EMAIL}
+      SEED_ADMIN_PASSWORD: ${OWNER_ADMIN_PASSWORD}
+      DEMO_ADMIN_EMAIL: ${DEMO_ADMIN_EMAIL}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD}
+    command: sh -c "node scripts-qa/apply-demo-migration.cjs --confirm-db=$${DB_NAME} && node src/server.js"
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: ./khedmahub-dashboard
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/certs:/etc/nginx/certs:ro
+
+volumes:
+  db_data:

@@ -5,6 +5,7 @@ ses_*.json
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # ---- Dependencies & build output ----
 node_modules/

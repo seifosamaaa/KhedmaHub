@@ -79,7 +79,7 @@ jobs:
           cache: npm
           cache-dependency-path: khedmahub-dashboard/package-lock.json
       - run: npm ci
-      - run: npm test --
+      - run: npm test -- --watch=false
       - run: npm run build
 
   dependency-audit:

@@ -68,6 +68,7 @@ export type ListRequestsQuery = {
   craftCategoryId?: number;
   area?: string;
   q?: string;
+  olderThanDays?: number;
 };
 
 export type ListRequestsResponse = { items: ServiceRequestDto[] };
@@ -104,6 +105,7 @@ export class OrdersService {
     if (query?.craftCategoryId != null) params = params.set('craftCategoryId', String(query.craftCategoryId));
     if (query?.area) params = params.set('area', String(query.area));
     if (query?.q) params = params.set('q', String(query.q));
+    if (query?.olderThanDays != null) params = params.set('olderThanDays', String(query.olderThanDays));
 
     return firstValueFrom(this.http.get<ListRequestsResponse>(this.url('/requests'), { params }));
   }

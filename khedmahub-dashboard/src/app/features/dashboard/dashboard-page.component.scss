@@ -12,6 +12,10 @@
   --sage: var(--kh-sage);
   --sage-dark: var(--kh-sage-dark);
   --sage-soft: var(--kh-sage-soft);
+
+  /* Local accessibility overrides: preserve the sage identity while meeting WCAG AA. */
+  --kh-muted: #657569;
+  --kh-faint: #6b7a6e;
   --ivory: var(--kh-ivory);
   position: relative;
   isolation: isolate;
@@ -156,7 +160,7 @@
 .hero-description {
   max-width: 39rem;
   margin: 0.85rem 0 0;
-  color: #718073;
+  color: var(--kh-ink-mid);
   font-size: 0.96rem;
   line-height: 1.8;
 }
@@ -193,7 +197,7 @@
 }
 
 .hero-updated {
-  color: #748176;
+  color: var(--kh-muted);
 }
 
 .hero-updated-dot {
@@ -220,7 +224,7 @@
 }
 
 .refresh-meta-label {
-  color: #8a9688;
+  color: var(--kh-muted);
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.1em;

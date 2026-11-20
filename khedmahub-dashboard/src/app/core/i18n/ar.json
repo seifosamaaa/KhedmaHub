@@ -20,18 +20,22 @@
       }
     },
     "kpis": {
-      "users": "المستخدمون",
-      "services": "الخدمات",
-      "providers": "مقدمو الخدمات",
-      "orders": "الطلبات",
-      "clients": "العملاء"
+      "totalOrders": "الطلبات",
+      "pendingOrders": "الطلبات المعلّقة",
+      "completedOrders": "الطلبات المكتملة",
+      "totalClients": "العملاء",
+      "totalProviders": "الصنايعية",
+      "publicServices": "الخدمات العامة",
+      "dashboardUsers": "مستخدمو لوحة التحكم"
     },
     "kpisHint": {
-      "users": "جميع المستخدمين المسجلين",
-      "services": "الخدمات العامة المتاحة",
-      "providers": "مقدمو الخدمات المسجلون",
-      "orders": "الطلبات المسجلة",
-      "clients": "جميع العملاء المسجلين"
+      "totalOrders": "جميع الطلبات المسجلة",
+      "pendingOrders": "الطلبات بانتظار المعالجة",
+      "completedOrders": "الطلبات المكتملة",
+      "totalClients": "جميع العملاء المسجلين",
+      "totalProviders": "جميع الصنايعية المسجلين",
+      "publicServices": "الخدمات العامة المتاحة",
+      "dashboardUsers": "حسابات لوحة التحكم (مدير ومستخدم)"
     },
     "note": {
       "title": "معلومة:",
@@ -89,11 +93,47 @@
           "title": "إضافة فئة مقدمي الخدمات",
           "desc": "افتح إدارة مقدمي الخدمات لإضافة فئة."
         }
+      },
+      "attention": {
+        "kicker": "تنبيهات",
+        "title": "يحتاج إلى انتباه",
+        "lede": "مؤشرات تشغيلية تتطلب متابعة."
+      },
+      "analytics": {
+        "kicker": "تحليلات",
+        "title": "توزيع واتجاهات",
+        "lede": "بيانات مجمعة من الطلبات والصنايعية."
+      },
+      "recent": {
+        "kicker": "نشاط",
+        "title": "آخر النشاط",
+        "lede": "أحدث السجلات المضافة أو المحدثة."
       }
     },
     "kpiTotal": "الإجمالي",
     "metricsCountLabel": "مؤشرات",
-    "footer": "خدمة هب · نظرة عامة على الإدارة"
+    "footer": "خدمة هب · نظرة عامة على الإدارة",
+    "attention": {
+      "pendingProviderApprovals": "موافقات صنايعية معلّقة",
+      "pendingProviderApprovalsHint": "حسابات صنايعية بانتظار الموافقة.",
+      "stalePendingOrders": "طلبات معلّقة قديمة",
+      "stalePendingOrdersHint": "طلبات معلّقة لأكثر من {days} أيام.",
+      "awaitingClientConfirmation": "بانتظار تأكيد العميل",
+      "awaitingClientConfirmationHint": "طلبات بانتظار تأكيد العميل."
+    },
+    "analytics": {
+      "ordersByStatus": "الطلبات حسب الحالة",
+      "providersByStatus": "الصنايعية حسب الحالة",
+      "ordersCreated14Days": "الطلبات المنشأة (14 يوماً)",
+      "ordersCreated14DaysTitle": "الطلبات اليومية — آخر 14 يوماً",
+      "ordersCreated14DaysHint": "كل عمود يمثل عدد الطلبات المنشأة في ذلك اليوم."
+    },
+    "recent": {
+      "orders": "آخر الطلبات",
+      "clients": "آخر العملاء",
+      "providers": "آخر الصنايعية",
+      "empty": "لا توجد سجلات حالياً."
+    }
   },
   "app": {
     "brand": "لوحة KhedmaHub"
@@ -249,7 +289,8 @@
       "verifying": "جارٍ التحقق...",
       "codeResent": "تم إرسال رمز جديد.",
       "codeDigit": "الرقم"
-    }
+    },
+    "viewAll": "عرض الكل"
   },
   "nav": {
     "menuTitle": "القائمة",

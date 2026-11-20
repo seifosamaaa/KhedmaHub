@@ -20,18 +20,22 @@
       }
     },
     "kpis": {
-      "users": "Users",
-      "services": "Services",
-      "providers": "Service providers",
-      "orders": "Requests",
-      "clients": "Clients"
+      "totalOrders": "Total Orders",
+      "pendingOrders": "Pending Orders",
+      "completedOrders": "Completed Orders",
+      "totalClients": "Total Clients",
+      "totalProviders": "Total Providers",
+      "publicServices": "Public Services",
+      "dashboardUsers": "Dashboard Users"
     },
     "kpisHint": {
-      "users": "All registered users",
-      "services": "Available public services",
-      "providers": "Listed service providers",
-      "orders": "Recorded requests",
-      "clients": "All registered clients"
+      "totalOrders": "All recorded orders",
+      "pendingOrders": "Orders awaiting processing",
+      "completedOrders": "Confirmed completed orders",
+      "totalClients": "All registered clients",
+      "totalProviders": "All registered providers",
+      "publicServices": "Available public service listings",
+      "dashboardUsers": "Dashboard accounts (admin and user roles)"
     },
     "note": {
       "title": "Tip:",
@@ -89,11 +93,47 @@
           "title": "Add a provider category",
           "desc": "Open provider management to add a category."
         }
+      },
+      "attention": {
+        "kicker": "Attention",
+        "title": "Needs attention",
+        "lede": "Operational indicators that require follow-up."
+      },
+      "analytics": {
+        "kicker": "Analytics",
+        "title": "Distribution and trends",
+        "lede": "Aggregated order and provider data."
+      },
+      "recent": {
+        "kicker": "Activity",
+        "title": "Recent activity",
+        "lede": "Latest records added or updated."
       }
     },
     "kpiTotal": "TOTAL",
     "metricsCountLabel": "metrics",
-    "footer": "KhedmaHub · Administration overview"
+    "footer": "KhedmaHub · Administration overview",
+    "attention": {
+      "pendingProviderApprovals": "Pending provider approvals",
+      "pendingProviderApprovalsHint": "Provider accounts awaiting approval.",
+      "stalePendingOrders": "Stale pending orders",
+      "stalePendingOrdersHint": "Pending orders older than {days} days.",
+      "awaitingClientConfirmation": "Awaiting client confirmation",
+      "awaitingClientConfirmationHint": "Orders waiting for client confirmation."
+    },
+    "analytics": {
+      "ordersByStatus": "Orders by status",
+      "providersByStatus": "Providers by status",
+      "ordersCreated14Days": "Orders created (14 days)",
+      "ordersCreated14DaysTitle": "Daily Orders — Last 14 Days",
+      "ordersCreated14DaysHint": "Each bar represents the number of orders created on that day."
+    },
+    "recent": {
+      "orders": "Recent orders",
+      "clients": "Recent clients",
+      "providers": "Recent providers",
+      "empty": "No records available."
+    }
   },
   "app": {
     "brand": "KhedmaHub DASHBOARD"
@@ -249,7 +289,8 @@
       "verifying": "Verifying...",
       "codeResent": "A new code has been sent.",
       "codeDigit": "Digit"
-    }
+    },
+    "viewAll": "View all"
   },
   "nav": {
     "menuTitle": "Menu",

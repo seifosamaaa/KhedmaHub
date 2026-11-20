@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
@@ -38,6 +38,7 @@ type ViewTab = 'details' | 'documents';
 })
 export class CraftsmenListComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly providersApi = inject(ProvidersService);
   private readonly searchApi = inject(GlobalSearchService);
@@ -224,6 +225,40 @@ export class CraftsmenListComponent {
         const resolvedId = id ? Number(id) : num ? num : null;
         this.craftCategoryId.set(resolvedId);
         this.craftSlug.set(craft && !num ? String(craft) : null);
+
+        // Seed the status filter from ?status= (Dashboard attention links).
+        const statusParam = String(qm.get('status') || '').trim();
+        if (
+          statusParam === 'all' ||
+          statusParam === 'pending' ||
+          statusParam === 'active' ||
+          statusParam === 'rejected'
+        ) {
+          this.status.set(statusParam as StatusFilter);
+        } else {
+          const navigationState = this.router.getCurrentNavigation()?.extras?.state as { status?: string } | undefined;
+          const stateStatus = String(navigationState?.status || '').trim();
+          if (
+            stateStatus === 'all' ||
+            stateStatus === 'pending' ||
+            stateStatus === 'active' ||
+            stateStatus === 'rejected'
+          ) {
+            this.status.set(stateStatus as StatusFilter);
+          }
+        }
+
+        // Seed the blocked filter from ?isBlocked= (Dashboard attention links).
+        const isBlockedParam = String(qm.get('isBlocked') || '').trim().toLowerCase();
+        if (isBlockedParam === 'true') {
+          this.blocked.set('blocked');
+        } else if (isBlockedParam === 'false') {
+          this.blocked.set('unblocked');
+        } else {
+          const navigationState = this.router.getCurrentNavigation()?.extras?.state as { isBlocked?: boolean } | undefined;
+          if (navigationState?.isBlocked === true) this.blocked.set('blocked');
+          if (navigationState?.isBlocked === false) this.blocked.set('unblocked');
+        }
 
         // Seed the search box from ?q= (global header search hands off here).
         const seedQ = String(qm.get('q') || '').trim();
@@ -458,10 +493,14 @@ export class CraftsmenListComponent {
     try {
       const st = this.status();
       const craftCategoryId = this.craftCategoryId();
+      const blocked = this.blocked();
+      const isBlockedParam =
+        blocked === 'blocked' ? true : blocked === 'unblocked' ? false : undefined;
 
       const resp = await this.providersApi.listProviders({
         status: st === 'all' ? undefined : st,
         craftCategoryId: craftCategoryId ?? undefined,
+        isBlocked: isBlockedParam,
       } as any);
 
       this.items.set(resp?.items || []);

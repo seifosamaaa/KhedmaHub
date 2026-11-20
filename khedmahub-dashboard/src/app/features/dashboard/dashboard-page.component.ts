@@ -3,67 +3,52 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
 } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
-import { catchError, map, switchMap, tap } from 'rxjs';
-import { forkJoin, of, Subject, timer } from 'rxjs';
+import { map, switchMap, tap } from 'rxjs';
+import { fromEvent, timer, Subject } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { environment } from '../../core/config/enviroment';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { AuthService } from '../../core/auth/auth';
+import { DashboardService } from '../../service/dashboard/dashboard.service';
+import type { DashboardOverview } from '../../service/dashboard/dashboard.service';
 
-type StatsKey = 'users' | 'services' | 'providers' | 'orders' | 'clients';
+type StatsKey =
+  | 'totalOrders'
+  | 'pendingOrders'
+  | 'completedOrders'
+  | 'totalClients'
+  | 'totalProviders'
+  | 'publicServices'
+  | 'dashboardUsers';
 
 type KpiDef = {
   key: StatsKey;
   icon: string;
-  endpoint: string;
-  params?: Record<string, string | number | boolean>;
-  paging?: 'page' | 'offset';
   /** In-app route the KPI card links to. */
   link: string[];
 };
 
 type DashboardStats = Record<StatsKey, number>;
 
-type AnyListResponse = {
-  total?: number;
-  count?: number;
-  items?: unknown[];
-  data?: unknown[];
-  rows?: unknown[];
-  meta?: {
-    total?: number;
-    count?: number;
-    totalItems?: number;
-    totalCount?: number;
-  };
-  pagination?: {
-    total?: number;
-    count?: number;
-    totalItems?: number;
-    totalCount?: number;
-  };
-  result?: {
-    total?: number;
-    count?: number;
-  };
-};
-
 type StatsResult = {
   stats: DashboardStats;
   failedKeys: StatsKey[];
+  overview: DashboardOverview | null;
 };
 
 const EMPTY_STATS: DashboardStats = {
-  users: 0,
-  clients: 0,
-  services: 0,
-  providers: 0,
-  orders: 0,
+  totalOrders: 0,
+  pendingOrders: 0,
+  completedOrders: 0,
+  totalClients: 0,
+  totalProviders: 0,
+  publicServices: 0,
+  dashboardUsers: 0,
 };
 
 @Component({
@@ -75,12 +60,14 @@ const EMPTY_STATS: DashboardStats = {
     './dashboard-page.component.scss',
     './dashboard-page.metrics.scss',
     './dashboard-page.responsive.scss',
+    './dashboard-page.insights.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageComponent {
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
+  private readonly dashboard = inject(DashboardService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly i18n = inject(I18nService);
 
@@ -90,6 +77,7 @@ export class DashboardPageComponent {
   }
 
   readonly loading = signal(true);
+  readonly refreshing = signal(false);
   readonly error = signal<string | null>(null);
 
   /** Epoch ms of the last completed load. */
@@ -103,43 +91,72 @@ export class DashboardPageComponent {
 
   readonly kpis = signal<KpiDef[]>([
     {
-      key: 'users',
-      icon: 'ri-user-3-line',
-      endpoint: `${environment.apiUrl}/dashboard/auth/users`,
-      paging: 'offset',
-      link: ['/users'],
+      key: 'totalOrders',
+      icon: 'ri-file-list-3-line',
+      link: ['/orders'],
     },
     {
-      key: 'clients',
+      key: 'pendingOrders',
+      icon: 'ri-time-line',
+      link: ['/orders'],
+    },
+    {
+      key: 'completedOrders',
+      icon: 'ri-checkbox-circle-line',
+      link: ['/orders'],
+    },
+    {
+      key: 'totalClients',
       icon: 'ri-team-line',
-      endpoint: `${environment.apiUrl}/dashboard/clients`,
-      paging: 'offset',
       link: ['/clients'],
     },
     {
-      key: 'services',
-      icon: 'ri-store-2-line',
-      endpoint: `${environment.apiUrl}/dashboard/catalog/public-services`,
-      paging: 'offset',
-      link: ['/services', 'service-list'],
-    },
-    {
-      key: 'providers',
+      key: 'totalProviders',
       icon: 'ri-tools-line',
-      endpoint: `${environment.apiUrl}/dashboard/providers`,
-      paging: 'page',
       link: ['/providers', 'craftsmen-list'],
     },
     {
-      key: 'orders',
-      icon: 'ri-file-list-3-line',
-      endpoint: `${environment.apiUrl}/dashboard/requests`,
-      paging: 'offset',
-      link: ['/orders'],
+      key: 'publicServices',
+      icon: 'ri-store-2-line',
+      link: ['/services', 'service-list'],
+    },
+    {
+      key: 'dashboardUsers',
+      icon: 'ri-user-3-line',
+      link: ['/users'],
     },
   ]);
 
   readonly stats = signal<DashboardStats>({ ...EMPTY_STATS });
+  readonly overview = signal<DashboardOverview | null>(null);
+
+  readonly attention = computed(() => this.overview()?.attention ?? null);
+  readonly recentOrders = computed(() => this.overview()?.orders.recent ?? []);
+  readonly recentClients = computed(() => this.overview()?.clients.recent ?? []);
+  readonly recentProviders = computed(() => this.overview()?.providers.recent ?? []);
+  readonly orderStatusEntries = computed(() =>
+    this.statusEntries(this.overview()?.orders.perStatus, [
+      'pending',
+      'accepted',
+      'rejected',
+      'awaiting_client_confirmation',
+      'completed',
+      'cancelled',
+    ]),
+  );
+  readonly providerStatusEntries = computed(() =>
+    this.statusEntries(this.overview()?.providers.perStatus, ['pending', 'active', 'rejected']),
+  );
+  readonly trendPoints = computed(() => this.overview()?.orders.createdLast14Days ?? []);
+  readonly maxOrderStatusCount = computed(() =>
+    Math.max(1, ...this.orderStatusEntries().map((entry) => entry.count)),
+  );
+  readonly maxProviderStatusCount = computed(() =>
+    Math.max(1, ...this.providerStatusEntries().map((entry) => entry.count)),
+  );
+  readonly maxTrendCount = computed(() =>
+    Math.max(1, ...this.trendPoints().map((point) => point.count)),
+  );
 
   private readonly pollMs = 30_000;
   private readonly tickMs = 5_000;
@@ -152,10 +169,11 @@ export class DashboardPageComponent {
     this.load$
       .pipe(
         tap(() => {
-          // Only surface the blocking loading state before the first result.
+          // Surface a blocking loading state only before the first result.
           if (this.firstLoad) {
             this.loading.set(true);
           }
+          this.refreshing.set(true);
         }),
         switchMap(() => this.fetchAllStats()),
         takeUntilDestroyed(this.destroyRef),
@@ -167,7 +185,25 @@ export class DashboardPageComponent {
 
     timer(0, this.pollMs)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.load());
+      .subscribe(() => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+          return;
+        }
+        this.load();
+      });
+
+    if (typeof document !== 'undefined') {
+      fromEvent(document, 'visibilitychange')
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => {
+          if (document.visibilityState !== 'visible') return;
+
+          const last = this.lastUpdated();
+          if (last == null || Date.now() - last >= this.pollMs) {
+            this.load();
+          }
+        });
+    }
 
     // Ticker for the relative "Updated Xs ago" indicator.
     timer(this.tickMs, this.tickMs)
@@ -191,7 +227,7 @@ export class DashboardPageComponent {
   }
 
   updatedLabel(): string {
-    if (this.loading()) {
+    if (this.loading() || this.refreshing()) {
       return this.tr('dashboardPages.hero.updating');
     }
 
@@ -209,6 +245,10 @@ export class DashboardPageComponent {
 
   isArabic(): boolean {
     return this.i18n.isRtl();
+  }
+
+  isAdmin(): boolean {
+    return this.auth.role() === 'admin';
   }
 
   metricLabel(key: StatsKey): string {
@@ -232,6 +272,24 @@ export class DashboardPageComponent {
 
   statOf(key: StatsKey): number {
     return this.stats()[key] ?? 0;
+  }
+
+  statusEntries<T extends string>(source: Record<T, number> | undefined, order: readonly T[]): { status: T; count: number }[] {
+    if (!source) return [];
+    return order.map((status) => ({ status, count: Number(source[status] ?? 0) }));
+  }
+
+  formatDate(value: string | null | undefined): string {
+    if (!value) return '—';
+    return String(value).slice(0, 10);
+  }
+
+  staleDaysText(): string {
+    return String(this.attention()?.pendingOrdersOlderThanDays ?? 7);
+  }
+
+  statusLabel(status: string): string {
+    return this.tr(`common.status.${status}`);
   }
 
   trackByKpi = (_: number, kpi: KpiDef): StatsKey => kpi.key;
@@ -259,111 +317,29 @@ export class DashboardPageComponent {
 
   /** The one and only fetch path for dashboard data. */
   private fetchAllStats() {
-    const definitions = this.kpis();
+    return this.dashboard.getOverview().pipe(
+      map((overview: DashboardOverview) => {
+        const stats: DashboardStats = {
+          totalOrders: overview.orders.total,
+          pendingOrders: overview.orders.perStatus.pending,
+          completedOrders: overview.orders.perStatus.completed,
+          totalClients: overview.clients.total,
+          totalProviders: overview.providers.total,
+          publicServices: overview.services.total,
+          dashboardUsers: overview.users.total,
+        };
 
-    return forkJoin(
-      definitions.map((definition) => this.fetchTotal(definition)),
-    ).pipe(
-      map((results) => {
-        const stats: DashboardStats = { ...EMPTY_STATS };
-        const failedKeys: StatsKey[] = [];
-
-        definitions.forEach((definition, index) => {
-          const result = results[index];
-
-          if (result.failed) {
-            failedKeys.push(definition.key);
-          } else {
-            stats[definition.key] = result.total;
-          }
-        });
-
-        return { stats, failedKeys } satisfies StatsResult;
+        return { stats, failedKeys: [], overview } satisfies StatsResult;
       }),
     );
   }
 
-  private fetchTotal(definition: KpiDef) {
-    const params = this.buildLightParams(definition);
-
-    return this.http
-      .get<AnyListResponse | unknown[]>(definition.endpoint, { params })
-      .pipe(
-        map((response) => ({
-          total: this.extractTotal(response),
-          failed: false,
-        })),
-        catchError(() => of({ total: 0, failed: true })),
-      );
-  }
-
-  private buildLightParams(definition: KpiDef): HttpParams {
-    let params = new HttpParams();
-
-    if ((definition.paging ?? 'page') === 'offset') {
-      params = params.set('limit', '1').set('offset', '0');
-    } else {
-      params = params.set('page', '1').set('limit', '1');
-    }
-
-    if (definition.params) {
-      for (const [key, value] of Object.entries(definition.params)) {
-        params = params.set(key, String(value));
-      }
-    }
-
-    return params;
-  }
-
-  private extractTotal(response: AnyListResponse | unknown[]): number {
-    if (Array.isArray(response)) {
-      return response.length;
-    }
-
-    if (!response || typeof response !== 'object') {
-      return 0;
-    }
-
-    const res = response as AnyListResponse;
-
-    const candidates = [
-      res.total,
-      res.count,
-      res.meta?.total,
-      res.meta?.count,
-      res.meta?.totalItems,
-      res.meta?.totalCount,
-      res.result?.total,
-      res.result?.count,
-      res.pagination?.total,
-      res.pagination?.count,
-      res.pagination?.totalItems,
-      res.pagination?.totalCount,
-    ];
-
-    for (const candidate of candidates) {
-      if (
-        typeof candidate === 'number' &&
-        Number.isFinite(candidate) &&
-        candidate >= 0
-      ) {
-        return candidate;
-      }
-    }
-
-    const list = res.items ?? res.data ?? res.rows;
-
-    if (Array.isArray(list)) {
-      return list.length;
-    }
-
-    return 0;
-  }
-
   private onLoadDone(result: StatsResult): void {
     this.stats.set(result.stats);
+    this.overview.set(result.overview);
     this.firstLoad = false;
     this.loading.set(false);
+    this.refreshing.set(false);
     this.lastUpdated.set(Date.now());
     this.secondsAgo.set(0);
     this.error.set(result.failedKeys.length > 0 ? 'partial' : null);
@@ -372,6 +348,7 @@ export class DashboardPageComponent {
   private onLoadFailed(): void {
     this.firstLoad = false;
     this.loading.set(false);
+    this.refreshing.set(false);
     this.error.set('full');
   }
 
@@ -383,16 +360,37 @@ export class DashboardPageComponent {
   }
 
   goToAddServiceCategory(): void {
-    void this.router.navigate(['/services'], {
-      queryParams: { action: 'add-category' },
+    void this.router.navigate(['/services', 'catalog'], {
+      queryParams: { action: 'add' },
       fragment: 'add-service-category',
     });
   }
 
   goToAddCraftsmenCategory(): void {
-    void this.router.navigate(['/providers'], {
-      queryParams: { action: 'add-category' },
+    void this.router.navigate(['/providers', 'craftsmen'], {
+      queryParams: { action: 'add' },
       fragment: 'add-craftsmen-category',
+    });
+  }
+
+  goToPendingProviders(): void {
+    void this.router.navigate(['/providers', 'craftsmen-list'], {
+      state: { status: 'pending', isBlocked: false },
+    });
+  }
+
+  goToStalePendingOrders(): void {
+    void this.router.navigate(['/orders'], {
+      state: {
+        status: 'pending',
+        olderThanDays: this.attention()?.pendingOrdersOlderThanDays ?? 7,
+      },
+    });
+  }
+
+  goToAwaitingConfirmation(): void {
+    void this.router.navigate(['/orders'], {
+      state: { status: 'awaiting_client_confirmation' },
     });
   }
 }

@@ -63,6 +63,7 @@ export type ProviderDto = {
 export type ListProvidersParams = {
   status?: ProviderStatus;
   craftCategoryId?: number;
+  isBlocked?: boolean;
 };
 
 export type ListProvidersResponse = {
@@ -96,6 +97,7 @@ export class ProvidersService {
 
     if (params?.status) hp = hp.set('status', params.status);
     if (params?.craftCategoryId != null) hp = hp.set('craftCategoryId', String(params.craftCategoryId));
+    if (params?.isBlocked != null) hp = hp.set('isBlocked', String(params.isBlocked));
 
     return await firstValueFrom(
       this.http.get<ListProvidersResponse>(this.url('dashboard/providers'), { params: hp })

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
@@ -31,6 +31,7 @@ export class OrdersPageComponent {
   private readonly api = inject(OrdersService);
   private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly searchApi = inject(GlobalSearchService);
 
   /** Rows-per-page options for the pager size selector. */
@@ -61,6 +62,7 @@ export class OrdersPageComponent {
 
   // ===== filters
   readonly status = signal<StatusFilter>('all');
+  readonly olderThanDays = signal<number | null>(null);
   readonly q = signal('');
   private readonly q$ = new Subject<string>();
 
@@ -156,6 +158,35 @@ export class OrdersPageComponent {
     // Seed the local search from ?q= (global header search hands off here).
     const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
     if (seedQ) this.onSearch(seedQ);
+
+    // Seed filters from Dashboard attention links.
+    const statusParam = String(this.route.snapshot.queryParamMap.get('status') || '').trim();
+    if (REQUEST_STATUSES.includes(statusParam as RequestStatus)) {
+      this.status.set(statusParam as StatusFilter);
+    }
+    const olderRaw = this.route.snapshot.queryParamMap.get('olderThanDays');
+    const olderNum = Number(olderRaw);
+    if (olderRaw && Number.isInteger(olderNum) && olderNum > 0 && olderNum <= 3650) {
+      this.olderThanDays.set(olderNum);
+    }
+
+    // Support clean Dashboard navigation through router state.
+    const navigationState = this.router.getCurrentNavigation()?.extras?.state as
+      | { status?: string; olderThanDays?: number }
+      | undefined;
+    if (!statusParam) {
+      const stateStatus = String(navigationState?.status || '').trim();
+      if (REQUEST_STATUSES.includes(stateStatus as RequestStatus)) {
+        this.status.set(stateStatus as StatusFilter);
+      }
+    }
+    if (!olderRaw && navigationState?.olderThanDays != null) {
+      const stateOlder = Number(navigationState.olderThanDays);
+      if (Number.isInteger(stateOlder) && stateOlder > 0 && stateOlder <= 3650) {
+        this.olderThanDays.set(stateOlder);
+      }
+    }
+
     // Consume the transport param: the URL stays clean (e.g. /orders).
     this.searchApi.clearQParam(this.route);
 
@@ -191,6 +222,7 @@ export class OrdersPageComponent {
   resetFilters() {
     this.q.set('');
     this.status.set('all');
+    this.olderThanDays.set(null);
     this.sort.set('newest');
     this.page.set(1);
     this.fetch();
@@ -245,6 +277,7 @@ export class OrdersPageComponent {
     try {
       const query: any = {};
       if (this.status() !== 'all') query.status = this.status();
+      if (this.olderThanDays() != null) query.olderThanDays = this.olderThanDays();
 
       // IMPORTANT: do NOT send q to backend anymore (search is local and restricted)
       const resp = await this.api.listRequests(query);

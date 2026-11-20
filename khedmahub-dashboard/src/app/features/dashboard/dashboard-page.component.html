@@ -49,12 +49,12 @@
           type="button"
           class="refresh-button"
           (click)="refreshNow()"
-          [disabled]="loading()"
+          [disabled]="loading() || refreshing()"
           [attr.aria-label]="tr('dashboardPages.hero.refreshAria')"
         >
           <i
             class="ri-refresh-line"
-            [class.refresh-spinning]="loading()"
+            [class.refresh-spinning]="loading() || refreshing()"
             aria-hidden="true"
           ></i>
           <span>{{ tr('dashboardPages.hero.refreshButton') }}</span>
@@ -136,7 +136,7 @@
           <div class="metric-copy">
             <p class="metric-label">{{ metricLabel(kpi.key) }}</p>
 
-            <div class="metric-value" aria-live="polite">
+            <div class="metric-value">
               <ng-container *ngIf="!loading(); else metricLoading">
                 {{ statOf(kpi.key) | number }}
               </ng-container>
@@ -159,105 +159,282 @@
       </div>
     </section>
 
-    <!-- Current metrics chart -->
-    <section class="dashboard-section" aria-labelledby="distribution-heading">
+    <!-- Attention section -->
+    <section class="dashboard-section" aria-labelledby="attention-heading" *ngIf="!loading()">
       <div class="section-heading">
         <div>
           <span class="section-kicker">
-            {{ tr('dashboardPages.sections.snapshot.kicker') }}
+            {{ tr('dashboardPages.sections.attention.kicker') }}
           </span>
-          <h2 id="distribution-heading">
-            {{ tr('dashboardPages.sections.snapshot.title') }}
+          <h2 id="attention-heading">
+            {{ tr('dashboardPages.sections.attention.title') }}
           </h2>
           <p>
-            {{ tr('dashboardPages.sections.snapshot.lede') }}
+            {{ tr('dashboardPages.sections.attention.lede') }}
           </p>
         </div>
-
-        <span class="chart-label">
-          <span class="chart-label-dot"></span>
-          {{ tr('dashboardPages.sections.snapshot.chartLabel') }}
-        </span>
       </div>
 
-      <div class="distribution-card">
-        <div class="distribution-header">
-          <div>
-            <span class="distribution-title">
-              {{ tr('dashboardPages.sections.snapshot.chartTitle') }}
+      <div class="attention-grid">
+        <article class="attention-card">
+          <div class="attention-copy">
+            <span class="attention-label">
+              {{ tr('dashboardPages.attention.pendingProviderApprovals') }}
             </span>
+            <strong>{{ (attention()?.pendingProviderApprovals ?? 0) | number }}</strong>
+            <p>{{ tr('dashboardPages.attention.pendingProviderApprovalsHint') }}</p>
+          </div>
+          <button type="button" class="attention-link" (click)="goToPendingProviders()">
+            {{ tr('common.view') }}
+          </button>
+        </article>
+
+        <article class="attention-card">
+          <div class="attention-copy">
+            <span class="attention-label">
+              {{ tr('dashboardPages.attention.stalePendingOrders') }}
+            </span>
+            <strong>{{ (attention()?.pendingOrdersOldCount ?? 0) | number }}</strong>
             <p>
-              {{ tr('dashboardPages.sections.snapshot.chartDesc') }}
+              {{
+                tr('dashboardPages.attention.stalePendingOrdersHint').replace(
+                  '{days}',
+                  staleDaysText()
+                )
+              }}
             </p>
           </div>
+          <button type="button" class="attention-link" (click)="goToStalePendingOrders()">
+            {{ tr('common.view') }}
+          </button>
+        </article>
 
-          <span class="distribution-icon" aria-hidden="true">
-            <i class="ri-bar-chart-grouped-line"></i>
+        <article class="attention-card">
+          <div class="attention-copy">
+            <span class="attention-label">
+              {{ tr('dashboardPages.attention.awaitingClientConfirmation') }}
+            </span>
+            <strong>{{ (attention()?.awaitingClientConfirmation ?? 0) | number }}</strong>
+            <p>{{ tr('dashboardPages.attention.awaitingClientConfirmationHint') }}</p>
+          </div>
+          <button type="button" class="attention-link" (click)="goToAwaitingConfirmation()">
+            {{ tr('common.view') }}
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Analytics section -->
+    <section class="dashboard-section" aria-labelledby="analytics-heading" *ngIf="!loading()">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">
+            {{ tr('dashboardPages.sections.analytics.kicker') }}
           </span>
-        </div>
-
-        <!-- Zero-data empty state -->
-        <div *ngIf="hasNoData()" class="distribution-empty">
-          <span class="distribution-empty-icon" aria-hidden="true">
-            <i class="ri-bar-chart-2-line"></i>
-          </span>
-
-          <strong>
-            {{ tr('dashboardPages.sections.snapshot.emptyTitle') }}
-          </strong>
+          <h2 id="analytics-heading">
+            {{ tr('dashboardPages.sections.analytics.title') }}
+          </h2>
           <p>
-            {{ tr('dashboardPages.sections.snapshot.emptyHint') }}
+            {{ tr('dashboardPages.sections.analytics.lede') }}
           </p>
         </div>
+      </div>
 
-        <ng-container *ngIf="!hasNoData()">
-          <div
-            class="distribution-list"
-            [attr.aria-label]="tr('dashboardPages.sections.snapshot.chartLabel')"
-          >
-            <div
-              class="distribution-row"
-              *ngFor="let kpi of kpis(); trackBy: trackByKpi"
-            >
-              <div class="distribution-row-heading">
-                <div class="distribution-name">
-                  <span
-                    class="distribution-dot"
-                    [ngClass]="'distribution-dot-' + kpi.key"
-                    aria-hidden="true"
-                  ></span>
-                  <span>{{ metricLabel(kpi.key) }}</span>
-                </div>
+      <div class="analytics-grid">
+        <article class="analytics-card">
+          <div class="analytics-header">
+            <span class="analytics-title">
+              {{ tr('dashboardPages.analytics.ordersByStatus') }}
+            </span>
+          </div>
 
-                <strong>
-                  <ng-container *ngIf="!loading(); else chartLoading">
-                    {{ statOf(kpi.key) | number }}
-                  </ng-container>
-                  <ng-template #chartLoading>—</ng-template>
-                </strong>
+          <div class="status-bars" *ngIf="orderStatusEntries().length; else analyticsEmpty">
+            <div class="status-bar-row" *ngFor="let entry of orderStatusEntries()">
+              <div class="status-bar-label">
+                <span>{{ statusLabel(entry.status) }}</span>
+                <strong>{{ entry.count | number }}</strong>
               </div>
-
-              <div
-                class="distribution-track"
-                role="presentation"
-                aria-hidden="true"
-              >
+              <div class="status-bar-track" aria-hidden="true">
                 <span
-                  class="distribution-fill"
-                  [ngClass]="'distribution-fill-' + kpi.key"
-                  [style.width.%]="loading() ? 0 : barPercent(kpi.key)"
+                  class="status-bar-fill status-bar-fill-orders"
+                  [style.width.%]="(entry.count / maxOrderStatusCount()) * 100"
                 ></span>
               </div>
             </div>
           </div>
 
-          <div class="distribution-footnote">
-            <i class="ri-information-line" aria-hidden="true"></i>
-            <span>
-              {{ tr('dashboardPages.sections.snapshot.footnote') }}
+          <ng-template #analyticsEmpty>
+            <div class="distribution-empty">
+              <p>{{ tr('dashboardPages.sections.snapshot.emptyHint') }}</p>
+            </div>
+          </ng-template>
+        </article>
+
+        <article class="analytics-card">
+          <div class="analytics-header">
+            <span class="analytics-title">
+              {{ tr('dashboardPages.analytics.providersByStatus') }}
             </span>
           </div>
-        </ng-container>
+
+          <div class="status-bars">
+            <div class="status-bar-row" *ngFor="let entry of providerStatusEntries()">
+              <div class="status-bar-label">
+                <span>{{ statusLabel(entry.status) }}</span>
+                <strong>{{ entry.count | number }}</strong>
+              </div>
+              <div class="status-bar-track" aria-hidden="true">
+                <span
+                  class="status-bar-fill status-bar-fill-providers"
+                  [style.width.%]="(entry.count / maxProviderStatusCount()) * 100"
+                ></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="analytics-card analytics-card-wide">
+          <div class="analytics-header">
+            <span class="analytics-title">
+              {{ tr('dashboardPages.analytics.ordersCreated14DaysTitle') }}
+            </span>
+          </div>
+          <p class="analytics-subtitle">
+            {{ tr('dashboardPages.analytics.ordersCreated14DaysHint') }}
+          </p>
+
+          <div class="trend-chart" *ngIf="trendPoints().length; else trendEmpty" role="img" [attr.aria-label]="tr('dashboardPages.analytics.ordersCreated14DaysTitle')">
+            <div class="trend-bar-group" *ngFor="let point of trendPoints()">
+              <span class="trend-bar-count">{{ point.count | number }}</span>
+              <div class="trend-bar-track" aria-hidden="true">
+                <span
+                  class="trend-bar-fill"
+                  [style.height.%]="point.count === 0 ? 0 : (point.count / maxTrendCount()) * 100"
+                  [attr.title]="point.date + ': ' + point.count"
+                ></span>
+              </div>
+              <span class="trend-bar-label">{{ point.date.slice(5) }}</span>
+            </div>
+          </div>
+
+          <ng-template #trendEmpty>
+            <div class="distribution-empty">
+              <p>{{ tr('dashboardPages.sections.snapshot.emptyHint') }}</p>
+            </div>
+          </ng-template>
+        </article>
+      </div>
+    </section>
+
+    <!-- Recent activity section -->
+    <section class="dashboard-section" aria-labelledby="recent-heading" *ngIf="!loading()">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">
+            {{ tr('dashboardPages.sections.recent.kicker') }}
+          </span>
+          <h2 id="recent-heading">
+            {{ tr('dashboardPages.sections.recent.title') }}
+          </h2>
+          <p>
+            {{ tr('dashboardPages.sections.recent.lede') }}
+          </p>
+        </div>
+      </div>
+
+      <div class="recent-grid">
+        <article class="recent-card">
+          <div class="recent-card-header">
+            <span class="recent-card-title">
+              {{ tr('dashboardPages.recent.orders') }}
+            </span>
+            <a class="attention-link" [routerLink]="['/orders']">
+              {{ tr('common.viewAll') }}
+            </a>
+          </div>
+
+          <ul class="recent-list" *ngIf="recentOrders().length; else recentOrdersEmpty">
+            <li class="recent-item" *ngFor="let order of recentOrders()">
+              <div class="recent-item-main">
+                <span class="recent-item-title">#{{ order.id }}</span>
+                <span class="kh-badge kh-badge-neutral recent-status">
+                  {{ statusLabel(order.status) }}
+                </span>
+              </div>
+              <div class="recent-item-meta">
+                <span>{{ order.client?.name || '—' }} → {{ order.provider?.name || '—' }}</span>
+                <span>{{ formatDate(order.createdAt) }}</span>
+              </div>
+            </li>
+          </ul>
+
+          <ng-template #recentOrdersEmpty>
+            <div class="distribution-empty">
+              <p>{{ tr('dashboardPages.recent.empty') }}</p>
+            </div>
+          </ng-template>
+        </article>
+
+        <article class="recent-card">
+          <div class="recent-card-header">
+            <span class="recent-card-title">
+              {{ tr('dashboardPages.recent.clients') }}
+            </span>
+            <a class="attention-link" [routerLink]="['/clients']">
+              {{ tr('common.viewAll') }}
+            </a>
+          </div>
+
+          <ul class="recent-list" *ngIf="recentClients().length; else recentClientsEmpty">
+            <li class="recent-item" *ngFor="let client of recentClients()">
+              <div class="recent-item-main">
+                <span class="recent-item-title">{{ client.name }}</span>
+              </div>
+              <div class="recent-item-meta">
+                <span>#{{ client.id }}</span>
+                <span>{{ formatDate(client.createdAt) }}</span>
+              </div>
+            </li>
+          </ul>
+
+          <ng-template #recentClientsEmpty>
+            <div class="distribution-empty">
+              <p>{{ tr('dashboardPages.recent.empty') }}</p>
+            </div>
+          </ng-template>
+        </article>
+
+        <article class="recent-card">
+          <div class="recent-card-header">
+            <span class="recent-card-title">
+              {{ tr('dashboardPages.recent.providers') }}
+            </span>
+            <a class="attention-link" [routerLink]="['/providers', 'craftsmen-list']">
+              {{ tr('common.viewAll') }}
+            </a>
+          </div>
+
+          <ul class="recent-list" *ngIf="recentProviders().length; else recentProvidersEmpty">
+            <li class="recent-item" *ngFor="let provider of recentProviders()">
+              <div class="recent-item-main">
+                <span class="recent-item-title">{{ provider.name }}</span>
+                <span class="kh-badge kh-badge-neutral recent-status">
+                  {{ statusLabel(provider.status) }}
+                </span>
+              </div>
+              <div class="recent-item-meta">
+                <span>#{{ provider.id }}</span>
+                <span>{{ formatDate(provider.createdAt) }}</span>
+              </div>
+            </li>
+          </ul>
+
+          <ng-template #recentProvidersEmpty>
+            <div class="distribution-empty">
+              <p>{{ tr('dashboardPages.recent.empty') }}</p>
+            </div>
+          </ng-template>
+        </article>
       </div>
     </section>
 
@@ -279,6 +456,7 @@
 
       <div class="actions-grid">
         <button
+          *ngIf="isAdmin()"
           type="button"
           class="action-card"
           (click)="goToAddUser()"

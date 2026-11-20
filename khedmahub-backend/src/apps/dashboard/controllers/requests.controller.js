@@ -5,6 +5,10 @@ const {
   Provider,
   CraftCategory,
 } = require("../../../models");
+const {
+  REQUEST_STATUS_SET,
+  emptyRequestStatusCounts,
+} = require("../../../constants/dashboardStatuses");
 
 /**
  * Explicit request attributes
@@ -24,17 +28,12 @@ const REQUEST_ATTRS = [
 
 /**
  * Dashboard allowed statuses — ALL six values of the service_requests enum.
- * Used for list filtering and stats aggregation (settlement: filters must
- * accept every valid existing status).
+ * Sourced from the shared constant so list filtering and stats aggregation
+ * cannot drift from the overview endpoint.
  */
-const DASHBOARD_STATUSES = new Set([
-  "pending",
-  "accepted",
-  "rejected",
-  "awaiting_client_confirmation",
-  "completed",
-  "cancelled",
-]);
+function isAllowedStatus(s) {
+  return REQUEST_STATUS_SET.has(String(s));
+}
 
 /**
  * Statuses the dashboard is allowed to SET via quick actions. These are the
@@ -51,10 +50,6 @@ function toInt(v) {
 
 function toStr(v) {
   return String(v ?? "").trim();
-}
-
-function isAllowedStatus(s) {
-  return DASHBOARD_STATUSES.has(String(s));
 }
 
 /** Strict positive-integer id for path params (NaN/floats must not reach the DB). */
@@ -366,14 +361,7 @@ exports.stats = async (req, res) => {
     raw: true,
   });
 
-  const perStatus = {
-    pending: 0,
-    accepted: 0,
-    rejected: 0,
-    awaiting_client_confirmation: 0,
-    completed: 0,
-    cancelled: 0,
-  };
+  const perStatus = emptyRequestStatusCounts();
   for (const r of statusRows) {
     if (r.status in perStatus) perStatus[r.status] = Number(r.count);
   }

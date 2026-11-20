@@ -82,9 +82,19 @@ async function loadFullItem(id) {
  * - craftCategoryId (filters by provider craft)
  * - area (filters by provider area OR client area) [exact match]
  * - q (search in: id (if numeric) / note / client name+phone+area / provider name+phone+area / craft name)
+ * - olderThanDays: created before N days ago; works alone or with any other filter
  */
 exports.listRequests = async (req, res) => {
-  const { status, clientId, providerId, craftCategoryId, area, q } = req.query;
+  const { status, clientId, providerId, craftCategoryId, area, q, olderThanDays } = req.query;
+
+  let olderThanDaysNum = null;
+  if (olderThanDays != null) {
+    const n = Number(olderThanDays);
+    if (!Number.isInteger(n) || n < 1 || n > 3650) {
+      return res.status(400).json({ message: "olderThanDays must be a positive integer" });
+    }
+    olderThanDaysNum = n;
+  }
 
   const where = {};
 
@@ -94,6 +104,12 @@ exports.listRequests = async (req, res) => {
       return res.status(400).json({ message: "Invalid status filter" });
     }
     where.status = s;
+  }
+
+  if (olderThanDaysNum != null) {
+    where.createdAt = {
+      [Op.lt]: Sequelize.literal(`DATE_SUB(NOW(), INTERVAL ${olderThanDaysNum} DAY)`),
+    };
   }
 
   // Numeric query params must be valid integers — NaN would reach Sequelize

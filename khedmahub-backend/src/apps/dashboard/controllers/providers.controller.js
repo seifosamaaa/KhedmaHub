@@ -232,6 +232,17 @@ exports.listProviders = async (req, res, next) => {
     const craftCategoryId = toPositiveInt(req.query.craftCategoryId);
     const q = String(req.query.q || "").trim();
 
+    // Optional blocked filter. The string "false" must not be treated as truthy.
+    let isBlocked;
+    if (req.query.isBlocked != null) {
+      const raw = String(req.query.isBlocked).toLowerCase().trim();
+      if (raw === "true") isBlocked = true;
+      else if (raw === "false") isBlocked = false;
+      else {
+        return res.status(400).json({ message: "Invalid isBlocked filter" });
+      }
+    }
+
     const page = toInt(req.query.page, 1, 1, 1000000);
     const limit = toInt(req.query.limit, 200, 1, 1000);
     const offset = (page - 1) * limit;
@@ -240,6 +251,7 @@ exports.listProviders = async (req, res, next) => {
 
     if (status) where.status = status;
     if (craftCategoryId) where.craftCategoryId = craftCategoryId;
+    if (isBlocked !== undefined) where.isBlocked = isBlocked;
 
     if (q) {
       where[Op.or] = [

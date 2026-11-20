@@ -14,7 +14,8 @@
  *  - pending approvals exclude blocked providers
  *  - stale pending orders use the approved 7-day rule
  *  - awaiting client confirmation counted accurately
- *  - recent records capped at 5 and sorted by timestamp
+ *  - recent records capped at 5 and sorted by timestamp (using deterministic
+ *    e2e fixtures created by this suite, never developer-local records)
  *  - no unnecessary sensitive fields in the response
  *
  * Run: npm test (expects the dev server on :4000)
@@ -91,6 +92,7 @@ function isNonIncreasingDates(items, field) {
   const admin = lj.token;
 
   const stamp = Date.now();
+  const uniq = `${stamp}-${Math.random().toString(36).slice(2, 8)}`;
   const userEmail = `e2e-overview-${stamp}@x.com`;
   const [uc] = await api("POST", "/api/dashboard/auth/users", admin, {
     email: userEmail,
@@ -105,6 +107,46 @@ function isNonIncreasingDates(items, field) {
   });
   check("setup: e2e user-role login", uls === 200 && !!ulj.token, ulj);
   const user = ulj.token;
+
+  // ---- deterministic recent fixtures ---------------------------------------
+  // Created via the same APIs a user would use, so the associations are real.
+  const [ccS, ccJ] = await api("POST", "/api/dashboard/catalog/craft-categories", admin, {
+    name: `e2e-overview-craft-${uniq}`,
+  });
+  check("setup: e2e craft created", ccS === 201 && !!ccJ?.item?.id, { cc: ccS, ccJ });
+  const craftId = ccJ?.item?.id;
+
+  const [clS, clJ] = await api("POST", "/api/dashboard/clients", admin, {
+    name: `e2e-overview-client-${uniq}`,
+    phone: `0798${String(stamp).slice(-8)}${Math.floor(Math.random() * 90 + 10)}`,
+    password: "E2e-Overview!1x",
+  });
+  check("setup: e2e client created", clS === 201 && !!clJ?.client?.id, clJ);
+  const clientId = clJ?.client?.id;
+
+  const [pvS, pvJ] = await api("POST", "/api/dashboard/providers", admin, {
+    name: `e2e-overview-provider-${uniq}`,
+    phone: `0797${String(stamp).slice(-8)}${Math.floor(Math.random() * 90 + 10)}`,
+    password: "E2e-Overview!1x",
+    craftCategoryId: craftId,
+  });
+  check("setup: e2e provider created", pvS === 201 && !!pvJ?.item?.id, { pv: pvS, pvJ });
+  const providerId = pvJ?.item?.id;
+
+  const [rqS, rqJ] = await api("POST", "/api/dashboard/requests", admin, {
+    clientId,
+    providerId,
+    note: `e2e-overview-${uniq}`,
+  });
+  check(
+    "setup: e2e order created with associated client/provider",
+    rqS === 201 &&
+      rqJ?.item?.id &&
+      rqJ?.item?.clientId === clientId &&
+      rqJ?.item?.providerId === providerId,
+    rqJ
+  );
+  const orderId = rqJ?.item?.id;
 
   // ---- 1) authentication ----------------------------------------------------
   const [u1, u1j] = await api("GET", "/api/dashboard/overview", null);
@@ -266,11 +308,29 @@ function isNonIncreasingDates(items, field) {
   );
 
   // ---- 12) recent list field allow-list / PII -------------------------------
-  const recentOrder = overview.orders.recent[0] || {};
+  // Assert against the fixtures created by this suite. If they are missing from
+  // `recent`, the presence checks below fail instead of silently inspecting an
+  // unrelated record from a developer's local database.
+  const recentOrders = overview.orders?.recent || [];
+  const recentClients = overview.clients?.recent || [];
+  const recentProviders = overview.providers?.recent || [];
+
+  const e2eRecentOrder = recentOrders.find((x) => x.id === orderId);
+  check(
+    "orders.recent contains the e2e order fixture",
+    !!e2eRecentOrder,
+    { orderId, recentIds: recentOrders.map((x) => x.id) }
+  );
+  const recentOrder = e2eRecentOrder || recentOrders[0] || {};
   check(
     "order recent has only allowed fields",
     Object.keys(recentOrder).sort().join(",") === "client,createdAt,id,provider,status",
     Object.keys(recentOrder)
+  );
+  check(
+    "e2e order recent has the fixture client/provider ids",
+    recentOrder.client?.id === clientId && recentOrder.provider?.id === providerId,
+    { client: recentOrder.client, provider: recentOrder.provider, clientId, providerId }
   );
   if (recentOrder.client) {
     check(
@@ -286,13 +346,27 @@ function isNonIncreasingDates(items, field) {
       Object.keys(recentOrder.provider)
     );
   }
-  const recentClient = overview.clients.recent[0] || {};
+
+  const e2eRecentClient = recentClients.find((x) => x.id === clientId);
+  check(
+    "clients.recent contains the e2e client fixture",
+    !!e2eRecentClient,
+    { clientId, recentIds: recentClients.map((x) => x.id) }
+  );
+  const recentClient = e2eRecentClient || recentClients[0] || {};
   check(
     "client recent has only id+name+createdAt",
     Object.keys(recentClient).sort().join(",") === "createdAt,id,name",
     Object.keys(recentClient)
   );
-  const recentProvider = overview.providers.recent[0] || {};
+
+  const e2eRecentProvider = recentProviders.find((x) => x.id === providerId);
+  check(
+    "providers.recent contains the e2e provider fixture",
+    !!e2eRecentProvider,
+    { providerId, recentIds: recentProviders.map((x) => x.id) }
+  );
+  const recentProvider = e2eRecentProvider || recentProviders[0] || {};
   check(
     "provider recent has only id+name+status+createdAt",
     Object.keys(recentProvider).sort().join(",") === "createdAt,id,name,status",
@@ -308,7 +382,24 @@ function isNonIncreasingDates(items, field) {
   // ---- 13) generatedAt present ---------------------------------------------
   check("generatedAt is present", typeof overview.generatedAt === "string" && overview.generatedAt.length > 0);
 
-  // ---- cleanup --------------------------------------------------------------
+  // ---- cleanup (FK-safe: order -> provider -> client -> craft -> user) ------
+  if (orderId) {
+    const [dr] = await api("DELETE", `/api/dashboard/requests/${orderId}`, admin);
+    check("cleanup: e2e order deleted", dr === 200 || dr === 204, dr);
+  }
+  if (providerId) {
+    const [dp] = await api("DELETE", `/api/dashboard/providers/${providerId}`, admin);
+    check("cleanup: e2e provider deleted", dp === 200 || dp === 204, dp);
+  }
+  if (clientId) {
+    const [dc] = await api("DELETE", `/api/dashboard/clients/${clientId}`, admin);
+    check("cleanup: e2e client deleted", dc === 200 || dc === 204, dc);
+  }
+  if (craftId) {
+    const [dk] = await api("DELETE", `/api/dashboard/catalog/craft-categories/${craftId}`, admin);
+    check("cleanup: e2e craft deleted", dk === 200 || dk === 204, dk);
+  }
+
   const [ul, ulbody] = await api("GET", `/api/dashboard/auth/users?q=${encodeURIComponent(userEmail)}`, admin);
   const uid = ul === 200 ? (ulbody?.items || []).find((u) => u.email === userEmail)?.id : null;
   if (uid) {

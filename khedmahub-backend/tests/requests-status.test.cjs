@@ -58,7 +58,19 @@ const ALL_STATUSES = [
   "cancelled",
 ];
 
+const mysql = require(path.join(__dirname, "..", "node_modules/mysql2/promise"));
+async function db() {
+  return mysql.createConnection({
+    host: process.env.DB_HOST || "127.0.0.1",
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+    database: process.env.DB_NAME || "dakrory_backend",
+  });
+}
+
 (async () => {
+  const d = await db();
   // ---- setup: admin login + isolated e2e craft/client/provider/request -----
   const [ls, lj] = await api("POST", "/api/dashboard/auth/login", null, {
     email: "admin@example.com",
@@ -68,25 +80,26 @@ const ALL_STATUSES = [
   const admin = lj.token;
 
   const stamp = Date.now();
+  const uniq = `${stamp}-${Math.random().toString(36).slice(2, 8)}`;
 
   // isolated craft category (existing categories may vary across environments)
   const [ccS, ccJ] = await api("POST", "/api/dashboard/catalog/craft-categories", admin, {
-    name: `e2e-status-craft-${stamp}`,
+    name: `e2e-status-craft-${uniq}`,
   });
   check("setup: e2e craft created", ccS === 201 && !!ccJ?.item?.id, { cc: ccS, ccJ });
   const craftId = ccJ?.item?.id;
 
   const [clS, clJ] = await api("POST", "/api/dashboard/clients", admin, {
-    name: `e2e-status-client-${stamp}`,
-    phone: `0798${String(stamp).slice(-6)}`,
+    name: `e2e-status-client-${uniq}`,
+    phone: `0798${String(stamp).slice(-8)}${Math.floor(Math.random() * 90 + 10)}`,
     password: "E2e-Status!1x",
   });
   check("setup: e2e client created", clS === 201 && !!clJ?.client?.id, clJ);
   const clientId = clJ?.client?.id;
 
   const [pvS, pvJ] = await api("POST", "/api/dashboard/providers", admin, {
-    name: `e2e-status-prov-${stamp}`,
-    phone: `0797${String(stamp).slice(-6)}`,
+    name: `e2e-status-prov-${uniq}`,
+    phone: `0797${String(stamp).slice(-8)}${Math.floor(Math.random() * 90 + 10)}`,
     password: "E2e-Status!1x",
     craftCategoryId: craftId,
   });
@@ -96,10 +109,22 @@ const ALL_STATUSES = [
   const [rqS, rqJ] = await api("POST", "/api/dashboard/requests", admin, {
     clientId,
     providerId,
-    note: `e2e-status-${stamp}`,
+    note: `e2e-status-${uniq}`,
   });
   check("setup: e2e request created (pending)", rqS === 201 && rqJ?.item?.status === "pending", rqJ);
   const requestId = rqJ?.item?.id;
+
+  // The remaining five statuses are not dashboard-settable, so the fixtures are
+  // inserted directly with valid model defaults (price=0, priceOfferStatus=none).
+  const requestIdsByStatus = { pending: requestId };
+  for (const s of ALL_STATUSES.filter((status) => status !== "pending")) {
+    const [ins] = await d.query(
+      "INSERT INTO service_requests (clientId, providerId, note, status, price, priceOfferStatus, createdAt, updatedAt) VALUES (?, ?, ?, ?, 0, 'none', NOW(), NOW())",
+      [clientId, providerId, `e2e-status-${uniq}-${s}`, s]
+    );
+    check(`setup: e2e request created (${s})`, ins.affectedRows === 1, ins);
+    requestIdsByStatus[s] = ins.insertId;
+  }
 
   // ---- stats: all six statuses, DB-driven total ----------------------------
   const [stS, stJ] = await api("GET", "/api/dashboard/requests/stats", admin);
@@ -130,10 +155,14 @@ const ALL_STATUSES = [
   for (const s of ALL_STATUSES) {
     const [fs, fj] = await api("GET", `/api/dashboard/requests?status=${s}`, admin);
     const items = fj?.items || [];
+    const expectedId = requestIdsByStatus[s];
     check(
       `filter: status=${s} -> 200 and only that status`,
-      fs === 200 && items.length > 0 && items.every((it) => it.status === s),
-      { status: fs, count: items.length }
+      fs === 200 &&
+        items.length > 0 &&
+        items.some((it) => it.id === expectedId) &&
+        items.every((it) => it.status === s),
+      { status: fs, count: items.length, expectedId }
     );
   }
 
@@ -175,20 +204,16 @@ const ALL_STATUSES = [
     st2J
   );
 
-  // ---- cleanup (FK-safe: request -> provider -> client -> craft) ------------
-  await api("DELETE", `/api/dashboard/requests/${requestId}`, admin);
+  // ---- cleanup (FK-safe: requests -> provider -> client -> craft) -----------
+  const fixtureIds = ALL_STATUSES.map((s) => requestIdsByStatus[s]).filter(Boolean);
+  if (fixtureIds.length) {
+    const placeholders = fixtureIds.map(() => "?").join(",");
+    const [del] = await d.query(`DELETE FROM service_requests WHERE id IN (${placeholders})`, fixtureIds);
+    check(`cleanup: ${fixtureIds.length} e2e requests deleted`, del.affectedRows === fixtureIds.length, del.affectedRows);
+  }
   await api("DELETE", `/api/dashboard/providers/${providerId}`, admin);
   await api("DELETE", `/api/dashboard/clients/${clientId}`, admin);
   await api("DELETE", `/api/dashboard/catalog/craft-categories/${craftId}`, admin);
-
-  const mysql = require(path.join(__dirname, "..", "node_modules/mysql2/promise"));
-  const d = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: +process.env.DB_PORT,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME,
-  });
   const [residual] = await d.query(
     "SELECT (SELECT COUNT(*) FROM service_requests WHERE note LIKE 'e2e-status-%') + (SELECT COUNT(*) FROM providers WHERE name LIKE 'e2e-status-%') + (SELECT COUNT(*) FROM clients WHERE name LIKE 'e2e-status-%') + (SELECT COUNT(*) FROM craft_categories WHERE name LIKE 'e2e-status-%') AS leftover"
   );

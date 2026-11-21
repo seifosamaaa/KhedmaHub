@@ -27,6 +27,16 @@ router.post(
   "/",
   asyncHandler(c.createRequest)
 );
+// Administrative full edit. Distinct from the workflow transition route below.
+router.patch(
+  "/:id",
+  asyncHandler(c.updateRequest)
+);
+// Note-only edit; status remains governed by the dedicated transition route.
+router.patch(
+  "/:id/note",
+  asyncHandler(c.updateNote)
+);
 router.patch(
   "/:id/status",
   asyncHandler(c.setStatus)

@@ -74,6 +74,124 @@ exports.deleteClient = async (req, res) => {
   res.json({ ok: true });
 };
 
+/** Strict positive integer for path params. */
+function toId(v) {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+function cleanString(value, max) {
+  const text = String(value ?? '').trim();
+  if (!text) return { ok: false, value: null };
+  if (text.length > max) return { ok: false, value: null };
+  return { ok: true, value: text };
+}
+
+function cleanOptionalString(value, max) {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  const text = String(value).trim();
+  if (text.length > max) return { ok: false, value: null };
+  return { ok: true, value: text || null };
+}
+
+function cleanCoordinate(value, min, max) {
+  if (value === undefined || value === null || value === '') return { ok: true, value: null };
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) return { ok: false, value: null };
+  return { ok: true, value: n };
+}
+
+function serializeClient(client) {
+  return {
+    id: client.id,
+    name: client.name,
+    phone: client.phone,
+    area: client.area,
+    address: client.address,
+    lat: client.lat,
+    lng: client.lng,
+    createdAt: client.createdAt,
+    updatedAt: client.updatedAt,
+  };
+}
+
+/**
+ * PATCH /api/dashboard/clients/:id
+ *
+ * Editable fields are explicitly allowlisted. Credentials, ratings, ids and
+ * timestamps are never accepted from the request body.
+ */
+exports.updateClient = async (req, res) => {
+  const id = toId(req.params.id);
+  if (!id) return res.status(400).json({ message: 'Invalid id' });
+
+  const client = await Client.findByPk(id);
+  if (!client) return res.status(404).json({ message: 'Client not found' });
+
+  const body = req.body || {};
+  const allowed = ['name', 'phone', 'area', 'address', 'lat', 'lng'];
+  const supplied = allowed.filter((field) => Object.prototype.hasOwnProperty.call(body, field));
+  if (supplied.length === 0) {
+    return res.status(400).json({ message: 'No fields to update' });
+  }
+
+  const patch = {};
+
+  if (supplied.includes('name')) {
+    const parsed = cleanString(body.name, 120);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid name' });
+    patch.name = parsed.value;
+  }
+
+  if (supplied.includes('phone')) {
+    const parsed = cleanString(body.phone, 30);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid phone' });
+    patch.phone = parsed.value;
+  }
+
+  if (supplied.includes('area')) {
+    const parsed = cleanOptionalString(body.area, 120);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid area' });
+    patch.area = parsed.value;
+  }
+
+  if (supplied.includes('address')) {
+    const parsed = cleanOptionalString(body.address, 255);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid address' });
+    patch.address = parsed.value;
+  }
+
+  if (supplied.includes('lat')) {
+    const parsed = cleanCoordinate(body.lat, -90, 90);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid lat' });
+    patch.lat = parsed.value;
+  }
+
+  if (supplied.includes('lng')) {
+    const parsed = cleanCoordinate(body.lng, -180, 180);
+    if (!parsed.ok) return res.status(400).json({ message: 'Invalid lng' });
+    patch.lng = parsed.value;
+  }
+
+  if (patch.phone !== undefined) {
+    const conflict = await Client.findOne({
+      where: { phone: patch.phone, id: { [Op.ne]: id } },
+      attributes: ['id'],
+    });
+    if (conflict) return res.status(409).json({ message: 'Phone already exists' });
+  }
+
+  try {
+    await client.update(patch);
+    return res.json({ client: serializeClient(client) });
+  } catch (err) {
+    if (err?.name === 'SequelizeUniqueConstraintError') {
+      return res.status(409).json({ message: 'Phone already exists' });
+    }
+    throw err;
+  }
+};
+
 exports.createClient = async (req, res) => {
   const name = String(req.body.name || "").trim();
   const phone = String(req.body.phone || "").trim();

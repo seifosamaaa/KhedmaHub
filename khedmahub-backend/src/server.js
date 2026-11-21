@@ -11,6 +11,10 @@ require("dotenv").config();
 const app = require("./app");
 const { sequelize } = require("./models");
 const { runAutoSeed } = require("./seed");
+const {
+  checkOrderNumberSchema,
+  formatPreflightError,
+} = require("./config/schemaPreflight");
 
 const PORT = process.env.PORT || 4000;
 const isProduction = String(process.env.NODE_ENV).toLowerCase() === "production";
@@ -45,6 +49,15 @@ if (isProduction && String(process.env.AUTO_SEED).toLowerCase() === "true") {
 async function start() {
   try {
     await sequelize.authenticate();
+
+    // Order-number schema preflight: fail early with an actionable message
+    // instead of letting sync() try to create the unique index on a table that
+    // has no `orderNumber` column (ER_KEY_COLUMN_DOES_NOT_EXIST).
+    const schema = await checkOrderNumberSchema(sequelize);
+    if (!schema.ok) {
+      console.error("❌ " + formatPreflightError(schema));
+      process.exit(1);
+    }
 
     // Schema drift via sync({ alter }) is a dev convenience only. In production
     // it is forcibly ignored — use migrations instead.

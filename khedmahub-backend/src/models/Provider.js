@@ -29,7 +29,9 @@ module.exports = (sequelize) => {
       ratingAvg: { type: DataTypes.FLOAT, allowNull: false, defaultValue: 0 },
       ratingCount: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 
-      
+      // Admin-managed display value only. Genuine provider_reviews aggregates
+      // above are never modified by dashboard edits.
+      adminRatingOverride: { type: DataTypes.DECIMAL(3, 2), allowNull: true },
 
       status: {
         type: DataTypes.ENUM("pending", "active", "rejected"),

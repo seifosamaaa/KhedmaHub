@@ -45,6 +45,51 @@ function normalizeStatus(st) {
   return null;
 }
 
+function requiredText(value, max, label) {
+  const text = String(value ?? "").trim();
+  if (!text || text.length > max) {
+    return { ok: false, message: `${label} is invalid` };
+  }
+  return { ok: true, value: text };
+}
+
+function optionalText(value, max, label) {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  const text = String(value).trim();
+  if (text.length > max) return { ok: false, message: `${label} is invalid` };
+  return { ok: true, value: text || null };
+}
+
+function optionalCoordinate(value, min, max, label) {
+  if (value === undefined || value === null || value === "") return { ok: true, value: null };
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < min || n > max) {
+    return { ok: false, message: `${label} is invalid` };
+  }
+  return { ok: true, value: n };
+}
+
+function optionalWorkTime(value, label) {
+  if (value === undefined || value === null || value === "") return { ok: true, value: null };
+  const text = String(value).trim();
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(text)) {
+    return { ok: false, message: `${label} must use HH:MM` };
+  }
+  return { ok: true, value: text };
+}
+
+/** Admin display override/fallback: 0..5 in half-star steps, null clears it. Never touches review rows. */
+function optionalAdminRating(value) {
+  if (value === undefined || value === null || value === "") {
+    return { ok: true, value: null };
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 5 || !Number.isInteger(n * 2)) {
+    return { ok: false, message: "adminRatingOverride must be between 0 and 5 in half-star increments" };
+  }
+  return { ok: true, value: Math.round(n * 100) / 100 };
+}
+
 // Never include passwordHash or identity documents in general provider responses.
 function buildProviderIncludes() {
   return [
@@ -291,19 +336,13 @@ exports.listProviders = async (req, res, next) => {
 // =====================
 exports.createProvider = async (req, res, next) => {
   try {
-    const name = String(req.body?.name || "").trim();
-    const phone = String(req.body?.phone || "").trim();
-    const password = String(req.body?.password || "");
+    const body = req.body || {};
+    const name = requiredText(body.name, 120, "name");
+    const phone = requiredText(body.phone, 30, "phone");
+    const password = String(body.password || "");
 
-    const craftCategoryId = toPositiveInt(req.body?.craftCategoryId);
-
-    if (!name) {
-      return res.status(400).json({ message: "name is required" });
-    }
-
-    if (!phone) {
-      return res.status(400).json({ message: "phone is required" });
-    }
+    if (!name.ok) return res.status(400).json({ message: name.message });
+    if (!phone.ok) return res.status(400).json({ message: phone.message });
 
     if (!password.trim()) {
       return res.status(400).json({ message: "password is required" });
@@ -314,20 +353,40 @@ exports.createProvider = async (req, res, next) => {
       return res.status(400).json({ message: passwordPolicyMessage(policy.errors) });
     }
 
+    const craftCategoryId = toPositiveInt(body.craftCategoryId);
     if (!craftCategoryId) {
       return res.status(400).json({
         message: "craftCategoryId is required",
       });
     }
 
-    const craft = await CraftCategory.findByPk(craftCategoryId);
+    const craft = await CraftCategory.findByPk(craftCategoryId, { attributes: ["id"] });
     if (!craft) {
       return res.status(404).json({
         message: "Craft category not found",
       });
     }
 
-    const existsPhone = await Provider.findOne({ where: { phone } });
+    // Explicit allowlist. Status, blocking, credentials, ratings and ids are
+    // always controlled by the backend.
+    const area = optionalText(body.area, 120, "area");
+    const address = optionalText(body.address, 255, "address");
+    const lat = optionalCoordinate(body.lat, -90, 90, "lat");
+    const lng = optionalCoordinate(body.lng, -180, 180, "lng");
+    const workFrom = optionalWorkTime(body.workFrom, "workFrom");
+    const workTo = optionalWorkTime(body.workTo, "workTo");
+
+    for (const parsed of [area, address, lat, lng, workFrom, workTo]) {
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+    }
+    if (workFrom.value && workTo.value && String(workFrom.value) > String(workTo.value)) {
+      return res.status(400).json({ message: "workFrom must be before workTo" });
+    }
+
+    const existsPhone = await Provider.findOne({
+      where: { phone: phone.value },
+      attributes: ["id"],
+    });
     if (existsPhone) {
       return res.status(409).json({
         message: "Phone already exists",
@@ -337,16 +396,16 @@ exports.createProvider = async (req, res, next) => {
     const passwordHash = await hashPassword(password);
 
     const item = await Provider.create({
-      name,
-      phone,
+      name: name.value,
+      phone: phone.value,
       passwordHash,
       craftCategoryId,
-      area: req.body?.area || null,
-      address: req.body?.address || null,
-      lat: req.body?.lat ?? null,
-      lng: req.body?.lng ?? null,
-      workFrom: req.body?.workFrom || null,
-      workTo: req.body?.workTo || null,
+      area: area.value,
+      address: address.value,
+      lat: lat.value,
+      lng: lng.value,
+      workFrom: workFrom.value,
+      workTo: workTo.value,
       status: "pending",
       isActive: false,
       isBlocked: false,
@@ -357,6 +416,168 @@ exports.createProvider = async (req, res, next) => {
     return res.status(201).json({
       item: serializeProvider(item),
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// =====================
+// Providers (Update)
+// =====================
+/**
+ * PATCH /api/dashboard/providers/:id
+ *
+ * Profile/business fields plus the controlled status and admin display rating
+ * may be edited here. Blocking, credentials, genuine ratings, ids and
+ * timestamps are intentionally excluded. isActive is derived from status.
+ */
+exports.updateProvider = async (req, res, next) => {
+  try {
+    const id = toPositiveInt(req.params.id);
+    if (!id) {
+      return res.status(400).json({ message: "Invalid provider id." });
+    }
+
+    const provider = await Provider.findByPk(id, {
+      attributes: { exclude: ["passwordHash"] },
+    });
+    if (!provider) {
+      return res.status(404).json({ message: "Provider not found." });
+    }
+
+    const body = req.body || {};
+    const allowed = [
+      "name",
+      "phone",
+      "craftCategoryId",
+      "area",
+      "address",
+      "lat",
+      "lng",
+      "workFrom",
+      "workTo",
+      "status",
+      "adminRatingOverride",
+    ];
+    const supplied = allowed.filter((field) =>
+      Object.prototype.hasOwnProperty.call(body, field)
+    );
+    if (supplied.length === 0) {
+      return res.status(400).json({ message: "No fields to update" });
+    }
+
+    const patch = {};
+
+    if (supplied.includes("name")) {
+      const parsed = requiredText(body.name, 120, "name");
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch.name = parsed.value;
+    }
+
+    if (supplied.includes("phone")) {
+      const parsed = requiredText(body.phone, 30, "phone");
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch.phone = parsed.value;
+    }
+
+    if (supplied.includes("craftCategoryId")) {
+      const craftCategoryId = toPositiveInt(body.craftCategoryId);
+      if (!craftCategoryId) {
+        return res.status(400).json({ message: "Invalid craftCategoryId." });
+      }
+      const craft = await CraftCategory.findByPk(craftCategoryId, {
+        attributes: ["id"],
+      });
+      if (!craft) {
+        return res.status(404).json({ message: "Craft category not found." });
+      }
+      patch.craftCategoryId = craftCategoryId;
+    }
+
+    for (const [field, max] of [
+      ["area", 120],
+      ["address", 255],
+    ]) {
+      if (!supplied.includes(field)) continue;
+      const parsed = optionalText(body[field], max, field);
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch[field] = parsed.value;
+    }
+
+    for (const [field, min, max] of [
+      ["lat", -90, 90],
+      ["lng", -180, 180],
+    ]) {
+      if (!supplied.includes(field)) continue;
+      const parsed = optionalCoordinate(body[field], min, max, field);
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch[field] = parsed.value;
+    }
+
+    for (const field of ["workFrom", "workTo"]) {
+      if (!supplied.includes(field)) continue;
+      const parsed = optionalWorkTime(body[field], field);
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch[field] = parsed.value;
+    }
+
+    if (supplied.includes("status")) {
+      const status = normalizeStatus(body.status);
+      if (!status) {
+        return res.status(400).json({ message: "status must be pending, active or rejected" });
+      }
+      patch.status = status;
+      // Keep the legacy activation flag consistent with the canonical status.
+      // Blocking remains an independent, dedicated action.
+      patch.isActive = status === "active";
+    }
+
+    if (supplied.includes("adminRatingOverride")) {
+      const parsed = optionalAdminRating(body.adminRatingOverride);
+      if (!parsed.ok) return res.status(400).json({ message: parsed.message });
+      patch.adminRatingOverride = parsed.value;
+    }
+
+    if (
+      patch.workFrom &&
+      patch.workTo &&
+      (supplied.includes("workFrom") || supplied.includes("workTo"))
+    ) {
+      const workFrom = patch.workFrom ?? provider.workFrom;
+      const workTo = patch.workTo ?? provider.workTo;
+      if (workFrom && workTo && String(workFrom) > String(workTo)) {
+        return res.status(400).json({ message: "workFrom must be before workTo" });
+      }
+    }
+
+    if (patch.phone !== undefined) {
+      const conflict = await Provider.findOne({
+        where: { phone: patch.phone, id: { [Op.ne]: id } },
+        attributes: ["id"],
+      });
+      if (conflict) {
+        return res.status(409).json({ message: "Phone already exists" });
+      }
+    }
+
+    try {
+      await provider.update(patch);
+    } catch (err) {
+      if (err?.name === "SequelizeUniqueConstraintError") {
+        return res.status(409).json({ message: "Phone already exists" });
+      }
+      if (err?.name === "SequelizeForeignKeyConstraintError") {
+        return res.status(400).json({ message: "Craft category not found." });
+      }
+      throw err;
+    }
+
+    const updated = await Provider.findByPk(id, {
+      attributes: { exclude: ["passwordHash"] },
+      include: buildProviderIncludes(),
+    });
+
+    return res.json({ item: serializeProvider(updated) });
   } catch (err) {
     next(err);
   }

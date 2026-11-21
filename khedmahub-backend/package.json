@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "test": "node tests/startup-config.test.cjs && node tests/overview.test.cjs && node tests/dashboard-filters.test.cjs && node tests/search.test.cjs && node tests/requests-status.test.cjs && node tests/auth-recovery.test.cjs"
+    "db:migrate": "node scripts/migrate.cjs",
+    "test:migration": "node tests/order-number-migration.test.cjs",
+    "test": "node scripts/test-all.cjs"
   },
   "keywords": [],
   "author": "",

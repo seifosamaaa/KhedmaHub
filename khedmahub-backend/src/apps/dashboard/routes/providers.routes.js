@@ -53,6 +53,13 @@ router.post(
   asyncHandler(c.createProvider)
 );
 
+// Profile edits use an explicit allowlist in the controller; dedicated
+// status/blocking actions below remain the only way to change those fields.
+router.patch(
+  "/:id",
+  asyncHandler(c.updateProvider)
+);
+
 router.post(
   "/:id/approve",
   asyncHandler(c.approveProvider)

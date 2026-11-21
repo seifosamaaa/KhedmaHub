@@ -10,6 +10,11 @@ module.exports = (sequelize) => {
     "ServiceRequest",
     {
       id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+
+      // Stable, backend-generated business reference. It is derived from the
+      // immutable primary key after insert and is never accepted from clients.
+      orderNumber: { type: DataTypes.STRING(32), allowNull: true },
+
       clientId: { type: DataTypes.INTEGER, allowNull: false },
       providerId: { type: DataTypes.INTEGER, allowNull: false },
 
@@ -48,6 +53,11 @@ module.exports = (sequelize) => {
       tableName: "service_requests",
       timestamps: true,
       indexes: [
+        {
+          name: "service_requests_order_number_unique",
+          unique: true,
+          fields: ["orderNumber"],
+        },
         { fields: ["status"] },
         { fields: ["clientId", "status"] },
         { fields: ["providerId", "status"] },

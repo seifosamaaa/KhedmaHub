@@ -1,5 +1,6 @@
 const { Op, Sequelize } = require("sequelize");
 const {
+  sequelize,
   ServiceRequest,
   Client,
   Provider,
@@ -16,15 +17,43 @@ const {
  */
 const REQUEST_ATTRS = [
   "id",
+  "orderNumber",
   "clientId",
   "providerId",
   "note",
   "status",
+  "price",
+  "priceOfferStatus",
   "createdAt",
   "updatedAt",
   "acceptedAt",
   "rejectedAt",
+  "cancelledAt",
+  "providerCompletedAt",
+  "clientConfirmedAt",
+  "completedAt",
 ];
+
+/**
+ * Explicit allowlists for administrative order writes. Anything else in the
+ * request body is rejected — never assigned to the model.
+ */
+const CREATE_ORDER_FIELDS = new Set([
+  "clientId",
+  "providerId",
+  "craftCategoryId",
+  "status",
+  "price",
+  "note",
+]);
+const UPDATE_ORDER_FIELDS = new Set([
+  "clientId",
+  "providerId",
+  "craftCategoryId",
+  "status",
+  "price",
+  "note",
+]);
 
 /**
  * Dashboard allowed statuses — ALL six values of the service_requests enum.
@@ -56,6 +85,119 @@ function toStr(v) {
 function toId(v) {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** Reject any client-supplied key outside the explicit allowlist. */
+function unknownFields(body, allowed) {
+  return Object.keys(body || {}).filter((key) => !allowed.has(key));
+}
+
+/** Strict non-negative integer price (the DB column is INTEGER). */
+function toPrice(v) {
+  if (v === undefined) return { ok: true, value: 0 };
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 1000000000) {
+    return { ok: false, message: "price must be a non-negative integer" };
+  }
+  return { ok: true, value: n };
+}
+
+/** Strict optional note with the same limit as the existing note route. */
+function toNote(v, fallback = null) {
+  if (v === undefined) return { ok: true, value: fallback };
+  if (v !== null && typeof v !== "string") {
+    return { ok: false, message: "note must be a string or null" };
+  }
+  if (typeof v === "string" && v.length > 2000) {
+    return { ok: false, message: "note is too long" };
+  }
+  return { ok: true, value: typeof v === "string" ? v.trim() : null };
+}
+
+/**
+ * Keep status metadata consistent for administrative writes. Every status
+ * timestamp is assigned explicitly so a manual override can never leave a
+ * stale decision/completion value behind.
+ */
+function statusTimestampPatch(status, now, previous = {}) {
+  const prev = (key) => previous[key] || null;
+  const empty = {
+    acceptedAt: null,
+    rejectedAt: null,
+    cancelledAt: null,
+    providerCompletedAt: null,
+    clientConfirmedAt: null,
+    completedAt: null,
+  };
+
+  switch (status) {
+    case "pending":
+      return { ...empty };
+    case "accepted":
+      return { ...empty, acceptedAt: prev("acceptedAt") || now };
+    case "rejected":
+      return { ...empty, rejectedAt: prev("rejectedAt") || now };
+    case "awaiting_client_confirmation":
+      return {
+        ...empty,
+        acceptedAt: prev("acceptedAt") || now,
+        providerCompletedAt: now,
+      };
+    case "completed":
+      return {
+        ...empty,
+        acceptedAt: prev("acceptedAt") || now,
+        providerCompletedAt: prev("providerCompletedAt") || now,
+        clientConfirmedAt: now,
+        completedAt: now,
+      };
+    case "cancelled":
+      return {
+        ...empty,
+        acceptedAt: prev("acceptedAt"),
+        rejectedAt: prev("rejectedAt"),
+        cancelledAt: now,
+      };
+    default:
+      return { ...empty };
+  }
+}
+
+/** Backend-only business reference, derived from the immutable primary key. */
+function formatOrderNumber(id) {
+  return `KH-${String(id).padStart(6, "0")}`;
+}
+
+/**
+ * Independently verify every selected relation. `craftCategoryId` is a
+ * validation context (the order stores only providerId); when supplied it
+ * must match the provider's own craft category.
+ */
+async function verifyOrderRelations(clientId, providerId, craftCategoryId, transaction) {
+  const options = { transaction };
+  const [client, provider, craft] = await Promise.all([
+    Client.findByPk(clientId, { attributes: ["id"], ...options }),
+    Provider.findByPk(providerId, {
+      attributes: ["id", "craftCategoryId"],
+      ...options,
+    }),
+    craftCategoryId
+      ? CraftCategory.findByPk(craftCategoryId, { attributes: ["id"], ...options })
+      : Promise.resolve(null),
+  ]);
+
+  if (!client) return { status: 404, message: "Client not found" };
+  if (!provider) return { status: 404, message: "Provider not found" };
+  if (craftCategoryId && !craft) {
+    return { status: 404, message: "Craft category not found" };
+  }
+  if (craftCategoryId && Number(provider.craftCategoryId) !== Number(craftCategoryId)) {
+    return {
+      status: 409,
+      message: "Provider does not belong to the selected craft category",
+    };
+  }
+  return { ok: true, provider };
 }
 
 async function loadFullItem(id) {
@@ -220,36 +362,224 @@ exports.getRequest = async (req, res) => {
 
 /**
  * POST /api/dashboard/requests
- * Body: { clientId, providerId, note? }
- * ✅ For Postman testing
+ * Body: { clientId, providerId, craftCategoryId?, status?, price?, note? }
+ *
+ * Administrative creation. The order number is generated here from the
+ * inserted primary key; it is never accepted from the client.
  */
 exports.createRequest = async (req, res) => {
-  const clientId = toInt(req.body?.clientId);
-  const providerId = toInt(req.body?.providerId);
-  const note = req.body?.note != null ? String(req.body.note) : null;
+  const body = req.body || {};
+  const unknown = unknownFields(body, CREATE_ORDER_FIELDS);
+  if (unknown.length) {
+    return res.status(400).json({ message: `Unsupported field(s): ${unknown.join(", ")}` });
+  }
+
+  const clientId = toId(body.clientId);
+  const providerId = toId(body.providerId);
+  const craftCategoryId =
+    body.craftCategoryId !== undefined && body.craftCategoryId !== null
+      ? toId(body.craftCategoryId)
+      : null;
 
   if (!clientId || !providerId) {
     return res.status(400).json({ message: "clientId and providerId are required" });
   }
+  if (body.craftCategoryId != null && !craftCategoryId) {
+    return res.status(400).json({ message: "craftCategoryId must be a positive integer" });
+  }
 
-  // verify relations exist (DX for Postman)
-  const [client, provider] = await Promise.all([
-    Client.findByPk(clientId, { attributes: ["id"] }),
-    Provider.findByPk(providerId, { attributes: ["id"] }),
-  ]);
+  const status = body.status !== undefined ? toStr(body.status) : "pending";
+  if (!isAllowedStatus(status)) {
+    return res.status(400).json({ message: "Invalid status" });
+  }
 
-  if (!client) return res.status(400).json({ message: "Client not found" });
-  if (!provider) return res.status(400).json({ message: "Provider not found" });
+  const price = toPrice(body.price);
+  if (!price.ok) return res.status(400).json({ message: price.message });
 
-  const created = await ServiceRequest.create({
-    clientId,
-    providerId,
-    note,
-    // status default is "pending" from model
-  });
+  const note = toNote(body.note);
+  if (!note.ok) return res.status(400).json({ message: note.message });
 
-  const item = await loadFullItem(created.id);
+  let createdId;
+  try {
+    createdId = await sequelize.transaction(async (transaction) => {
+      const relation = await verifyOrderRelations(
+        clientId,
+        providerId,
+        craftCategoryId,
+        transaction
+      );
+      if (!relation.ok) {
+        const err = new Error(relation.message);
+        err.statusCode = relation.status;
+        throw err;
+      }
+
+      const created = await ServiceRequest.create(
+        {
+          clientId,
+          providerId,
+          note: note.value,
+          status,
+          price: price.value,
+          ...statusTimestampPatch(status, new Date()),
+        },
+        { transaction }
+      );
+
+      await created.update({ orderNumber: formatOrderNumber(created.id) }, { transaction });
+      return created.id;
+    });
+  } catch (err) {
+    const code = err?.statusCode || 500;
+    return res.status(code).json({ message: err?.message || "Could not create order" });
+  }
+
+  const item = await loadFullItem(createdId);
   res.status(201).json({ item });
+};
+
+/**
+ * PATCH /api/dashboard/requests/:id
+ * Administrative full update. This is intentionally separate from the
+ * workflow /:id/status route so normal transition rules remain untouched.
+ *
+ * Body (all optional, but at least one required):
+ * { clientId, providerId, craftCategoryId, status, price, note }
+ */
+exports.updateRequest = async (req, res) => {
+  const id = toId(req.params.id);
+  if (!id) return res.status(400).json({ message: "Invalid request id" });
+
+  const body = req.body || {};
+  const unknown = unknownFields(body, UPDATE_ORDER_FIELDS);
+  if (unknown.length) {
+    return res.status(400).json({ message: `Unsupported field(s): ${unknown.join(", ")}` });
+  }
+  if (Object.keys(body).length === 0) {
+    return res.status(400).json({ message: "At least one editable field is required" });
+  }
+
+  const item = await ServiceRequest.findByPk(id);
+  if (!item) return res.status(404).json({ message: "Request not found" });
+
+  const patch = {};
+
+  if (Object.prototype.hasOwnProperty.call(body, "clientId")) {
+    const clientId = toId(body.clientId);
+    if (!clientId) return res.status(400).json({ message: "clientId must be a positive integer" });
+    patch.clientId = clientId;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "providerId")) {
+    const providerId = toId(body.providerId);
+    if (!providerId) {
+      return res.status(400).json({ message: "providerId must be a positive integer" });
+    }
+    patch.providerId = providerId;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "craftCategoryId")) {
+    if (body.craftCategoryId === null) {
+      return res.status(400).json({ message: "craftCategoryId must be a positive integer" });
+    }
+    const craftCategoryId = toId(body.craftCategoryId);
+    if (!craftCategoryId) {
+      return res.status(400).json({ message: "craftCategoryId must be a positive integer" });
+    }
+    // Validation context only — never persisted on the order.
+    patch.__craftCategoryId = craftCategoryId;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "status")) {
+    const status = toStr(body.status);
+    if (!isAllowedStatus(status)) return res.status(400).json({ message: "Invalid status" });
+    patch.status = status;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "price")) {
+    const price = toPrice(body.price);
+    if (!price.ok) return res.status(400).json({ message: price.message });
+    patch.price = price.value;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, "note")) {
+    const note = toNote(body.note, item.note);
+    if (!note.ok) return res.status(400).json({ message: note.message });
+    patch.note = note.value;
+  }
+
+  const craftCategoryId = Object.prototype.hasOwnProperty.call(patch, "__craftCategoryId")
+    ? patch.__craftCategoryId
+    : null;
+  delete patch.__craftCategoryId;
+
+  const finalClientId = patch.clientId ?? item.clientId;
+  const finalProviderId = patch.providerId ?? item.providerId;
+  const finalStatus = patch.status ?? item.status;
+
+  try {
+    await sequelize.transaction(async (transaction) => {
+      const relation = await verifyOrderRelations(
+        finalClientId,
+        finalProviderId,
+        craftCategoryId,
+        transaction
+      );
+      if (!relation.ok) {
+        const err = new Error(relation.message);
+        err.statusCode = relation.status;
+        throw err;
+      }
+
+      if (finalStatus !== item.status) {
+        Object.assign(
+          patch,
+          statusTimestampPatch(finalStatus, new Date(), item)
+        );
+      }
+
+      await item.update(patch, { transaction });
+    });
+  } catch (err) {
+    const code = err?.statusCode || 500;
+    return res.status(code).json({ message: err?.message || "Could not update order" });
+  }
+
+  const full = await loadFullItem(id);
+  res.json({ item: full });
+};
+
+/**
+ * PATCH /api/dashboard/requests/:id/note
+ * Body: { note: string|null }
+ *
+ * Note-only edit. IDs, ownership, timestamps, price and status are never
+ * accepted here; status changes must continue through /:id/status.
+ */
+exports.updateNote = async (req, res) => {
+  const id = toId(req.params.id);
+  if (!id) return res.status(400).json({ message: "Invalid request id" });
+
+  const body = req.body || {};
+  if (!Object.prototype.hasOwnProperty.call(body, "note")) {
+    return res.status(400).json({ message: "note is required" });
+  }
+
+  const note = body.note;
+  if (note !== null && typeof note !== "string") {
+    return res.status(400).json({ message: "note must be a string or null" });
+  }
+  if (typeof note === "string" && note.length > 2000) {
+    return res.status(400).json({ message: "note is too long" });
+  }
+
+  const item = await ServiceRequest.findByPk(id, { attributes: ["id"] });
+  if (!item) return res.status(404).json({ message: "Request not found" });
+
+  await ServiceRequest.update({ note: note === null ? null : note.trim() }, { where: { id } });
+
+  const full = await loadFullItem(id);
+  res.json({ item: full });
 };
 
 /**

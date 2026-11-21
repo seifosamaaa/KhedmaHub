@@ -7,6 +7,7 @@ const {
   getAllClients,
   deleteClient,
   createClient,
+  updateClient,
 } = require("../controllers/clients.controller");
 
 const router = Router();
@@ -24,6 +25,9 @@ router.get("/", asyncHandler(getAllClients));
 // Creating and deleting clients are available to all Dashboard users
 // (business data; Users Management is the only admin-only surface).
 router.post("/", asyncHandler(createClient));
+
+// Editing business data is available to every authenticated Dashboard user.
+router.patch("/:id", asyncHandler(updateClient));
 
 router.delete("/:id", asyncHandler(deleteClient));
 

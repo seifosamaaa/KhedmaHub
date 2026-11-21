@@ -1,0 +1,43 @@
+/* Craftsmen List refinements on top of the shared kh-* design system. */
+
+/* Action group stays together and is pinned to the physical right in both
+   directions. RTL flips the group to the visual start edge. */
+.providers-page-head .kh-page-actions {
+  margin-left: auto;
+}
+
+:host-context([dir='rtl']) .providers-page-head .kh-page-actions {
+  order: -1;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.providers-notice.kh-alert-success {
+  align-items: center;
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.kh-rating-source {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0.1rem 0.42rem;
+  border: 1px solid var(--kh-line);
+  border-radius: 999px;
+  background: var(--kh-surface-tint);
+  color: var(--kh-muted);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.kh-rating-source-admin {
+  border-color: var(--kh-warning-line);
+  background: var(--kh-warning-soft);
+  color: var(--kh-warning);
+}

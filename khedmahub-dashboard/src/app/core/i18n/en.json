@@ -166,6 +166,7 @@
     "delete": "Delete",
     "create": "Create",
     "update": "Update",
+    "saved": "Saved successfully.",
     "edit": "Edit",
     "actions": "Actions",
     "yes": "Yes",
@@ -243,6 +244,10 @@
     "listNoMatchesAction": "Clear filters",
     "validation": {
       "nameRequired": "Name is required",
+      "phoneRequired": "Phone is required",
+      "passwordRequired": "Password is required (max 72 characters).",
+      "textTooLong": "One of the text fields is too long.",
+      "coordinatesInvalid": "Latitude and longitude must be valid numbers.",
       "basePriceInvalid": "Base Price must be a valid number (>= 0)",
       "missingEditId": "Missing edit id"
     },
@@ -319,7 +324,34 @@
     "all": "All",
     "noResults": "No results",
     "newCategory": "New category",
+    "newProvider": "New Provider",
     "editCategory": "Edit category",
+    "editProvider": "Edit provider",
+    "editProviderHint": "Update profile, business details, status and the admin rating override. Blocking and genuine review aggregates are managed separately.",
+    "adminRatingOverride": "Admin rating override",
+    "adminRatingOverridePlaceholder": "e.g. 4.5",
+    "adminRatingOverrideHint": "Optional 0–5 value in half-star steps. Genuine review averages stay authoritative; this value is shown separately and used only when no reviews exist. No review records are changed.",
+    "ratingSourceAdmin": "Admin",
+    "ratingSourceReviews": "Reviews",
+    "ratingUnrated": "—",
+    "createProvider": {
+      "title": "New provider",
+      "hint": "Create a provider profile with an initial password. The new provider starts as pending and inactive.",
+      "passwordHint": "Use 8–72 characters with upper/lowercase letters, a number and a symbol.",
+      "submit": "Create provider",
+      "creating": "Creating...",
+      "success": "Provider created successfully."
+    },
+    "deleteProvider": {
+      "title": "Delete provider",
+      "hint": "Delete this provider profile. Historical requests or reviews will block deletion. Type the provider name to confirm.",
+      "confirmLabel": "Confirmation name",
+      "confirmPlaceholder": "Type the provider name exactly",
+      "required": "This field is required.",
+      "mismatch": "Name does not match the provider name.",
+      "deleting": "Deleting...",
+      "success": "Provider deleted successfully."
+    },
     "deleteCategory": "Delete category",
     "openList": "Open list",
     "nameLabel": "Name",
@@ -335,7 +367,9 @@
     "confirmDelete": "Are you sure you want to delete \"{name}\"?",
     "errors": {
       "nameRequired": "Name is required.",
-      "missingEditId": "Missing edit id."
+      "missingEditId": "Missing edit id.",
+      "statusInvalid": "Status must be pending, active or rejected.",
+      "ratingInvalid": "Admin rating override must be between 0 and 5."
     },
     "filtersTitle": "Filters",
     "resetFilters": "Reset filters",
@@ -401,6 +435,27 @@
     "areaPlaceholder": "e.g. Nasr City",
     "openMap": "Open map",
     "viewDetailsTitle": "Service details",
+    "newService": "New Service",
+    "editService": "Edit service",
+    "editServiceHint": "Update the public service details. Ratings are read-only.",
+    "editServiceSuccess": "Service updated successfully.",
+    "createService": {
+      "title": "New service",
+      "hint": "Create a public service entry and assign it to a catalog category.",
+      "submit": "Create service",
+      "creating": "Creating...",
+      "success": "Service created successfully."
+    },
+    "deleteService": {
+      "title": "Delete service",
+      "hint": "Delete this public service entry. Existing dependent records will block deletion. Type the service name to confirm.",
+      "confirmLabel": "Confirmation name",
+      "confirmPlaceholder": "Type the service name exactly",
+      "required": "This field is required.",
+      "mismatch": "Name does not match the service name.",
+      "deleting": "Deleting...",
+      "success": "Service deleted successfully."
+    },
     "table": {
       "area": "Area",
       "address": "Address",
@@ -428,6 +483,9 @@
     "confirmDelete": "Are you sure you want to delete ?",
     "errors": {
       "nameRequired": "Name is required.",
+      "categoryRequired": "A valid category is required.",
+      "timeInvalid": "Use HH:MM for work hours.",
+      "timeOrder": "Opening time must be before closing time.",
       "missingEditId": "Missing edit id."
     },
     "filtersTitle": "Filters",
@@ -462,6 +520,9 @@
     "subtitle": "All requests between clients and providers",
     "orders": "orders",
     "order": "Order",
+    "orderNumber": "Order Number",
+    "price": "Price",
+    "priceValue": "${{value}}",
     "client": "Client",
     "provider": "Provider",
     "all": "All",
@@ -473,19 +534,21 @@
     "sortNewest": "Newest",
     "sortOldest": "Oldest",
     "newOrder": "New order",
+    "addNew": "New Order",
     "resetFilters": "Reset filters",
-    "searchPlaceholder": "Search (id / client / provider / craft )",
+    "searchPlaceholder": "Search (order no. / id / client / provider / craft)",
     "noResults": "No orders yet",
     "note": "Note",
     "noNote": "—",
     "createdAt": "Created",
+    "updatedAt": "Updated",
     "stats": {
       "total": "Total orders"
     },
     "createTitle": "Create order",
     "createHint": "Create a new request (manual) by entering clientId and providerId.",
     "viewTitle": "Order details",
-    "viewHint": "View/edit the order and review history for client/provider.",
+    "viewHint": "View the order and review history for client/provider.",
     "editSection": "Quick edit",
     "accept": "Accept",
     "reject": "Reject",
@@ -496,15 +559,34 @@
       "pending": "Pending",
       "reject": "Reject"
     },
+    "errors": {
+      "invalidTransition": "This status change is not allowed for the current order status.",
+      "requiredFields": "Select a client, craft and provider, then enter a valid price.",
+      "relationConflict": "The selected provider does not belong to the selected craft."
+    },
     "timeline": {
       "title": "Status Timeline",
       "createdAt": "Created at",
       "acceptedAt": "Accepted at",
       "rejectedAt": "Rejected at"
     },
+    "create": {
+      "title": "Create Order",
+      "hint": "Choose existing client, craft and provider records. The order number is generated automatically.",
+      "success": "Order {{number}} created successfully."
+    },
     "edit": {
-      "title": "Edit Note",
-      "hint": "Update the order note (optional)."
+      "title": "Edit Order",
+      "hint": "Update the client, craft, provider, status, price or note. Significant status changes ask for confirmation.",
+      "currentStatus": "Current status",
+      "newStatus": "New status",
+      "selectStatus": "Select a new status",
+      "noTransitions": "This order has no further status changes available.",
+      "confirmTitle": "Confirm status change",
+      "confirmText": "Change order status from {{from}} to {{to}}?",
+      "saveChanges": "Save Changes",
+      "back": "Back",
+      "success": "Order updated successfully."
     },
     "fields": {
       "status": "Status",
@@ -513,12 +595,26 @@
       "rejectedAt": "Rejected at"
     },
     "form": {
-      "clientId": "Client ID",
-      "providerId": "Provider ID",
-      "clientIdPh": "e.g. 12",
-      "providerIdPh": "e.g. 55",
-      "notePh": "Write a note (optional)",
-      "requiredPositive": "Please enter a valid number > 0."
+      "newOrder": "New order",
+      "client": "Client",
+      "craft": "Craft",
+      "provider": "Provider",
+      "status": "Status",
+      "price": "Price",
+      "note": "Note",
+      "originalStatus": "Original status",
+      "selectClient": "Select a client",
+      "selectCraft": "Select a craft",
+      "selectProvider": "Select a provider",
+      "noClients": "No clients available.",
+      "noCrafts": "No crafts available.",
+      "noProviders": "No providers available for this craft.",
+      "confirmTitle": "Confirm status change",
+      "confirmCreateText": "Create this order with status {{to}}?",
+      "confirmEditText": "Change order status from {{from}} to {{to}}?",
+      "create": "Create Order",
+      "saveChanges": "Save Changes",
+      "back": "Back"
     },
     "history": {
       "client": "Client history",
@@ -619,7 +715,7 @@
   },
   "clients": {
     "title": "Clients",
-    "subtitle": "List registered clients and manage view/delete.",
+    "subtitle": "List registered clients and manage view/edit/delete.",
     "usersCountLabel": "clients",
     "searchPlaceholder": "Search by name or phone",
     "empty": "No results found.",
@@ -637,6 +733,7 @@
       "id": "ID",
       "name": "Name",
       "phone": "Phone",
+      "password": "Password",
       "area": "Area",
       "address": "Address",
       "location": "Location",
@@ -644,7 +741,9 @@
       "actions": "Actions"
     },
     "actions": {
+      "new": "New Client",
       "view": "View",
+      "edit": "Edit",
       "delete": "Delete",
       "close": "Close",
       "cancel": "Cancel"
@@ -652,6 +751,23 @@
     "viewModal": {
       "title": "Client details",
       "hint": "Client information overview."
+    },
+    "createModal": {
+      "title": "New client",
+      "hint": "Create a client account with an initial password. Name, phone and password are required.",
+      "passwordHint": "Use 8–72 characters with upper/lowercase letters, a number and a symbol.",
+      "submit": "Create client",
+      "creating": "Creating..."
+    },
+    "editModal": {
+      "title": "Edit client",
+      "hint": "Name, phone and location can be updated. Credentials are never changed here."
+    },
+    "create": {
+      "success": "Client created successfully."
+    },
+    "delete": {
+      "success": "Client deleted successfully."
     },
     "deleteModal": {
       "title": "Confirm delete",
@@ -667,7 +783,11 @@
     "errors": {
       "authMissing": "Missing dashboard token. Please login first.",
       "requestFailed": "Request failed. Please check console/server logs.",
-      "noClientSelected": "No client selected."
+      "noClientSelected": "No client selected.",
+      "nameRequired": "Name is required (max 120 characters).",
+      "phoneRequired": "Phone is required (max 30 characters).",
+      "passwordRequired": "An initial password is required (max 72 characters).",
+      "coordinatesInvalid": "Latitude and longitude must be valid numbers."
     },
     "filtersTitle": "Search filters",
     "emptyHint": "Try adjusting the search or reset the filters.",

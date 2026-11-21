@@ -1,26 +1,26 @@
-<div class="clients-page" [attr.dir]="dir()">
+<div class="kh-page clients-page" [attr.dir]="dir()">
   <!-- ================= Page header ================= -->
-  <header class="page-head">
-    <div class="page-head-copy">
-      <h1 id="clients-page-title" class="page-title">
+  <header class="kh-page-head clients-page-head">
+    <div class="kh-page-head-copy">
+      <h1 id="clients-page-title" class="kh-page-title">
         {{ tr('clients.title') }}
       </h1>
-      <p class="page-lede">
+      <p class="kh-page-lede">
         {{ tr('clients.subtitle') }}
       </p>
     </div>
 
-    <div class="page-head-actions">
-      <div class="segmented" role="group" [attr.aria-label]="tr('clients.sortGroupAria')">
-        <span class="segmented-label" aria-hidden="true">
+    <div class="kh-page-actions">
+      <div class="kh-segmented" role="group" [attr.aria-label]="tr('clients.sortGroupAria')">
+        <span class="kh-segmented-label" aria-hidden="true">
           {{ tr('providersPages.sortLabel') }}
         </span>
 
-        <div class="segmented-track">
+        <div class="kh-segmented-track">
           <button
             type="button"
-            class="segmented-btn"
-            [class.segmented-btn-active]="sort() === 'newest'"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'newest'"
             (click)="onChangeSort('newest')"
             [disabled]="loading()"
           >
@@ -29,8 +29,8 @@
 
           <button
             type="button"
-            class="segmented-btn"
-            [class.segmented-btn-active]="sort() === 'oldest'"
+            class="kh-segmented-btn"
+            [class.kh-segmented-btn-active]="sort() === 'oldest'"
             (click)="onChangeSort('oldest')"
             [disabled]="loading()"
           >
@@ -41,12 +41,22 @@
 
       <button
         type="button"
-        class="btn btn-ghost"
+        class="kh-btn"
         (click)="resetFilters()"
         [disabled]="loading()"
       >
         <i class="ri-refresh-line" aria-hidden="true"></i>
         {{ tr('servicesPages.resetFilters') }}
+      </button>
+
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary clients-add-btn"
+        (click)="openCreate()"
+        [disabled]="loading() || createSaving()"
+      >
+        <i class="ri-add-line" aria-hidden="true"></i>
+        {{ tr('clients.actions.new') }}
       </button>
     </div>
   </header>
@@ -70,6 +80,14 @@
     >
       {{ tr('common.retry') }}
     </button>
+  </div>
+
+  <!-- ================= Success feedback ================= -->
+  <div *ngIf="notice()" class="kh-alert kh-alert-success" role="status" aria-live="polite">
+    <span class="kh-alert-icon" aria-hidden="true">
+      <i class="ri-check-line"></i>
+    </span>
+    <div class="kh-alert-copy">{{ notice() }}</div>
   </div>
 
   <!-- ================= Filters ================= -->
@@ -281,6 +299,17 @@
 
               <button
                 type="button"
+                class="icon-btn icon-btn-primary"
+                (click)="openEdit(c)"
+                [disabled]="loading() || editSaving()"
+                [attr.aria-label]="tr('clients.actions.edit')"
+                [title]="tr('clients.actions.edit')"
+              >
+                <i class="ri-pencil-line" aria-hidden="true"></i>
+              </button>
+
+              <button
+                type="button"
                 class="icon-btn icon-btn-danger"
                 (click)="openDelete(c)"
                 [attr.aria-label]="tr('clients.actions.delete')"
@@ -368,6 +397,17 @@
             [title]="tr('clients.actions.view')"
           >
             <i class="ri-eye-line" aria-hidden="true"></i>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn icon-btn-primary"
+            (click)="openEdit(c)"
+            [disabled]="loading() || editSaving()"
+            [attr.aria-label]="tr('clients.actions.edit')"
+            [title]="tr('clients.actions.edit')"
+          >
+            <i class="ri-pencil-line" aria-hidden="true"></i>
           </button>
 
           <button
@@ -593,6 +633,187 @@
     </div>
   </div>
 
+  <!-- ================= Create modal ================= -->
+  <div *ngIf="createOpen()" class="modal-backdrop">
+    <div class="modal-overlay" (click)="closeCreate()"></div>
+
+    <div
+      #createPanel
+      class="modal-panel modal-panel-view"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      aria-labelledby="create-client-title"
+      aria-describedby="create-client-hint"
+      (click)="$event.stopPropagation()"
+      [khModalTrapActive]="createOpen()"
+      (khModalTrapClosed)="closeCreate()"
+    >
+      <div class="modal-head">
+        <div class="modal-head-copy">
+          <h2 id="create-client-title" class="modal-title">
+            {{ tr('clients.createModal.title') }}
+          </h2>
+          <p id="create-client-hint" class="modal-hint">
+            {{ tr('clients.createModal.hint') }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          (click)="closeCreate()"
+          [disabled]="createSaving()"
+          [attr.aria-label]="tr('common.close')"
+          [title]="tr('common.close')"
+        >
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="createError()" class="kh-alert kh-alert-danger" role="alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          {{ createError() }}
+        </div>
+
+        <div class="edit-fields">
+          <div class="field">
+            <label class="field-label" for="client-create-name">
+              {{ tr('clients.fields.name') }}
+            </label>
+            <input
+              #createNameInput
+              id="client-create-name"
+              type="text"
+              class="txt-input"
+              autocomplete="off"
+              [value]="createName()"
+              (input)="createName.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-create-phone">
+              {{ tr('clients.fields.phone') }}
+            </label>
+            <input
+              id="client-create-phone"
+              dir="ltr"
+              type="tel"
+              class="txt-input"
+              autocomplete="off"
+              [value]="createPhone()"
+              (input)="createPhone.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+
+          <div class="field field-span">
+            <label class="field-label" for="client-create-password">
+              {{ tr('clients.fields.password') }}
+            </label>
+            <input
+              id="client-create-password"
+              type="password"
+              class="txt-input"
+              autocomplete="new-password"
+              [value]="createPassword()"
+              (input)="createPassword.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+            <p class="field-hint">{{ tr('clients.createModal.passwordHint') }}</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-create-area">
+              {{ tr('clients.fields.area') }}
+            </label>
+            <input
+              id="client-create-area"
+              type="text"
+              class="txt-input"
+              [value]="createArea()"
+              (input)="createArea.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-create-address">
+              {{ tr('clients.fields.address') }}
+            </label>
+            <input
+              id="client-create-address"
+              type="text"
+              class="txt-input"
+              [value]="createAddress()"
+              (input)="createAddress.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-create-lat">Lat</label>
+            <input
+              id="client-create-lat"
+              dir="ltr"
+              type="number"
+              step="any"
+              class="txt-input"
+              [value]="createLat()"
+              (input)="createLat.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-create-lng">Lng</label>
+            <input
+              id="client-create-lng"
+              dir="ltr"
+              type="number"
+              step="any"
+              class="txt-input"
+              [value]="createLng()"
+              (input)="createLng.set($any($event.target).value)"
+              [disabled]="createSaving()"
+            />
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn"
+            (click)="closeCreate()"
+            [disabled]="createSaving()"
+          >
+            {{ tr('clients.actions.cancel') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="saveCreate()"
+            [disabled]="createSaving()"
+          >
+            <span *ngIf="!createSaving(); else savingCreateTpl">
+              {{ tr('clients.createModal.submit') }}
+            </span>
+            <ng-template #savingCreateTpl>
+              <span class="busy" aria-hidden="true">
+                <span class="kh-spinner"></span>
+                {{ tr('clients.createModal.creating') }}
+              </span>
+            </ng-template>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= Delete modal (typed-name confirmation) ================= -->
   <div *ngIf="deleteOpen() && deletingUser() as u" class="modal-backdrop">
     <div class="modal-overlay" (click)="closeDelete()"></div>
@@ -705,6 +926,174 @@
               <span class="busy" aria-hidden="true">
                 <span class="kh-spinner"></span>
                 {{ tr('clients.deleteModal.deleting') }}
+              </span>
+            </ng-template>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Edit modal ================= -->
+  <div *ngIf="editOpen()" class="modal-backdrop">
+    <div class="modal-overlay" (click)="closeEdit()"></div>
+
+    <div
+      #editPanel
+      class="modal-panel modal-panel-view"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      aria-labelledby="edit-modal-title"
+      aria-describedby="edit-modal-hint"
+      (click)="$event.stopPropagation()"
+      [khModalTrapActive]="editOpen()"
+      (khModalTrapClosed)="closeEdit()"
+    >
+      <div class="modal-head">
+        <div class="modal-head-copy">
+          <div class="modal-title-row">
+            <h2 id="edit-modal-title" class="modal-title">
+              {{ tr('clients.editModal.title') }}
+            </h2>
+            <span class="id-badge" dir="ltr">#{{ editId() }}</span>
+          </div>
+          <p id="edit-modal-hint" class="modal-hint">
+            {{ tr('clients.editModal.hint') }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          (click)="closeEdit()"
+          [disabled]="editSaving()"
+          [attr.aria-label]="tr('common.close')"
+          [title]="tr('common.close')"
+        >
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="editError()" class="kh-alert kh-alert-danger" role="alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          {{ editError() }}
+        </div>
+
+        <div class="edit-fields">
+          <div class="field">
+            <label class="field-label" for="client-edit-name">
+              {{ tr('clients.fields.name') }}
+            </label>
+            <input
+              #editNameInput
+              id="client-edit-name"
+              type="text"
+              class="txt-input"
+              autocomplete="off"
+              [value]="editName()"
+              (input)="editName.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-edit-phone">
+              {{ tr('clients.fields.phone') }}
+            </label>
+            <input
+              id="client-edit-phone"
+              dir="ltr"
+              type="tel"
+              class="txt-input"
+              autocomplete="off"
+              [value]="editPhone()"
+              (input)="editPhone.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-edit-area">
+              {{ tr('clients.fields.area') }}
+            </label>
+            <input
+              id="client-edit-area"
+              type="text"
+              class="txt-input"
+              [value]="editArea()"
+              (input)="editArea.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-edit-address">
+              {{ tr('clients.fields.address') }}
+            </label>
+            <input
+              id="client-edit-address"
+              type="text"
+              class="txt-input"
+              [value]="editAddress()"
+              (input)="editAddress.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-edit-lat">Lat</label>
+            <input
+              id="client-edit-lat"
+              dir="ltr"
+              type="number"
+              step="any"
+              class="txt-input"
+              [value]="editLat()"
+              (input)="editLat.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="client-edit-lng">Lng</label>
+            <input
+              id="client-edit-lng"
+              dir="ltr"
+              type="number"
+              step="any"
+              class="txt-input"
+              [value]="editLng()"
+              (input)="editLng.set($any($event.target).value)"
+              [disabled]="editSaving()"
+            />
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button
+            type="button"
+            class="btn"
+            (click)="closeEdit()"
+            [disabled]="editSaving()"
+          >
+            {{ tr('clients.actions.cancel') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="saveEdit()"
+            [disabled]="editSaving()"
+          >
+            <span *ngIf="!editSaving(); else savingEditTpl">
+              {{ tr('common.save') }}
+            </span>
+            <ng-template #savingEditTpl>
+              <span class="busy" aria-hidden="true">
+                <span class="kh-spinner"></span>
+                {{ tr('common.loading') }}
               </span>
             </ng-template>
           </button>

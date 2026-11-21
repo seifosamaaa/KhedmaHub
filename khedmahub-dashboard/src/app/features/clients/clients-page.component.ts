@@ -27,9 +27,11 @@ import {
   ClientsService,
   ClientRow,
   ClientsListResponse,
+  CreateClientDto,
 } from '../../service/clients/clients-service';
 import { GlobalSearchService } from '../../service/search/search-service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
 
 type SortMode = 'newest' | 'oldest';
 
@@ -44,7 +46,7 @@ function safeTime(value?: string | null): number {
 @Component({
   selector: 'app-clients-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, KhModalTrapDirective],
   templateUrl: './clients-page.component.html',
   styleUrls: [
     './clients-page.component.scss',
@@ -200,6 +202,33 @@ export class ClientsPageComponent {
   viewOpen = signal(false);
   viewing = signal<ClientRow | null>(null);
 
+  // ---------- Create modal ----------
+  createOpen = signal(false);
+  createSaving = signal(false);
+  createError = signal<string | null>(null);
+
+  createName = signal('');
+  createPhone = signal('');
+  createPassword = signal('');
+  createArea = signal('');
+  createAddress = signal('');
+  createLat = signal('');
+  createLng = signal('');
+
+  // ---------- Edit modal ----------
+  editOpen = signal(false);
+  editSaving = signal(false);
+  editError = signal<string | null>(null);
+  notice = signal<string | null>(null);
+
+  editId = signal<number | null>(null);
+  editName = signal('');
+  editPhone = signal('');
+  editArea = signal('');
+  editAddress = signal('');
+  editLat = signal('');
+  editLng = signal('');
+
   // ---------- Delete modal ----------
   deleteOpen = signal(false);
   deletingUser = signal<ClientRow | null>(null);
@@ -241,8 +270,20 @@ export class ClientsPageComponent {
   @ViewChild('viewPanel')
   private readonly viewPanel?: ElementRef<HTMLElement>;
 
+  @ViewChild('createPanel')
+  private readonly createPanel?: ElementRef<HTMLElement>;
+
+  @ViewChild('createNameInput')
+  private readonly createNameInput?: ElementRef<HTMLInputElement>;
+
   @ViewChild('deletePanel')
   private readonly deletePanel?: ElementRef<HTMLElement>;
+
+  @ViewChild('editPanel')
+  private readonly editPanel?: ElementRef<HTMLElement>;
+
+  @ViewChild('editNameInput')
+  private readonly editNameInput?: ElementRef<HTMLInputElement>;
 
   @ViewChild('deleteConfirm')
   private readonly deleteConfirmInput?: ElementRef<HTMLInputElement>;
@@ -256,7 +297,8 @@ export class ClientsPageComponent {
     effect(() => {
       if (!this.isBrowser) return;
 
-      const modalOpen = this.viewOpen() || this.deleteOpen();
+      const modalOpen =
+        this.viewOpen() || this.createOpen() || this.editOpen() || this.deleteOpen();
       const body = this.document.body;
 
       if (!body) return;
@@ -397,6 +439,10 @@ export class ClientsPageComponent {
     if (event.key === 'Escape') {
       if (this.deleteOpen()) {
         this.closeDelete();
+      } else if (this.editOpen()) {
+        this.closeEdit();
+      } else if (this.createOpen()) {
+        this.closeCreate();
       } else if (this.viewOpen()) {
         this.closeView();
       }
@@ -412,6 +458,8 @@ export class ClientsPageComponent {
   // ---------- Keyboard focus trap ----------
   private openPanelElement(): HTMLElement | null {
     if (this.deleteOpen()) return this.deletePanel?.nativeElement ?? null;
+    if (this.editOpen()) return this.editPanel?.nativeElement ?? null;
+    if (this.createOpen()) return this.createPanel?.nativeElement ?? null;
     if (this.viewOpen()) return this.viewPanel?.nativeElement ?? null;
 
     return null;
@@ -547,6 +595,8 @@ export class ClientsPageComponent {
   openView(client: ClientRow): void {
     this.deleteOpen.set(false);
     this.deletingUser.set(null);
+    this.editOpen.set(false);
+    this.createOpen.set(false);
 
     this.viewing.set(this.normalizeClient(client));
     this.viewOpen.set(true);
@@ -561,10 +611,211 @@ export class ClientsPageComponent {
     this.restoreFocus();
   }
 
+  // ---------- Create modal ----------
+  openCreate(): void {
+    this.viewOpen.set(false);
+    this.viewing.set(null);
+    this.editOpen.set(false);
+    this.deleteOpen.set(false);
+    this.deletingUser.set(null);
+
+    this.createName.set('');
+    this.createPhone.set('');
+    this.createPassword.set('');
+    this.createArea.set('');
+    this.createAddress.set('');
+    this.createLat.set('');
+    this.createLng.set('');
+    this.createError.set(null);
+    this.notice.set(null);
+    this.createOpen.set(true);
+    this.scheduleFocus('create');
+  }
+
+  closeCreate(): void {
+    if (!this.createOpen() || this.createSaving()) return;
+
+    this.createOpen.set(false);
+    this.createError.set(null);
+    this.restoreFocus();
+  }
+
+  saveCreate(): void {
+    if (this.createSaving()) return;
+    this.createError.set(null);
+
+    const name = this.createName().trim();
+    const phone = this.createPhone().trim();
+    const password = this.createPassword();
+    const area = this.createArea().trim();
+    const address = this.createAddress().trim();
+    const lat = this.optionalCoordinate(this.createLat());
+    const lng = this.optionalCoordinate(this.createLng());
+
+    if (!name || name.length > 120) {
+      this.createError.set(this.tr('clients.errors.nameRequired'));
+      return;
+    }
+    if (!phone || phone.length > 30) {
+      this.createError.set(this.tr('clients.errors.phoneRequired'));
+      return;
+    }
+    if (!password || password.length > 72) {
+      this.createError.set(this.tr('clients.errors.passwordRequired'));
+      return;
+    }
+    if (area.length > 120 || address.length > 255) {
+      this.createError.set(this.tr('common.validation.textTooLong'));
+      return;
+    }
+    if (lat === undefined || lng === undefined) {
+      this.createError.set(this.tr('clients.errors.coordinatesInvalid'));
+      return;
+    }
+
+    const dto: CreateClientDto = {
+      name,
+      phone,
+      password,
+      area: area || null,
+      address: address || null,
+      lat,
+      lng,
+    };
+
+    this.createSaving.set(true);
+
+    this.clientsApi
+      .createClient(dto)
+      .pipe(
+        tap((response) => {
+          const created = this.normalizeClient(response?.client);
+
+          if (this.idOf(created)) {
+            this.items.update((rows) => [created, ...rows]);
+            this.total.update((count) => count + 1);
+          }
+
+          this.createOpen.set(false);
+          this.createPassword.set('');
+          this.notice.set(this.tr('clients.create.success'));
+          this.restoreFocus();
+          this.reload();
+        }),
+        catchError((err) => {
+          this.createError.set(this.readErr(err));
+
+          return of(null);
+        }),
+        tap(() => this.createSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+  }
+
+  // ---------- Edit modal ----------
+  openEdit(client: ClientRow): void {
+    const row = this.normalizeClient(client);
+
+    this.viewOpen.set(false);
+    this.viewing.set(null);
+    this.createOpen.set(false);
+    this.deleteOpen.set(false);
+    this.notice.set(null);
+    this.editError.set(null);
+
+    this.editId.set(this.idOf(row));
+    this.editName.set(row.name || '');
+    this.editPhone.set(row.phone || '');
+    this.editArea.set(row.area || '');
+    this.editAddress.set(row.address || '');
+    this.editLat.set(row.lat == null ? '' : String(row.lat));
+    this.editLng.set(row.lng == null ? '' : String(row.lng));
+    this.editOpen.set(true);
+    this.scheduleFocus('edit');
+  }
+
+  closeEdit(): void {
+    if (!this.editOpen() || this.editSaving()) return;
+
+    this.editOpen.set(false);
+    this.restoreFocus();
+  }
+
+  private optionalCoordinate(value: string): number | null | undefined {
+    const text = String(value || '').trim();
+    if (!text) return null;
+
+    const n = Number(text);
+    return Number.isFinite(n) ? n : undefined;
+  }
+
+  saveEdit(): void {
+    if (this.editSaving()) return;
+    this.editError.set(null);
+
+    const id = this.editId();
+    const name = this.editName().trim();
+    const phone = this.editPhone().trim();
+    const lat = this.optionalCoordinate(this.editLat());
+    const lng = this.optionalCoordinate(this.editLng());
+
+    if (!id) {
+      this.editError.set(this.tr('clients.errors.noClientSelected'));
+      return;
+    }
+    if (!name || name.length > 120) {
+      this.editError.set(this.tr('clients.errors.nameRequired'));
+      return;
+    }
+    if (!phone || phone.length > 30) {
+      this.editError.set(this.tr('clients.errors.phoneRequired'));
+      return;
+    }
+    if (lat === undefined || lng === undefined) {
+      this.editError.set(this.tr('clients.errors.coordinatesInvalid'));
+      return;
+    }
+
+    this.editSaving.set(true);
+
+    this.clientsApi
+      .updateClient(id, {
+        name,
+        phone,
+        area: this.editArea().trim() || null,
+        address: this.editAddress().trim() || null,
+        lat,
+        lng,
+      })
+      .pipe(
+        tap((response) => {
+          const updated = this.normalizeClient(response?.client);
+
+          this.items.update((rows) => rows.map((row) => (this.idOf(row) === id ? updated : row)));
+          if (this.idOf(this.viewing()) === id) this.viewing.set(updated);
+
+          this.editOpen.set(false);
+          this.notice.set(this.tr('common.saved'));
+          this.restoreFocus();
+        }),
+        catchError((err) => {
+          this.editError.set(this.readErr(err));
+
+          return of(null);
+        }),
+        tap(() => this.editSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe();
+  }
+
   // ---------- Delete modal ----------
   openDelete(client: ClientRow): void {
     this.viewOpen.set(false);
     this.viewing.set(null);
+    this.editOpen.set(false);
+    this.createOpen.set(false);
 
     this.deletingUser.set(this.normalizeClient(client));
     this.deleteError.set(null);
@@ -618,6 +869,7 @@ export class ClientsPageComponent {
             this.offset.set(lastOffset);
           }
 
+          this.notice.set(this.tr('clients.delete.success'));
           this.restoreFocus();
           this.reload();
         }),
@@ -633,16 +885,30 @@ export class ClientsPageComponent {
   }
 
   // ---------- Modal focus helpers ----------
-  private scheduleFocus(which: 'view' | 'delete'): void {
+  private scheduleFocus(which: 'view' | 'create' | 'edit' | 'delete'): void {
     if (!this.isBrowser) return;
 
     this.lastFocused = (this.document.activeElement as HTMLElement | null) ?? null;
 
     window.setTimeout(() => {
-      if (!this.viewOpen() && !this.deleteOpen()) return;
+      if (!this.viewOpen() && !this.createOpen() && !this.editOpen() && !this.deleteOpen()) return;
 
       if (which === 'view') {
         this.viewPanel?.nativeElement.focus();
+      } else if (which === 'create') {
+        const input = this.createNameInput?.nativeElement;
+        if (input) {
+          input.focus();
+        } else {
+          this.createPanel?.nativeElement.focus();
+        }
+      } else if (which === 'edit') {
+        const input = this.editNameInput?.nativeElement;
+        if (input) {
+          input.focus();
+        } else {
+          this.editPanel?.nativeElement.focus();
+        }
       } else {
         const input = this.deleteConfirmInput?.nativeElement;
 

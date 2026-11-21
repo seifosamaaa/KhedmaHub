@@ -2,7 +2,7 @@
 
 <div class="kh-page">
   <!-- ================= Page header (outside the panel) ================= -->
-  <header class="kh-page-head">
+  <header class="kh-page-head providers-page-head">
     <div class="kh-page-head-copy">
       <h1 class="kh-page-title">{{ 'providersPages.craftsmenListTitle' | translate }}</h1>
       <p class="kh-page-lede">
@@ -49,6 +49,16 @@
         <i class="ri-refresh-line" aria-hidden="true"></i>
         {{ 'servicesPages.resetFilters' | translate }}
       </button>
+
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary providers-add-btn"
+        (click)="openCreate()"
+        [disabled]="loading() || createSaving()"
+      >
+        <i class="ri-add-line" aria-hidden="true"></i>
+        {{ 'providersPages.newProvider' | translate }}
+      </button>
     </div>
   </header>
 
@@ -62,6 +72,11 @@
       <div *ngIf="actingError()" class="kh-alert">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ actingError() }}</span>
+      </div>
+
+      <div *ngIf="notice()" class="kh-alert providers-notice kh-alert-success" role="status" aria-live="polite">
+        <i class="ri-check-line" aria-hidden="true"></i>
+        <span>{{ notice() }}</span>
       </div>
 
       <!-- Filters -->
@@ -242,9 +257,22 @@
               <dd>
                 <span class="kh-rating-row">
                   <ng-container *ngFor="let i of starIdx">
-                    <i class="kh-rating-star" [ngClass]="starIconClass(u.ratingAvg || 0, i)" aria-hidden="true"></i>
+                    <i class="kh-rating-star" [ngClass]="starIconClass(ratingAvgOf(u), i)" aria-hidden="true"></i>
                   </ng-container>
                   <span style="font-weight:700;color:var(--kh-ink);">{{ ratingText(u) }}</span>
+                  <span
+                    *ngIf="ratingSourceKey(u) as sourceKey"
+                    class="kh-rating-source"
+                    [class.kh-rating-source-admin]="sourceKey === 'providersPages.ratingSourceAdmin'"
+                  >
+                    {{ sourceKey | translate }}
+                  </span>
+                  <span
+                    *ngIf="separateAdminRatingText(u) as adminText"
+                    class="kh-rating-source kh-rating-source-admin"
+                  >
+                    {{ 'providersPages.ratingSourceAdmin' | translate }}: {{ adminText }}
+                  </span>
                 </span>
               </dd>
             </div>
@@ -263,6 +291,30 @@
             >
               <i class="ri-eye-line" aria-hidden="true"></i>
               {{ 'common.view' | translate }}
+            </button>
+
+            <button
+              type="button"
+              class="kh-btn kh-btn-primary kh-grow"
+              (click)="openEdit(u)"
+              [disabled]="loading() || editSaving()"
+              [attr.title]="'common.edit' | translate"
+              [attr.aria-label]="'common.edit' | translate"
+            >
+              <i class="ri-pencil-line" aria-hidden="true"></i>
+              {{ 'common.edit' | translate }}
+            </button>
+
+            <button
+              type="button"
+              class="kh-btn kh-btn-soft-danger kh-grow"
+              (click)="openDelete(u)"
+              [disabled]="loading() || deleteSaving()"
+              [attr.title]="'providersPages.deleteProvider.title' | translate"
+              [attr.aria-label]="'providersPages.deleteProvider.title' | translate"
+            >
+              <i class="ri-delete-bin-line" aria-hidden="true"></i>
+              {{ 'common.delete' | translate }}
             </button>
           </div>
         </article>
@@ -341,9 +393,22 @@
               <td>
                 <span class="kh-rating-row">
                   <ng-container *ngFor="let i of starIdx">
-                    <i class="kh-rating-star" [ngClass]="starIconClass(u.ratingAvg || 0, i)" aria-hidden="true"></i>
+                    <i class="kh-rating-star" [ngClass]="starIconClass(ratingAvgOf(u), i)" aria-hidden="true"></i>
                   </ng-container>
                   <span style="font-weight:700;color:var(--kh-ink);white-space:nowrap;">{{ ratingText(u) }}</span>
+                  <span
+                    *ngIf="ratingSourceKey(u) as sourceKey"
+                    class="kh-rating-source"
+                    [class.kh-rating-source-admin]="sourceKey === 'providersPages.ratingSourceAdmin'"
+                  >
+                    {{ sourceKey | translate }}
+                  </span>
+                  <span
+                    *ngIf="separateAdminRatingText(u) as adminText"
+                    class="kh-rating-source kh-rating-source-admin"
+                  >
+                    {{ 'providersPages.ratingSourceAdmin' | translate }}: {{ adminText }}
+                  </span>
                 </span>
               </td>
 
@@ -367,6 +432,28 @@
                     [attr.title]="'common.view' | translate"
                   >
                     <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openEdit(u)"
+                    [disabled]="loading() || editSaving()"
+                    [attr.aria-label]="'common.edit' | translate"
+                    [attr.title]="'common.edit' | translate"
+                  >
+                    <i class="ri-pencil-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn kh-icon-btn-danger"
+                    (click)="openDelete(u)"
+                    [disabled]="loading() || deleteSaving()"
+                    [attr.aria-label]="'providersPages.deleteProvider.title' | translate"
+                    [attr.title]="'providersPages.deleteProvider.title' | translate"
+                  >
+                    <i class="ri-delete-bin-line" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>
@@ -506,9 +593,22 @@
 
               <span class="kh-rating-row" style="margin-top:0.2rem;">
                 <ng-container *ngFor="let i of starIdx">
-                  <i class="kh-rating-star" [ngClass]="starIconClass(p.ratingAvg || 0, i)" aria-hidden="true"></i>
+                  <i class="kh-rating-star" [ngClass]="starIconClass(ratingAvgOf(p), i)" aria-hidden="true"></i>
                 </ng-container>
                 <span style="font-weight:700;color:var(--kh-ink);">{{ ratingText(p) }}</span>
+                <span
+                  *ngIf="ratingSourceKey(p) as sourceKey"
+                  class="kh-rating-source"
+                  [class.kh-rating-source-admin]="sourceKey === 'providersPages.ratingSourceAdmin'"
+                >
+                  {{ sourceKey | translate }}
+                </span>
+                <span
+                  *ngIf="separateAdminRatingText(p) as adminText"
+                  class="kh-rating-source kh-rating-source-admin"
+                >
+                  {{ 'providersPages.ratingSourceAdmin' | translate }}: {{ adminText }}
+                </span>
               </span>
             </div>
 
@@ -626,6 +726,498 @@
           </div>
         </ng-template>
       </ng-container>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Create provider modal ================= -->
+<div *ngIf="createOpen()" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeCreate()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:58rem;"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [khModalTrapActive]="createOpen()"
+    (khModalTrapClosed)="closeCreate()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ 'providersPages.createProvider.title' | translate }}</h2>
+        <p class="kh-modal-hint">{{ 'providersPages.createProvider.hint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeCreate()"
+        [disabled]="createSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="createError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ createError() }}</span>
+      </div>
+
+      <div class="kh-modal-fields">
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.name' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            autocomplete="off"
+            [value]="createName()"
+            (input)="createName.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.phone' | translate }}</label>
+          <input
+            dir="ltr"
+            type="tel"
+            class="kh-txt-input"
+            autocomplete="off"
+            [value]="createPhone()"
+            (input)="createPhone.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.login.password' | translate }}</label>
+          <input
+            type="password"
+            class="kh-txt-input"
+            autocomplete="new-password"
+            [value]="createPassword()"
+            (input)="createPassword.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+          <p class="kh-modal-hint">{{ 'providersPages.createProvider.passwordHint' | translate }}</p>
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'common.craft' | translate }}</label>
+          <select
+            class="kh-select"
+            [value]="createCraftCategoryId()"
+            (change)="createCraftCategoryId.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          >
+            <option value="">{{ 'common.na' | translate }}</option>
+            <option *ngFor="let c of createCraftOptions()" [value]="c.id">
+              {{ craftLabelFromCategory(c) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.areaCol' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="createArea()"
+            (input)="createArea.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.address' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="createAddress()"
+            (input)="createAddress.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.workHours' | translate }} (From)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="createWorkFrom()"
+            (input)="createWorkFrom.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.workHours' | translate }} (To)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="createWorkTo()"
+            (input)="createWorkTo.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lat</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="createLat()"
+            (input)="createLat.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lng</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="createLng()"
+            (input)="createLng.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="closeCreate()"
+        [disabled]="createSaving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary"
+        (click)="saveCreate()"
+        [disabled]="createSaving()"
+      >
+        <i *ngIf="createSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!createSaving()" class="ri-add-line" aria-hidden="true"></i>
+        {{ createSaving() ? ('providersPages.createProvider.creating' | translate) : ('providersPages.createProvider.submit' | translate) }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Delete provider modal ================= -->
+<div *ngIf="deleteOpen() && deleteTarget() as target" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeDelete()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [khModalTrapActive]="deleteOpen()"
+    (khModalTrapClosed)="closeDelete()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ 'providersPages.deleteProvider.title' | translate }}</h2>
+        <p class="kh-modal-hint">{{ 'providersPages.deleteProvider.hint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeDelete()"
+        [disabled]="deleteSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="deleteError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ deleteError() }}</span>
+      </div>
+
+      <p class="kh-modal-hint">
+        <strong>#{{ target.id }} · {{ target.name }}</strong>
+      </p>
+
+      <div class="kh-field">
+        <label class="kh-field-label">{{ 'providersPages.deleteProvider.confirmLabel' | translate }}</label>
+        <input
+          type="text"
+          class="kh-txt-input"
+          autocomplete="off"
+          dir="auto"
+          [placeholder]="'providersPages.deleteProvider.confirmPlaceholder' | translate"
+          [value]="deleteConfirmName()"
+          [attr.aria-invalid]="deleteValidity().ok === false && deleteConfirmName().trim() ? true : null"
+          (input)="onDeleteConfirmName($any($event.target).value)"
+          [disabled]="deleteSaving()"
+        />
+        <p *ngIf="deleteValidity().message" class="kh-field-error" aria-live="polite">
+          {{ deleteValidity().message }}
+        </p>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="closeDelete()"
+        [disabled]="deleteSaving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-danger"
+        (click)="confirmDelete()"
+        [disabled]="deleteSaving() || !deleteValidity().ok"
+      >
+        <i *ngIf="deleteSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!deleteSaving()" class="ri-delete-bin-line" aria-hidden="true"></i>
+        {{ deleteSaving() ? ('providersPages.deleteProvider.deleting' | translate) : ('common.delete' | translate) }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Edit provider modal ================= -->
+<div *ngIf="editOpen()" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeEdit()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:58rem;"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [khModalTrapActive]="editOpen()"
+    (khModalTrapClosed)="closeEdit()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">
+          {{ 'providersPages.editProvider' | translate }}
+          <span class="kh-id-badge" *ngIf="editId()">#{{ editId() }}</span>
+        </h2>
+        <p class="kh-modal-hint">{{ 'providersPages.editProviderHint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeEdit()"
+        [disabled]="editSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="editError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ editError() }}</span>
+      </div>
+
+      <div class="kh-modal-fields">
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.name' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editName()"
+            (input)="editName.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.phone' | translate }}</label>
+          <input
+            dir="ltr"
+            type="tel"
+            class="kh-txt-input"
+            [value]="editPhone()"
+            (input)="editPhone.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'common.craft' | translate }}</label>
+          <select
+            class="kh-select"
+            (change)="editCraftCategoryId.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          >
+            <option value="" [selected]="editCraftCategoryId() === ''">{{ 'common.na' | translate }}</option>
+            <option
+              *ngFor="let c of editCraftOptions()"
+              [value]="c.id"
+              [selected]="craftOptionSelected(c.id)"
+            >
+              {{ craftLabelFromCategory(c) }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.areaCol' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editArea()"
+            (input)="editArea.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.address' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editAddress()"
+            (input)="editAddress.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.workHours' | translate }} (From)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="editWorkFrom()"
+            (input)="editWorkFrom.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.workHours' | translate }} (To)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="editWorkTo()"
+            (input)="editWorkTo.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lat</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="editLat()"
+            (input)="editLat.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lng</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="editLng()"
+            (input)="editLng.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.status.label' | translate }}</label>
+          <select
+            class="kh-select"
+            (change)="editStatus.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          >
+            <option
+              *ngFor="let status of statusOptions"
+              [value]="status"
+              [selected]="status === editStatus()"
+            >
+              {{ statusLabelKey($any({ status: status })) | translate }}
+            </option>
+          </select>
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'providersPages.adminRatingOverride' | translate }}</label>
+          <input
+            dir="ltr"
+            type="number"
+            min="0"
+            max="5"
+            step="0.5"
+            class="kh-txt-input"
+            [placeholder]="'providersPages.adminRatingOverridePlaceholder' | translate"
+            [value]="editAdminRatingOverride()"
+            (input)="editAdminRatingOverride.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+          <p class="kh-modal-hint">{{ 'providersPages.adminRatingOverrideHint' | translate }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="closeEdit()"
+        [disabled]="editSaving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary"
+        (click)="saveEdit()"
+        [disabled]="editSaving()"
+      >
+        <i *ngIf="editSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!editSaving()" class="ri-save-3-line" aria-hidden="true"></i>
+        {{ editSaving() ? ('common.loading' | translate) : ('common.save' | translate) }}
+      </button>
     </div>
   </div>
 </div>

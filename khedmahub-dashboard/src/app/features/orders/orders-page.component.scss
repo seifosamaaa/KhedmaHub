@@ -1,0 +1,81 @@
+/* Orders-only refinements. The page itself keeps the shared kh-* patterns. */
+
+/* Same action group as Admin Users, kept together and pinned to the physical
+   right in both directions. RTL flips the group to the visual start edge. */
+.orders-page-head .kh-page-actions {
+  margin-left: auto;
+}
+
+:host-context([dir='rtl']) .orders-page-head .kh-page-actions {
+  order: -1;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* Success/error notices reuse the Clients alert anatomy. Scoped success
+   overrides are required because the global .kh-alert is danger-styled. */
+.orders-notice {
+  gap: 0.8rem;
+  min-height: 2.75rem;
+}
+
+.orders-notice.kh-alert-success {
+  align-items: center;
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.orders-notice.kh-alert-success .kh-alert-icon {
+  background: var(--kh-success);
+  color: #fff;
+}
+
+.orders-notice .kh-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--kh-radius-md);
+  font-size: 1.05rem;
+}
+
+.orders-notice.kh-alert-danger .kh-alert-icon {
+  background: var(--kh-danger);
+  color: #fff;
+}
+
+.orders-notice .kh-alert-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.orders-notice-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kh-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.orders-notice-close:hover,
+.orders-notice-close:focus-visible {
+  background: rgba(0, 0, 0, 0.06);
+  outline: var(--kh-focus-ring);
+  outline-offset: 1px;
+}
+
+/* Keep prices readable and aligned without expanding the table. */
+.kh-cell-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

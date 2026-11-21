@@ -30,6 +30,18 @@
   border: 0;
 }
 
+/* Action group stays together and is pinned to the physical right in both
+   directions. RTL flips the group to the visual start edge. */
+.clients-page-head .kh-page-actions {
+  margin-left: auto;
+}
+
+:host-context([dir='rtl']) .clients-page-head .kh-page-actions {
+  order: -1;
+  margin-left: auto;
+  margin-right: 0;
+}
+
 /* ---------- Page header ---------- */
 .page-head {
   display: flex;
@@ -167,6 +179,18 @@
   transform: none;
 }
 
+.btn-primary {
+  border-color: transparent;
+  background: var(--kh-sage-dark);
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(66, 102, 74, 0.16);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--kh-sage-dark);
+  border-color: transparent;
+}
+
 .btn-danger {
   border-color: transparent;
   background: var(--kh-danger-strong);
@@ -223,6 +247,16 @@
   color: var(--kh-danger-strong);
 }
 
+.icon-btn-primary {
+  color: var(--kh-success);
+}
+
+.icon-btn-primary:hover:not(:disabled) {
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+}
+
 /* ---------- Focus visibility (all interactive elements) ---------- */
 .btn:focus-visible,
 .icon-btn:focus-visible,
@@ -234,6 +268,17 @@
 .map-link:focus-visible {
   outline: var(--kh-focus-ring);
   outline-offset: 2px;
+}
+
+.edit-fields .field-span {
+  grid-column: 1 / -1;
+}
+
+.field-hint {
+  margin: 0.35rem 0 0;
+  color: var(--kh-muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
 }
 
 /* ---------- Shared states ---------- */
@@ -264,6 +309,22 @@
   color: var(--kh-danger-strong);
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.kh-alert-success {
+  align-items: center;
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.kh-alert-success .kh-alert-icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  background: var(--kh-success);
+  color: #fff;
 }
 
 .kh-alert-icon {

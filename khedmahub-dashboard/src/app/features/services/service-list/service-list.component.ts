@@ -12,6 +12,7 @@ import {
   ServicesService,
   ServiceCategoryDto,
   PublicServiceDto,
+  CreatePublicServiceDto,
 } from '../../../service/services/services.service';
 import { GlobalSearchService } from '../../../service/search/search-service';
 
@@ -22,6 +23,7 @@ type SortKey = 'newest' | 'oldest';
   standalone: true,
   imports: [CommonModule, TranslateModule, KhModalTrapDirective],
   templateUrl: './service-list.component.html',
+  styleUrls: ['./service-list.component.scss'],
 })
 export class ServiceListComponent {
   private readonly route = inject(ActivatedRoute);
@@ -83,6 +85,355 @@ export class ServiceListComponent {
 
   closeView() {
     this.viewOpen.set(false);
+  }
+
+  // ===== Create Modal
+  readonly createOpen = signal(false);
+  readonly createSaving = signal(false);
+  readonly createError = signal<string | null>(null);
+
+  readonly createName = signal('');
+  readonly createCategoryId = signal('');
+  readonly createPhone = signal('');
+  readonly createArea = signal('');
+  readonly createAddress = signal('');
+  readonly createOpenFrom = signal('');
+  readonly createOpenTo = signal('');
+  readonly createMenuUrl = signal('');
+  readonly createLat = signal('');
+  readonly createLng = signal('');
+
+  // ===== Delete Modal
+  readonly deleteOpen = signal(false);
+  readonly deleteSaving = signal(false);
+  readonly deleteError = signal<string | null>(null);
+  readonly deleteTarget = signal<PublicServiceDto | null>(null);
+  readonly deleteConfirmName = signal('');
+  readonly deleteConfirmTouched = signal(false);
+
+  readonly deleteValidity = computed(() => {
+    if (!this.deleteOpen()) return { ok: false, message: null };
+
+    const expected = String(this.deleteTarget()?.name || '').trim();
+    const value = this.deleteConfirmName().trim();
+
+    if (!value) {
+      return {
+        ok: false,
+        message: this.deleteConfirmTouched()
+          ? this.i18n.instant('servicesPages.deleteService.required')
+          : null,
+      };
+    }
+    if (value !== expected) {
+      return { ok: false, message: this.i18n.instant('servicesPages.deleteService.mismatch') };
+    }
+    return { ok: true, message: null };
+  });
+
+  // ===== Edit Modal
+  readonly editOpen = signal(false);
+  readonly editSaving = signal(false);
+  readonly editError = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+
+  readonly editId = signal<number | null>(null);
+  readonly editName = signal('');
+  readonly editCategoryId = signal('');
+  readonly editPhone = signal('');
+  readonly editArea = signal('');
+  readonly editAddress = signal('');
+  readonly editOpenFrom = signal('');
+  readonly editOpenTo = signal('');
+  readonly editMenuUrl = signal('');
+  readonly editLat = signal('');
+  readonly editLng = signal('');
+
+  openEdit(x: PublicServiceDto) {
+    this.notice.set(null);
+    this.editError.set(null);
+    this.editId.set(Number(x.id));
+    this.editName.set(String(x.name ?? ''));
+    this.editCategoryId.set(String(x.categoryId ?? ''));
+    this.editPhone.set(String(x.phone ?? ''));
+    this.editArea.set(String(x.area ?? ''));
+    this.editAddress.set(String(x.address ?? ''));
+    this.editOpenFrom.set(String(x.openFrom ?? ''));
+    this.editOpenTo.set(String(x.openTo ?? ''));
+    this.editMenuUrl.set(String(x.menuUrl ?? ''));
+    this.editLat.set(x.lat == null ? '' : String(x.lat));
+    this.editLng.set(x.lng == null ? '' : String(x.lng));
+    this.editOpen.set(true);
+  }
+
+  closeEdit() {
+    if (this.editSaving()) return;
+    this.editOpen.set(false);
+  }
+
+  async openCreate() {
+    if (this.createSaving()) return;
+
+    this.viewOpen.set(false);
+    this.editOpen.set(false);
+    this.deleteOpen.set(false);
+    this.notice.set(null);
+    this.createError.set(null);
+
+    this.createName.set('');
+    this.createCategoryId.set('');
+    this.createPhone.set('');
+    this.createArea.set('');
+    this.createAddress.set('');
+    this.createOpenFrom.set('');
+    this.createOpenTo.set('');
+    this.createMenuUrl.set('');
+    this.createLat.set('');
+    this.createLng.set('');
+    this.createOpen.set(true);
+
+    try {
+      await this.loadCategoriesIfNeeded();
+    } catch {
+      // The select can start empty; saveCreate still validates the category.
+    }
+  }
+
+  closeCreate() {
+    if (!this.createOpen() || this.createSaving()) return;
+    this.createOpen.set(false);
+    this.createError.set(null);
+  }
+
+  async saveCreate() {
+    if (this.createSaving()) return;
+    this.createError.set(null);
+
+    const name = this.createName().trim();
+    const categoryId = Number(this.createCategoryId());
+    const phone = this.createPhone().trim();
+    const area = this.createArea().trim();
+    const address = this.createAddress().trim();
+    const openFrom = this.createOpenFrom().trim();
+    const openTo = this.createOpenTo().trim();
+    const menuUrl = this.createMenuUrl().trim();
+    const lat = this.optionalNumber(this.createLat().trim());
+    const lng = this.optionalNumber(this.createLng().trim());
+
+    const validationError = this.validateServiceFields({
+      name,
+      categoryId,
+      phone,
+      area,
+      address,
+      openFrom,
+      openTo,
+      menuUrl,
+      lat,
+      lng,
+    });
+    if (validationError) {
+      this.createError.set(validationError);
+      return;
+    }
+
+    const dto: CreatePublicServiceDto = {
+      name,
+      categoryId,
+      phone: phone || null,
+      area: area || null,
+      address: address || null,
+      openFrom: openFrom || null,
+      openTo: openTo || null,
+      menuUrl: menuUrl || null,
+      lat,
+      lng,
+    };
+
+    this.createSaving.set(true);
+    try {
+      const resp = await this.servicesApi.createPublicService(dto);
+      const created = resp?.item;
+      if (created?.id) {
+        this.items.update((rows) => [created, ...rows]);
+      }
+      this.createOpen.set(false);
+      this.notice.set(this.i18n.instant('servicesPages.createService.success'));
+      await this.fetch();
+    } catch (e: any) {
+      this.createError.set(this.readErr(e));
+    } finally {
+      this.createSaving.set(false);
+    }
+  }
+
+  openDelete(x: PublicServiceDto) {
+    this.viewOpen.set(false);
+    this.editOpen.set(false);
+    this.createOpen.set(false);
+    this.notice.set(null);
+
+    this.deleteTarget.set(x);
+    this.deleteConfirmName.set('');
+    this.deleteConfirmTouched.set(false);
+    this.deleteError.set(null);
+    this.deleteOpen.set(true);
+  }
+
+  closeDelete() {
+    if (!this.deleteOpen() || this.deleteSaving()) return;
+    this.deleteOpen.set(false);
+    this.deleteTarget.set(null);
+    this.deleteError.set(null);
+  }
+
+  onDeleteConfirmName(value: string) {
+    this.deleteConfirmName.set(String(value ?? ''));
+    this.deleteConfirmTouched.set(true);
+  }
+
+  async confirmDelete() {
+    if (this.deleteSaving()) return;
+    this.deleteError.set(null);
+
+    const target = this.deleteTarget();
+    if (!target?.id) return;
+    if (!this.deleteValidity().ok) {
+      this.deleteConfirmTouched.set(true);
+      return;
+    }
+
+    this.deleteSaving.set(true);
+    try {
+      await this.servicesApi.deletePublicService(Number(target.id));
+      this.deleteOpen.set(false);
+      this.deleteTarget.set(null);
+      this.notice.set(this.i18n.instant('servicesPages.deleteService.success'));
+      await this.fetch();
+    } catch (e: any) {
+      this.deleteError.set(this.readErr(e));
+    } finally {
+      this.deleteSaving.set(false);
+    }
+  }
+
+  private validTime(value: string): boolean {
+    if (!value) return true;
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  }
+
+  private optionalNumber(value: string): number | null | undefined {
+    if (value === '') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+  }
+
+  private validateServiceFields(fields: {
+    name: string;
+    categoryId: number;
+    phone: string;
+    area: string;
+    address: string;
+    openFrom: string;
+    openTo: string;
+    menuUrl: string;
+    lat: number | null | undefined;
+    lng: number | null | undefined;
+  }): string | null {
+    if (!fields.name || fields.name.length > 160) {
+      return this.i18n.instant('common.validation.nameRequired');
+    }
+    if (!Number.isInteger(fields.categoryId) || fields.categoryId <= 0) {
+      return this.i18n.instant('servicesPages.errors.categoryRequired');
+    }
+    if (
+      fields.phone.length > 30 ||
+      fields.area.length > 120 ||
+      fields.address.length > 255 ||
+      fields.menuUrl.length > 255
+    ) {
+      return this.i18n.instant('common.validation.textTooLong');
+    }
+    if (!this.validTime(fields.openFrom) || !this.validTime(fields.openTo)) {
+      return this.i18n.instant('servicesPages.errors.timeInvalid');
+    }
+    if (fields.openFrom && fields.openTo && fields.openFrom > fields.openTo) {
+      return this.i18n.instant('servicesPages.errors.timeOrder');
+    }
+    if (
+      fields.lat === undefined ||
+      fields.lng === undefined ||
+      (fields.lat !== null && (fields.lat < -90 || fields.lat > 90)) ||
+      (fields.lng !== null && (fields.lng < -180 || fields.lng > 180))
+    ) {
+      return this.i18n.instant('common.validation.coordinatesInvalid');
+    }
+    return null;
+  }
+
+  async saveEdit() {
+    if (this.editSaving()) return;
+    this.editError.set(null);
+
+    const id = this.editId();
+    const name = this.editName().trim();
+    const categoryId = Number(this.editCategoryId());
+    const phone = this.editPhone().trim();
+    const area = this.editArea().trim();
+    const address = this.editAddress().trim();
+    const openFrom = this.editOpenFrom().trim();
+    const openTo = this.editOpenTo().trim();
+    const menuUrl = this.editMenuUrl().trim();
+    const lat = this.optionalNumber(this.editLat().trim());
+    const lng = this.optionalNumber(this.editLng().trim());
+
+    if (!id) {
+      this.editError.set(this.i18n.instant('common.validation.missingEditId'));
+      return;
+    }
+    const validationError = this.validateServiceFields({
+      name,
+      categoryId,
+      phone,
+      area,
+      address,
+      openFrom,
+      openTo,
+      menuUrl,
+      lat,
+      lng,
+    });
+    if (validationError) {
+      this.editError.set(validationError);
+      return;
+    }
+
+    this.editSaving.set(true);
+    try {
+      const resp = await this.servicesApi.updatePublicService(id, {
+        name,
+        categoryId,
+        phone: phone || null,
+        area: area || null,
+        address: address || null,
+        openFrom: openFrom || null,
+        openTo: openTo || null,
+        menuUrl: menuUrl || null,
+        lat,
+        lng,
+      });
+
+      const updated = resp?.item;
+      if (updated) {
+        this.items.update((rows) => rows.map((row) => (Number(row.id) === id ? updated : row)));
+      }
+      this.editOpen.set(false);
+      this.notice.set(this.i18n.instant('servicesPages.editServiceSuccess'));
+    } catch (e: any) {
+      this.editError.set(this.readErr(e));
+    } finally {
+      this.editSaving.set(false);
+    }
   }
 
   // ===== derived

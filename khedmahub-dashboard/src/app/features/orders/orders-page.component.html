@@ -1,6 +1,6 @@
 <div class="kh-page">
   <!-- ================= Page header (outside the panel, Clients pattern) ================= -->
-  <header class="kh-page-head">
+  <header class="kh-page-head orders-page-head">
     <div class="kh-page-head-copy">
       <h1 class="kh-page-title">{{ 'ordersPages.title' | translate }}</h1>
       <p class="kh-page-lede">{{ 'ordersPages.subtitle' | translate }}</p>
@@ -38,6 +38,16 @@
       <button type="button" class="kh-btn" (click)="resetFilters()" [disabled]="loading()">
         <i class="ri-refresh-line" aria-hidden="true"></i>
         {{ 'ordersPages.resetFilters' | translate }}
+      </button>
+
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary orders-add-btn"
+        (click)="openCreate()"
+        [disabled]="loading() || formSaving()"
+      >
+        <i class="ri-add-line" aria-hidden="true"></i>
+        {{ 'ordersPages.addNew' | translate }}
       </button>
     </div>
   </header>
@@ -86,6 +96,31 @@
       <div *ngIf="error()" class="kh-alert">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ error() }}</span>
+      </div>
+
+      <div
+        *ngIf="notice()"
+        class="kh-alert orders-notice"
+        [class.kh-alert-success]="noticeKind() === 'success'"
+        [class.kh-alert-danger]="noticeKind() === 'error'"
+        [attr.role]="noticeKind() === 'error' ? 'alert' : 'status'"
+        [attr.aria-live]="noticeKind() === 'error' ? 'assertive' : 'polite'"
+      >
+        <span class="kh-alert-icon" aria-hidden="true">
+          <i [ngClass]="noticeKind() === 'success' ? 'ri-check-line' : 'ri-error-warning-line'"></i>
+        </span>
+
+        <span class="kh-alert-copy">{{ notice() }}</span>
+
+        <button
+          type="button"
+          class="orders-notice-close"
+          (click)="dismissNotice()"
+          [attr.aria-label]="'common.close' | translate"
+          [attr.title]="'common.close' | translate"
+        >
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
       </div>
 
       <!-- Filters -->
@@ -187,6 +222,9 @@
           <div class="kh-card-head">
             <div class="kh-page-head-copy">
               <div class="kh-cell-id">#{{ o.id }}</div>
+              <div class="kh-cell-soft" dir="ltr" style="font-size:0.78rem;">
+                {{ o.orderNumber || ('common.na' | translate) }}
+              </div>
               <div class="kh-cell-soft" style="font-size:0.78rem;">
                 {{ o.Provider?.name || ('common.na' | translate) }}
               </div>
@@ -210,6 +248,11 @@
             </div>
 
             <div class="kh-field">
+              <dt>{{ 'ordersPages.price' | translate }}</dt>
+              <dd dir="ltr">{{ formatPrice(o.price) }}</dd>
+            </div>
+
+            <div class="kh-field">
               <dt>{{ 'ordersPages.note' | translate }}</dt>
               <dd>
                 {{ ($any(o).note || o.note) ? (($any(o).note || o.note)) : ('ordersPages.noNote' | translate) }}
@@ -219,6 +262,11 @@
             <div class="kh-field">
               <dt>{{ 'ordersPages.createdAt' | translate }}</dt>
               <dd>{{ o.createdAt ? (o.createdAt | date:'medium') : ('common.na' | translate) }}</dd>
+            </div>
+
+            <div class="kh-field">
+              <dt>{{ 'ordersPages.updatedAt' | translate }}</dt>
+              <dd>{{ o.updatedAt ? (o.updatedAt | date:'medium') : ('common.na' | translate) }}</dd>
             </div>
           </dl>
 
@@ -234,6 +282,18 @@
               <span>{{ 'common.view' | translate }}</span>
             </button>
 
+            <button
+              type="button"
+              class="kh-btn kh-grow"
+              (click)="openEdit(o)"
+              [disabled]="loading() || formSaving()"
+              [attr.aria-label]="'ordersPages.edit.title' | translate"
+              [attr.title]="'ordersPages.edit.title' | translate"
+            >
+              <i class="ri-pencil-line" aria-hidden="true"></i>
+              <span>{{ 'common.edit' | translate }}</span>
+            </button>
+
             <button type="button" class="kh-icon-btn kh-icon-btn-danger" (click)="openDelete(o)" [attr.aria-label]="'common.delete' | translate" [attr.title]="'common.delete' | translate">
               <i class="ri-delete-bin-6-line" aria-hidden="true"></i>
             </button>
@@ -247,11 +307,14 @@
           <thead>
             <tr>
               <th>{{ 'ordersPages.order' | translate }}</th>
+              <th>{{ 'ordersPages.orderNumber' | translate }}</th>
+              <th class="kh-cell-price">{{ 'ordersPages.price' | translate }}</th>
               <th>{{ 'ordersPages.client' | translate }}</th>
               <th>{{ 'ordersPages.provider' | translate }}</th>
               <th>{{ 'common.craft' | translate }}</th>
               <th>{{ 'common.status.label' | translate }}</th>
               <th>{{ 'ordersPages.createdAt' | translate }}</th>
+              <th>{{ 'ordersPages.updatedAt' | translate }}</th>
               <th class="kh-cell-center">{{ 'common.actions' | translate }}</th>
             </tr>
           </thead>
@@ -271,7 +334,7 @@
             </tr>
 
             <tr *ngIf="!loading() && total() === 0">
-              <td class="kh-table-state" colspan="7">
+              <td class="kh-table-state" colspan="10">
                 <div class="kh-empty">
                   <span class="kh-empty-icon"><i class="ri-file-search-line" aria-hidden="true"></i></span>
                   <strong>{{ noMatches() ? ('common.listNoMatchesTitle' | translate) : ('common.listEmptyTitle' | translate) }}</strong>
@@ -291,6 +354,8 @@
 
             <tr *ngFor="let o of paged(); trackBy: trackById">
               <td class="kh-cell-id">#{{ o.id }}</td>
+              <td class="kh-cell-soft" dir="ltr">{{ o.orderNumber || ('common.na' | translate) }}</td>
+              <td class="kh-cell-price" dir="ltr">{{ formatPrice(o.price) }}</td>
               <td>{{ o.Client?.name || ('common.na' | translate) }}</td>
               <td>{{ o.Provider?.name || ('common.na' | translate) }}</td>
               <td class="kh-cell-soft">{{ o.Provider?.CraftCategory?.name || ('common.na' | translate) }}</td>
@@ -306,10 +371,25 @@
                 {{ o.createdAt ? (o.createdAt | date:'short') : ('common.na' | translate) }}
               </td>
 
+              <td class="kh-cell-soft">
+                {{ o.updatedAt ? (o.updatedAt | date:'short') : ('common.na' | translate) }}
+              </td>
+
               <td>
                 <div class="kh-cell-actions kh-cell-actions-center">
                   <button type="button" class="kh-icon-btn" (click)="openView(o.id)" [attr.aria-label]="'common.view' | translate" [attr.title]="'common.view' | translate">
                     <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openEdit(o)"
+                    [disabled]="loading() || formSaving()"
+                    [attr.aria-label]="'ordersPages.edit.title' | translate"
+                    [attr.title]="'ordersPages.edit.title' | translate"
+                  >
+                    <i class="ri-pencil-line" aria-hidden="true"></i>
                   </button>
 
                   <button type="button" class="kh-icon-btn kh-icon-btn-danger" (click)="openDelete(o)" [attr.aria-label]="'common.delete' | translate" [attr.title]="'common.delete' | translate">
@@ -372,7 +452,7 @@
 
   <div
     class="kh-modal-panel"
-    style="max-width:56rem;"
+    [style.max-width]="(modal() === 'create' || modal() === 'edit') ? '46rem' : '56rem'"
     tabindex="-1"
     [khModalTrapActive]="modal() !== 'none'"
     (khModalTrapClosed)="closeModal()"
@@ -386,6 +466,18 @@
             <span class="kh-id-badge" *ngIf="selectedId()">#{{ selectedId() }}</span>
           </ng-container>
 
+          <ng-container *ngIf="modal() === 'create'">
+            {{ 'ordersPages.create.title' | translate }}
+          </ng-container>
+
+          <ng-container *ngIf="modal() === 'edit'">
+            {{ 'ordersPages.edit.title' | translate }}
+            <span class="kh-id-badge" *ngIf="formEditId()">#{{ formEditId() }}</span>
+            <span class="kh-id-badge" *ngIf="selected()?.orderNumber || formOrderNumber()">
+              {{ selected()?.orderNumber || formOrderNumber() }}
+            </span>
+          </ng-container>
+
           <ng-container *ngIf="modal() === 'delete'">
             {{ 'ordersPages.delete.title' | translate }}
             <span class="kh-id-badge" *ngIf="deleteTargetId()">#{{ deleteTargetId() }}</span>
@@ -397,13 +489,28 @@
             {{ 'ordersPages.viewHint' | translate }}
           </ng-container>
 
+          <ng-container *ngIf="modal() === 'create'">
+            {{ 'ordersPages.create.hint' | translate }}
+          </ng-container>
+
+          <ng-container *ngIf="modal() === 'edit'">
+            {{ 'ordersPages.edit.hint' | translate }}
+          </ng-container>
+
           <ng-container *ngIf="modal() === 'delete'">
             {{ 'ordersPages.delete.hint' | translate:{ id: deleteTargetId() } }}
           </ng-container>
         </p>
       </div>
 
-      <button type="button" class="kh-icon-btn kh-modal-close" (click)="closeModal()" [attr.aria-label]="'common.close' | translate" [attr.title]="'common.close' | translate">
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeModal()"
+        [disabled]="(modal() === 'create' || modal() === 'edit') && formSaving()"
+        [attr.aria-label]="'common.close' | translate"
+        [attr.title]="'common.close' | translate"
+      >
         <i class="ri-close-line" aria-hidden="true"></i>
       </button>
     </div>
@@ -455,6 +562,22 @@
               </div>
             </div>
 
+            <!-- Reference box -->
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'ordersPages.orderNumber' | translate }}</div>
+              <div class="kh-detail-value" dir="ltr" style="text-align:start;">
+                {{ o.orderNumber || ('common.na' | translate) }}
+              </div>
+            </div>
+
+            <!-- Price box (read-only) -->
+            <div class="kh-detail-box">
+              <div class="kh-detail-label">{{ 'ordersPages.price' | translate }}</div>
+              <div class="kh-detail-value" dir="ltr" style="text-align:start;">
+                {{ formatPrice(o.price) }}
+              </div>
+            </div>
+
             <!-- Status box -->
             <div class="kh-detail-box">
               <div class="kh-detail-label">{{ 'common.status.label' | translate }}</div>
@@ -468,10 +591,11 @@
 
               <div class="kh-modal-fields" style="gap:0.4rem;margin-top:0.8rem;">
                 <button
+                  *ngIf="isQuickActionAllowed(o.status, 'accepted')"
                   type="button"
                   class="kh-btn kh-btn-primary"
                   style="min-height:2.2rem;padding:0 0.6rem;"
-                  [disabled]="quickActionLoadingId() === o.id || o.status === 'accepted'"
+                  [disabled]="quickActionLoadingId() === o.id"
                   (click)="quickSetStatus(o, 'accepted')"
                 >
                   <i class="ri-check-line" aria-hidden="true"></i>
@@ -479,10 +603,11 @@
                 </button>
 
                 <button
+                  *ngIf="isQuickActionAllowed(o.status, 'pending')"
                   type="button"
                   class="kh-btn"
                   style="min-height:2.2rem;padding:0 0.6rem;"
-                  [disabled]="quickActionLoadingId() === o.id || o.status === 'pending'"
+                  [disabled]="quickActionLoadingId() === o.id"
                   (click)="quickSetStatus(o, 'pending')"
                 >
                   <i class="ri-time-line" aria-hidden="true"></i>
@@ -490,10 +615,11 @@
                 </button>
 
                 <button
+                  *ngIf="isQuickActionAllowed(o.status, 'rejected')"
                   type="button"
                   class="kh-btn kh-btn-soft-danger"
                   style="min-height:2.2rem;padding:0 0.6rem;"
-                  [disabled]="quickActionLoadingId() === o.id || o.status === 'rejected'"
+                  [disabled]="quickActionLoadingId() === o.id"
                   (click)="quickSetStatus(o, 'rejected')"
                 >
                   <i class="ri-close-line" aria-hidden="true"></i>
@@ -541,6 +667,236 @@
             </div>
           </div>
         </ng-container>
+      </ng-container>
+
+      <!-- FULL CREATE / EDIT FORM (administrative order management) -->
+      <ng-container *ngIf="modal() === 'create' || modal() === 'edit'">
+        <div *ngIf="optionsError()" class="kh-alert" role="alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          <span>{{ optionsError() }}</span>
+        </div>
+
+        <div *ngIf="formError()" class="kh-alert" role="alert">
+          <i class="ri-error-warning-line" aria-hidden="true"></i>
+          <span>{{ formError() }}</span>
+        </div>
+
+        <div *ngIf="optionsLoading()" class="kh-empty">
+          <span class="kh-empty-icon"><i class="ri-loader-4-line" aria-hidden="true"></i></span>
+          <strong>{{ 'common.loading' | translate }}</strong>
+        </div>
+
+        <div class="kh-modal-fields">
+          <div class="kh-field kh-field-span">
+            <span class="kh-field-label">{{ 'ordersPages.order' | translate }}</span>
+            <div class="kh-detail-value" dir="ltr" style="text-align:start;">
+              <ng-container *ngIf="isCreateMode()">
+                {{ 'ordersPages.form.newOrder' | translate }}
+              </ng-container>
+              <ng-container *ngIf="!isCreateMode()">
+                #{{ formEditId() }}
+                <span *ngIf="formOrderNumber()" class="kh-id-badge">{{ formOrderNumber() }}</span>
+              </ng-container>
+            </div>
+          </div>
+
+          <div class="kh-field">
+            <label class="kh-field-label" for="orders-form-client">
+              {{ 'ordersPages.form.client' | translate }}
+            </label>
+            <select
+              id="orders-form-client"
+              class="kh-txt-input"
+              (change)="onFormClientChange($any($event.target).value)"
+              [disabled]="optionsLoading() || formSaving()"
+            >
+              <option value="">{{ 'ordersPages.form.selectClient' | translate }}</option>
+              <option
+                *ngFor="let client of clients()"
+                [value]="client.id"
+                [selected]="formClientId() === client.id"
+              >
+                #{{ client.id }} · {{ client.name }}
+              </option>
+            </select>
+            <span
+              *ngIf="!optionsLoading() && !clients().length"
+              class="kh-cell-soft"
+              style="font-size:0.75rem;"
+            >
+              {{ 'ordersPages.form.noClients' | translate }}
+            </span>
+          </div>
+
+          <div class="kh-field">
+            <label class="kh-field-label" for="orders-form-craft">
+              {{ 'ordersPages.form.craft' | translate }}
+            </label>
+            <select
+              id="orders-form-craft"
+              class="kh-txt-input"
+              (change)="onFormCraftChange($any($event.target).value)"
+              [disabled]="optionsLoading() || formSaving()"
+            >
+              <option value="">{{ 'ordersPages.form.selectCraft' | translate }}</option>
+              <option
+                *ngFor="let craft of crafts()"
+                [value]="craft.id"
+                [selected]="formCraftCategoryId() === craft.id"
+              >
+                {{ craft.name }}
+              </option>
+            </select>
+            <span
+              *ngIf="!optionsLoading() && !crafts().length"
+              class="kh-cell-soft"
+              style="font-size:0.75rem;"
+            >
+              {{ 'ordersPages.form.noCrafts' | translate }}
+            </span>
+          </div>
+
+          <div class="kh-field">
+            <label class="kh-field-label" for="orders-form-provider">
+              {{ 'ordersPages.form.provider' | translate }}
+            </label>
+            <select
+              id="orders-form-provider"
+              class="kh-txt-input"
+              (change)="onFormProviderChange($any($event.target).value)"
+              [disabled]="optionsLoading() || formSaving() || !formCraftCategoryId()"
+            >
+              <option value="">{{ 'ordersPages.form.selectProvider' | translate }}</option>
+              <option
+                *ngFor="let provider of providers()"
+                [value]="provider.id"
+                [selected]="formProviderId() === provider.id"
+              >
+                #{{ provider.id }} · {{ provider.name }}
+              </option>
+            </select>
+            <span
+              *ngIf="!optionsLoading() && formCraftCategoryId() && !providers().length"
+              class="kh-cell-soft"
+              style="font-size:0.75rem;"
+            >
+              {{ 'ordersPages.form.noProviders' | translate }}
+            </span>
+          </div>
+
+          <div class="kh-field">
+            <label class="kh-field-label" for="orders-form-status">
+              {{ 'ordersPages.form.status' | translate }}
+            </label>
+            <select
+              id="orders-form-status"
+              class="kh-txt-input"
+              (change)="onFormStatusChange($any($event.target).value)"
+              [disabled]="formSaving()"
+            >
+              <option
+                *ngFor="let st of formStatusOptions"
+                [value]="st"
+                [selected]="formStatus() === st"
+              >
+                {{ ('common.status.' + st) | translate }}
+              </option>
+            </select>
+          </div>
+
+          <div class="kh-field">
+            <label class="kh-field-label" for="orders-form-price">
+              {{ 'ordersPages.form.price' | translate }}
+            </label>
+            <input
+              id="orders-form-price"
+              class="kh-txt-input"
+              type="number"
+              min="0"
+              step="1"
+              dir="ltr"
+              [value]="formPrice()"
+              (input)="onFormPriceChange($any($event.target).value)"
+              [disabled]="formSaving()"
+            />
+          </div>
+
+          <div class="kh-field kh-field-span">
+            <label class="kh-field-label" for="orders-form-note">
+              {{ 'ordersPages.form.note' | translate }}
+              <span class="kh-cell-soft" style="font-size:0.75rem;">({{ 'common.optional' | translate }})</span>
+            </label>
+            <textarea
+              id="orders-form-note"
+              class="kh-txt-input"
+              rows="3"
+              [value]="formNote()"
+              (input)="onFormNoteChange($any($event.target).value)"
+              [disabled]="formSaving()"
+            ></textarea>
+          </div>
+
+          <div class="kh-field kh-field-span" *ngIf="!isCreateMode() && formOriginalStatus()">
+            <span class="kh-field-label">{{ 'ordersPages.form.originalStatus' | translate }}</span>
+            <div style="margin-top:0.25rem;">
+              <span class="kh-badge" [ngClass]="badgeClass(formOriginalStatus()!)">
+                <span class="kh-badge-dot" aria-hidden="true"></span>
+                {{ statusLabel(formOriginalStatus()) }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Significant status changes are reviewed before being committed. -->
+        <div *ngIf="formConfirming()" class="kh-danger-panel">
+          <span class="kh-danger-icon"><i class="ri-arrow-left-right-line" aria-hidden="true"></i></span>
+          <div class="kh-danger-copy">{{ 'ordersPages.form.confirmTitle' | translate }}</div>
+          <div class="kh-pager-info" style="text-align:center;">
+            <ng-container *ngIf="isCreateMode()">
+              {{ 'ordersPages.form.confirmCreateText' | translate:{ to: statusLabel(formStatus()) } }}
+            </ng-container>
+            <ng-container *ngIf="!isCreateMode()">
+              {{ 'ordersPages.form.confirmEditText' | translate:{
+                from: statusLabel(formOriginalStatus()),
+                to: statusLabel(formStatus())
+              } }}
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="kh-modal-foot kh-modal-foot-bordered">
+          <button
+            type="button"
+            class="kh-btn"
+            (click)="cancelForm()"
+            [disabled]="formSaving()"
+          >
+            {{ (formConfirming() ? ('ordersPages.form.back' | translate) : ('common.cancel' | translate)) }}
+          </button>
+
+          <button
+            *ngIf="!formConfirming()"
+            type="button"
+            class="kh-btn kh-btn-primary"
+            (click)="saveForm()"
+            [disabled]="!formCanReview()"
+          >
+            <i class="ri-save-3-line" aria-hidden="true"></i>
+            {{ (isCreateMode() ? ('ordersPages.form.create' | translate) : ('ordersPages.form.saveChanges' | translate)) }}
+          </button>
+
+          <button
+            *ngIf="formConfirming()"
+            type="button"
+            class="kh-btn kh-btn-primary"
+            (click)="saveForm()"
+            [disabled]="formSaving()"
+          >
+            <i *ngIf="formSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+            <i *ngIf="!formSaving()" class="ri-check-line" aria-hidden="true"></i>
+            {{ 'common.confirm' | translate }}
+          </button>
+        </div>
       </ng-container>
 
       <!-- DELETE -->

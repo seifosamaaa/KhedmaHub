@@ -1,0 +1,36 @@
+/* Service List refinements on top of the shared kh-* design system. */
+
+/* Action group stays together and is pinned to the physical right in LTR and
+   to the visual right (flex start) in RTL. */
+.services-page-head .kh-page-actions {
+  margin-left: auto;
+}
+
+:host-context([dir='rtl']) .services-page-head .kh-page-actions {
+  order: -1;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.services-notice.kh-alert-success {
+  align-items: center;
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: var(--kh-success);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .services-page-head .kh-page-actions,
+  :host-context([dir='rtl']) .services-page-head .kh-page-actions {
+    order: 0;
+    width: 100%;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+
+  .services-page-head .services-add-btn {
+    flex: 1 1 auto;
+  }
+}

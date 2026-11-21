@@ -2,7 +2,7 @@
 
 <div class="kh-page">
   <!-- ================= Page header (outside the panel) ================= -->
-  <header class="kh-page-head">
+  <header class="kh-page-head services-page-head">
     <div class="kh-page-head-copy">
       <h1 class="kh-page-title">{{ 'servicesPages.serviceListTitle' | translate }}</h1>
       <p class="kh-page-lede">
@@ -49,6 +49,16 @@
         <i class="ri-refresh-line" aria-hidden="true"></i>
         {{ 'servicesPages.resetFilters' | translate }}
       </button>
+
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary services-add-btn"
+        (click)="openCreate()"
+        [disabled]="loading() || createSaving()"
+      >
+        <i class="ri-add-line" aria-hidden="true"></i>
+        {{ 'servicesPages.newService' | translate }}
+      </button>
     </div>
   </header>
 
@@ -57,6 +67,11 @@
       <div *ngIf="error()" class="kh-alert">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ error() }}</span>
+      </div>
+
+      <div *ngIf="notice()" class="kh-alert services-notice kh-alert-success" role="status" aria-live="polite">
+        <i class="ri-check-line" aria-hidden="true"></i>
+        <span>{{ notice() }}</span>
       </div>
 
       <!-- Filters -->
@@ -251,6 +266,30 @@
               <i class="ri-eye-line" aria-hidden="true"></i>
               {{ 'common.view' | translate }}
             </button>
+
+            <button
+              type="button"
+              class="kh-btn kh-btn-primary kh-grow"
+              (click)="openEdit(x)"
+              [disabled]="loading() || editSaving()"
+              [attr.title]="'common.edit' | translate"
+              [attr.aria-label]="'common.edit' | translate"
+            >
+              <i class="ri-pencil-line" aria-hidden="true"></i>
+              {{ 'common.edit' | translate }}
+            </button>
+
+            <button
+              type="button"
+              class="kh-btn kh-btn-soft-danger kh-grow"
+              (click)="openDelete(x)"
+              [disabled]="loading() || deleteSaving()"
+              [attr.title]="'servicesPages.deleteService.title' | translate"
+              [attr.aria-label]="'servicesPages.deleteService.title' | translate"
+            >
+              <i class="ri-delete-bin-line" aria-hidden="true"></i>
+              {{ 'common.delete' | translate }}
+            </button>
           </div>
         </article>
       </div>
@@ -355,6 +394,28 @@
                     [attr.aria-label]="'servicesPages.viewDetailsTitle' | translate"
                   >
                     <i class="ri-eye-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn"
+                    (click)="openEdit(x)"
+                    [disabled]="loading() || editSaving()"
+                    [attr.title]="'common.edit' | translate"
+                    [attr.aria-label]="'common.edit' | translate"
+                  >
+                    <i class="ri-pencil-line" aria-hidden="true"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="kh-icon-btn kh-icon-btn-danger"
+                    (click)="openDelete(x)"
+                    [disabled]="loading() || deleteSaving()"
+                    [attr.title]="'servicesPages.deleteService.title' | translate"
+                    [attr.aria-label]="'servicesPages.deleteService.title' | translate"
+                  >
+                    <i class="ri-delete-bin-line" aria-hidden="true"></i>
                   </button>
                 </div>
               </td>
@@ -590,6 +651,459 @@
           <div class="kh-detail-value">{{ dateText(x.updatedAt) }}</div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Create service modal ================= -->
+<div *ngIf="createOpen()" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeCreate()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    style="max-width:58rem;"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [khModalTrapActive]="createOpen()"
+    (khModalTrapClosed)="closeCreate()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ 'servicesPages.createService.title' | translate }}</h2>
+        <p class="kh-modal-hint">{{ 'servicesPages.createService.hint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeCreate()"
+        [disabled]="createSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="createError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ createError() }}</span>
+      </div>
+
+      <div class="kh-modal-fields">
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.name' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            autocomplete="off"
+            [value]="createName()"
+            (input)="createName.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'common.catalog' | translate }}</label>
+          <select
+            class="kh-txt-input"
+            [value]="createCategoryId()"
+            (change)="createCategoryId.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          >
+            <option value="">{{ 'common.na' | translate }}</option>
+            <option *ngFor="let c of categories()" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.phone' | translate }}</label>
+          <input
+            dir="ltr"
+            type="tel"
+            class="kh-txt-input"
+            autocomplete="off"
+            [value]="createPhone()"
+            (input)="createPhone.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.area' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="createArea()"
+            (input)="createArea.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'servicesPages.table.address' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="createAddress()"
+            (input)="createAddress.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.workHours' | translate }} (From)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="createOpenFrom()"
+            (input)="createOpenFrom.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.workHours' | translate }} (To)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="createOpenTo()"
+            (input)="createOpenTo.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lat</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="createLat()"
+            (input)="createLat.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lng</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="createLng()"
+            (input)="createLng.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'servicesPages.table.menuUrl' | translate }}</label>
+          <input
+            dir="ltr"
+            type="url"
+            class="kh-txt-input"
+            [value]="createMenuUrl()"
+            (input)="createMenuUrl.set($any($event.target).value)"
+            [disabled]="createSaving()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="closeCreate()"
+        [disabled]="createSaving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary"
+        (click)="saveCreate()"
+        [disabled]="createSaving()"
+      >
+        <i *ngIf="createSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!createSaving()" class="ri-add-line" aria-hidden="true"></i>
+        {{ createSaving() ? ('servicesPages.createService.creating' | translate) : ('servicesPages.createService.submit' | translate) }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Delete service modal ================= -->
+<div *ngIf="deleteOpen() && deleteTarget() as target" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeDelete()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    role="dialog"
+    aria-modal="true"
+    tabindex="-1"
+    [khModalTrapActive]="deleteOpen()"
+    (khModalTrapClosed)="closeDelete()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ 'servicesPages.deleteService.title' | translate }}</h2>
+        <p class="kh-modal-hint">{{ 'servicesPages.deleteService.hint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeDelete()"
+        [disabled]="deleteSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="deleteError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ deleteError() }}</span>
+      </div>
+
+      <p class="kh-modal-hint">
+        <strong>#{{ target.id }} · {{ target.name }}</strong>
+      </p>
+
+      <div class="kh-field">
+        <label class="kh-field-label">{{ 'servicesPages.deleteService.confirmLabel' | translate }}</label>
+        <input
+          type="text"
+          class="kh-txt-input"
+          autocomplete="off"
+          dir="auto"
+          [placeholder]="'servicesPages.deleteService.confirmPlaceholder' | translate"
+          [value]="deleteConfirmName()"
+          [attr.aria-invalid]="deleteValidity().ok === false && deleteConfirmName().trim() ? true : null"
+          (input)="onDeleteConfirmName($any($event.target).value)"
+          [disabled]="deleteSaving()"
+        />
+        <p *ngIf="deleteValidity().message" class="kh-field-error" aria-live="polite">
+          {{ deleteValidity().message }}
+        </p>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button
+        type="button"
+        class="kh-btn"
+        (click)="closeDelete()"
+        [disabled]="deleteSaving()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-danger"
+        (click)="confirmDelete()"
+        [disabled]="deleteSaving() || !deleteValidity().ok"
+      >
+        <i *ngIf="deleteSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!deleteSaving()" class="ri-delete-bin-line" aria-hidden="true"></i>
+        {{ deleteSaving() ? ('servicesPages.deleteService.deleting' | translate) : ('common.delete' | translate) }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Edit service modal ================= -->
+<div *ngIf="editOpen()" class="kh-modal">
+  <button
+    type="button"
+    class="kh-modal-overlay"
+    (click)="closeEdit()"
+    [attr.aria-label]="'common.close' | translate"
+  ></button>
+
+  <div
+    class="kh-modal-panel"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    [khModalTrapActive]="editOpen()"
+    (khModalTrapClosed)="closeEdit()"
+  >
+    <div class="kh-modal-head">
+      <div class="kh-modal-head-copy">
+        <h2 class="kh-modal-title">{{ 'servicesPages.editService' | translate }}</h2>
+        <p class="kh-modal-hint">{{ 'servicesPages.editServiceHint' | translate }}</p>
+      </div>
+      <button
+        type="button"
+        class="kh-icon-btn kh-modal-close"
+        (click)="closeEdit()"
+        [disabled]="editSaving()"
+        [attr.aria-label]="'common.close' | translate"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="kh-modal-body">
+      <div *ngIf="editError()" class="kh-alert" role="alert">
+        <i class="ri-error-warning-line" aria-hidden="true"></i>
+        <span>{{ editError() }}</span>
+      </div>
+
+      <div class="kh-modal-fields">
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'common.name' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editName()"
+            (input)="editName.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.catalog' | translate }}</label>
+          <select
+            class="kh-txt-input"
+            [value]="editCategoryId()"
+            (change)="editCategoryId.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          >
+            <option value="">{{ 'common.na' | translate }}</option>
+            <option *ngFor="let c of categories()" [value]="c.id">{{ c.name }}</option>
+          </select>
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'common.phone' | translate }}</label>
+          <input
+            dir="ltr"
+            type="tel"
+            class="kh-txt-input"
+            [value]="editPhone()"
+            (input)="editPhone.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.area' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editArea()"
+            (input)="editArea.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'servicesPages.table.address' | translate }}</label>
+          <input
+            type="text"
+            class="kh-txt-input"
+            [value]="editAddress()"
+            (input)="editAddress.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.workHours' | translate }} (From)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="editOpenFrom()"
+            (input)="editOpenFrom.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">{{ 'servicesPages.table.workHours' | translate }} (To)</label>
+          <input
+            dir="ltr"
+            type="time"
+            class="kh-txt-input"
+            [value]="editOpenTo()"
+            (input)="editOpenTo.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lat</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="editLat()"
+            (input)="editLat.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field">
+          <label class="kh-field-label">Lng</label>
+          <input
+            dir="ltr"
+            type="number"
+            step="any"
+            class="kh-txt-input"
+            [value]="editLng()"
+            (input)="editLng.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+
+        <div class="kh-field kh-field-span">
+          <label class="kh-field-label">{{ 'servicesPages.table.menuUrl' | translate }}</label>
+          <input
+            dir="ltr"
+            type="url"
+            class="kh-txt-input"
+            [value]="editMenuUrl()"
+            (input)="editMenuUrl.set($any($event.target).value)"
+            [disabled]="editSaving()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="kh-modal-foot kh-modal-foot-bordered">
+      <button type="button" class="kh-btn" (click)="closeEdit()" [disabled]="editSaving()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kh-btn kh-btn-primary"
+        (click)="saveEdit()"
+        [disabled]="editSaving()"
+      >
+        <i *ngIf="editSaving()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
+        <i *ngIf="!editSaving()" class="ri-save-3-line" aria-hidden="true"></i>
+        {{ editSaving() ? ('common.loading' | translate) : ('common.save' | translate) }}
+      </button>
     </div>
   </div>
 </div>

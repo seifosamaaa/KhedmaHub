@@ -8,23 +8,34 @@ import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.direct
 import { translatedServerError } from '../../core/utils/server-error';
 
 import {
+  allowedStatusTransitions,
+  ClientDto,
+  CreateOrderDto,
+  CraftCategoryDto,
+  DashboardSettableStatus,
   OrdersService,
   PerStatusCounts,
+  ProviderDto,
   REQUEST_STATUSES,
   RequestStatus,
   ServiceRequestDto,
+  UpdateOrderDto,
 } from '../../service/orders/orders.service';
 import { GlobalSearchService } from '../../service/search/search-service';
 
 type StatusFilter = 'all' | RequestStatus;
 type SortKey = 'newest' | 'oldest';
-type ModalState = 'none' | 'view' | 'delete';
+type ModalState = 'none' | 'view' | 'create' | 'edit' | 'delete';
+type NoticeKind = 'success' | 'error';
+
+const NOTICE_DURATION_MS = 4000;
 
 @Component({
   selector: 'app-orders',
   standalone: true,
   imports: [CommonModule, TranslateModule, KhModalTrapDirective],
   templateUrl: './orders-page.component.html',
+  styleUrls: ['./orders-page.component.scss'],
 })
 export class OrdersPageComponent {
   private readonly destroyRef = inject(DestroyRef);
@@ -38,11 +49,14 @@ export class OrdersPageComponent {
   readonly limitSizes: readonly number[] = [10, 20, 50];
 
   /** Deterministic skeleton-cell widths (percent) for the loading row. */
-  readonly skeletonWidths: readonly number[] = [8, 20, 20, 16, 12, 14, 6];
+  readonly skeletonWidths: readonly number[] = [8, 14, 8, 18, 18, 12, 10, 10, 10, 6];
 
   // ===== UI state
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+  readonly noticeKind = signal<NoticeKind>('success');
+  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ===== stats
   readonly statsLoading = signal(false);
@@ -88,6 +102,51 @@ export class OrdersPageComponent {
   readonly deleteLoading = signal(false);
   readonly deleteError = signal<string | null>(null);
 
+  // ===== full Create / Edit form (administrative order management)
+  /** All six statuses are available for administrative selection. */
+  readonly formStatusOptions = REQUEST_STATUSES;
+
+  readonly formEditId = signal<number | null>(null);
+  readonly formOrderNumber = signal<string | null>(null);
+  readonly formOriginalStatus = signal<RequestStatus | null>(null);
+  readonly formClientId = signal<number | null>(null);
+  readonly formCraftCategoryId = signal<number | null>(null);
+  readonly formProviderId = signal<number | null>(null);
+  readonly formStatus = signal<RequestStatus>('pending');
+  readonly formPrice = signal(0);
+  readonly formNote = signal('');
+
+  readonly clients = signal<ClientDto[]>([]);
+  readonly crafts = signal<CraftCategoryDto[]>([]);
+  readonly providers = signal<ProviderDto[]>([]);
+  readonly optionsLoading = signal(false);
+  readonly optionsError = signal<string | null>(null);
+
+  readonly formSaving = signal(false);
+  readonly formConfirming = signal(false);
+  readonly formError = signal<string | null>(null);
+
+  readonly formCanReview = computed(
+    () =>
+      !!this.formClientId() &&
+      !!this.formCraftCategoryId() &&
+      !!this.formProviderId() &&
+      REQUEST_STATUSES.includes(this.formStatus()) &&
+      Number.isInteger(this.formPrice()) &&
+      this.formPrice() >= 0 &&
+      !this.optionsLoading() &&
+      !this.formSaving()
+  );
+
+  /** A status change is significant enough to require explicit confirmation. */
+  readonly formStatusChanged = computed(() =>
+    this.formEditId() != null
+      ? this.formStatus() !== this.formOriginalStatus()
+      : this.formStatus() !== 'pending'
+  );
+
+  readonly isCreateMode = computed(() => this.modal() === 'create');
+
   // quick action loading per row
   readonly quickActionLoadingId = signal<number | null>(null);
 
@@ -96,18 +155,26 @@ export class OrdersPageComponent {
     return String(v ?? '').trim().toLowerCase();
   }
 
+  private toPositiveId(value: string | number | null | undefined): number | null {
+    if (value === '' || value == null) return null;
+    const n = Number(value);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+
   private matchesSearch(row: ServiceRequestDto, queryRaw: string): boolean {
     const q = this.normalize(queryRaw);
     if (!q) return true;
 
     const id = this.normalize((row as any).id);
+    const orderNumber = this.normalize((row as any).orderNumber);
     const clientName = this.normalize((row as any).Client?.name);
     const providerName = this.normalize((row as any).Provider?.name);
     const craftName = this.normalize((row as any).Provider?.CraftCategory?.name);
 
-    // search only in: order id, provider name, client name, craft name
+    // search only in: order id/number, provider name, client name, craft name
     return (
       id.includes(q) ||
+      orderNumber.includes(q) ||
       clientName.includes(q) ||
       providerName.includes(q) ||
       craftName.includes(q)
@@ -155,6 +222,8 @@ export class OrdersPageComponent {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.clearNoticeTimer());
+
     // Seed the local search from ?q= (global header search hands off here).
     const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
     if (seedQ) this.onSearch(seedQ);
@@ -251,6 +320,27 @@ export class OrdersPageComponent {
     return row.id;
   }
 
+  // ===== Notifications (Clients alert pattern; no new notification system)
+  /** Replacing a notice always cancels the previous auto-dismiss timer. */
+  setNotice(message: string, kind: NoticeKind = 'success'): void {
+    this.clearNoticeTimer();
+    this.noticeKind.set(kind);
+    this.notice.set(message);
+    this.noticeTimer = setTimeout(() => this.dismissNotice(), NOTICE_DURATION_MS);
+  }
+
+  dismissNotice(): void {
+    this.clearNoticeTimer();
+    this.notice.set(null);
+  }
+
+  private clearNoticeTimer(): void {
+    if (this.noticeTimer !== null) {
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = null;
+    }
+  }
+
   // ===== UI helpers
   badgeClass(status: RequestStatus) {
     switch (status) {
@@ -269,8 +359,18 @@ export class OrdersPageComponent {
     }
   }
 
+  /** Uses the dashboard's existing `$` price copy; missing values use N/A. */
+  formatPrice(price: unknown): string {
+    if (price == null || price === '') return this.translate.instant('common.na');
+
+    const value = Number(price);
+    if (!Number.isFinite(value)) return this.translate.instant('common.na');
+
+    return this.translate.instant('ordersPages.priceValue', { value });
+  }
+
   // ===== data
-  async fetch() {
+  async fetch(options?: { resetPage?: boolean }) {
     this.loading.set(true);
     this.error.set(null);
 
@@ -283,7 +383,7 @@ export class OrdersPageComponent {
       const resp = await this.api.listRequests(query);
 
       this.items.set(resp?.items || []);
-      this.page.set(1);
+      if (options?.resetPage !== false) this.page.set(1);
     } catch (e: any) {
       this.items.set([]);
       this.error.set(this.readErr(e));
@@ -326,6 +426,204 @@ export class OrdersPageComponent {
     }
   }
 
+  // ===== Full Create / Edit form =====
+  private resetForm() {
+    this.formEditId.set(null);
+    this.formOrderNumber.set(null);
+    this.formOriginalStatus.set(null);
+    this.formClientId.set(null);
+    this.formCraftCategoryId.set(null);
+    this.formProviderId.set(null);
+    this.formStatus.set('pending');
+    this.formPrice.set(0);
+    this.formNote.set('');
+    this.providers.set([]);
+    this.optionsLoading.set(false);
+    this.optionsError.set(null);
+    this.formSaving.set(false);
+    this.formConfirming.set(false);
+    this.formError.set(null);
+  }
+
+  /** Existing clients + crafts are loaded once; providers depend on craft. */
+  private async loadOptions(craftCategoryId: number | null) {
+    this.optionsLoading.set(true);
+    this.optionsError.set(null);
+    try {
+      const [clientResp, craftResp, providerResp] = await Promise.all([
+        this.api.listClients(),
+        this.api.listCraftCategories(),
+        this.api.listProviders(craftCategoryId),
+      ]);
+      this.clients.set(clientResp?.items || []);
+      this.crafts.set(craftResp?.items || []);
+      this.providers.set(providerResp?.items || []);
+    } catch (e: any) {
+      this.optionsError.set(this.readErr(e));
+      this.clients.set([]);
+      this.crafts.set([]);
+      this.providers.set([]);
+    } finally {
+      this.optionsLoading.set(false);
+    }
+  }
+
+  private async reloadProviders(craftCategoryId: number | null) {
+    this.optionsLoading.set(true);
+    this.optionsError.set(null);
+    try {
+      const resp = await this.api.listProviders(craftCategoryId);
+      this.providers.set(resp?.items || []);
+    } catch (e: any) {
+      this.optionsError.set(this.readErr(e));
+      this.providers.set([]);
+    } finally {
+      this.optionsLoading.set(false);
+    }
+  }
+
+  async openCreate() {
+    this.resetForm();
+    this.modal.set('create');
+    this.dismissNotice();
+    await this.loadOptions(null);
+  }
+
+  async openEdit(o: ServiceRequestDto) {
+    const id = Number((o as any).id);
+    if (!id) return;
+
+    this.resetForm();
+    const craftCategoryId = Number(o.Provider?.craftCategoryId) || null;
+
+    this.modal.set('edit');
+    this.formEditId.set(id);
+    this.formOrderNumber.set(o.orderNumber || null);
+    this.formOriginalStatus.set(o.status ?? null);
+    this.formClientId.set(Number(o.clientId) || null);
+    this.formCraftCategoryId.set(craftCategoryId);
+    this.formProviderId.set(Number(o.providerId) || null);
+    this.formStatus.set(o.status ?? 'pending');
+    this.formPrice.set(Number(o.price) || 0);
+    this.formNote.set(String(o.note ?? ''));
+    this.dismissNotice();
+
+    await this.loadOptions(craftCategoryId);
+  }
+
+  /** Craft changes invalidate the selected provider and reload options. */
+  async onFormCraftChange(value: string | number | null) {
+    const craftCategoryId = this.toPositiveId(value);
+    this.formCraftCategoryId.set(craftCategoryId);
+    this.formProviderId.set(null);
+    await this.reloadProviders(craftCategoryId);
+  }
+
+  onFormClientChange(value: string | number | null) {
+    this.formClientId.set(this.toPositiveId(value));
+  }
+
+  onFormProviderChange(value: string | number | null) {
+    this.formProviderId.set(this.toPositiveId(value));
+  }
+
+  onFormStatusChange(value: string | number | null) {
+    const status = String(value ?? '');
+    if (REQUEST_STATUSES.includes(status as RequestStatus)) {
+      this.formStatus.set(status as RequestStatus);
+    }
+  }
+
+  onFormNoteChange(value: string) {
+    this.formNote.set(String(value ?? ''));
+  }
+
+  onFormPriceChange(value: string | number) {
+    const parsed = Number(value);
+    this.formPrice.set(Number.isInteger(parsed) && parsed >= 0 ? parsed : 0);
+  }
+
+  /** Translated label for a status, used in the confirmation copy. */
+  statusLabel(status: RequestStatus | '' | null | undefined): string {
+    if (!status) return this.translate.instant('common.na');
+    return this.translate.instant(`common.status.${status}`);
+  }
+
+  /** First click reviews a significant status change; second click commits. */
+  async saveForm() {
+    if (this.formSaving() || this.optionsLoading()) return;
+    if (!this.formCanReview()) {
+      this.formError.set(this.translate.instant('ordersPages.errors.requiredFields'));
+      return;
+    }
+
+    const id = this.formEditId();
+    const noteRaw = this.formNote().trim();
+    const dto: CreateOrderDto | UpdateOrderDto = {
+      clientId: Number(this.formClientId()),
+      providerId: Number(this.formProviderId()),
+      craftCategoryId: Number(this.formCraftCategoryId()),
+      status: this.formStatus(),
+      price: Number(this.formPrice()),
+      note: noteRaw || null,
+    };
+
+    if (this.formStatusChanged() && !this.formConfirming()) {
+      this.formError.set(null);
+      this.formConfirming.set(true);
+      return;
+    }
+
+    this.formSaving.set(true);
+    this.formError.set(null);
+    try {
+      const resp =
+        id != null
+          ? await this.api.updateOrder(id, dto)
+          : await this.api.createOrder(dto);
+
+      const item = resp?.item;
+      if (id != null) {
+        this.items.update((rows) => rows.map((r) => (r.id === id ? { ...r, ...item } : r)));
+        if (this.selected()?.id === id) this.selected.set(item);
+      } else if (item) {
+        this.items.update((rows) => [item, ...rows]);
+      }
+
+      this.closeModal(true);
+      this.setNotice(
+        id != null
+          ? this.translate.instant('ordersPages.edit.success')
+          : this.translate.instant('ordersPages.create.success', { number: item?.orderNumber || '' }),
+        'success'
+      );
+
+      // Background refresh keeps current page/filters; optimistic patch is immediate.
+      void this.fetch({ resetPage: false });
+      void this.fetchStats();
+    } catch (e: any) {
+      this.formError.set(
+        e?.status === 409
+          ? this.translate.instant('ordersPages.errors.relationConflict')
+          : this.readErr(e)
+      );
+      this.formConfirming.set(false);
+    } finally {
+      this.formSaving.set(false);
+    }
+  }
+
+  /** Back from confirmation, or close the form. */
+  cancelForm() {
+    if (this.formSaving()) return;
+    if (this.formConfirming()) {
+      this.formConfirming.set(false);
+      this.formError.set(null);
+      return;
+    }
+    this.closeModal();
+  }
+
   // ===== Delete modal
   openDelete(o: ServiceRequestDto) {
     this.modal.set('delete');
@@ -354,8 +652,20 @@ export class OrdersPageComponent {
   }
 
   // ===== Status quick actions (inside view)
-  async quickSetStatus(o: ServiceRequestDto, status: RequestStatus) {
+  /** Quick actions use the exact same transition set as the status modal. */
+  isQuickActionAllowed(
+    current: RequestStatus | null | undefined,
+    next: DashboardSettableStatus
+  ): boolean {
+    return allowedStatusTransitions(current).includes(next);
+  }
+
+  async quickSetStatus(o: ServiceRequestDto, status: DashboardSettableStatus) {
     if (this.quickActionLoadingId() != null) return;
+
+    // Defense in depth: an invalid quick action is never sent, even if a
+    // caller bypasses the template. The backend remains authoritative.
+    if (!this.isQuickActionAllowed(o.status, status)) return;
 
     this.quickActionLoadingId.set(o.id);
     try {
@@ -372,13 +682,23 @@ export class OrdersPageComponent {
     }
   }
 
-  closeModal() {
+  closeModal(force = false) {
+    if (
+      !force &&
+      (this.modal() === 'create' || this.modal() === 'edit') &&
+      this.formSaving()
+    ) {
+      return;
+    }
+
     this.modal.set('none');
 
     this.selectedId.set(null);
     this.selected.set(null);
     this.selectedError.set(null);
     this.selectedLoading.set(false);
+
+    this.resetForm();
 
     this.deleteTargetId.set(null);
     this.deleteError.set(null);

@@ -35,6 +35,16 @@ export interface CreateClientDto {
   lng?: number | null;
 }
 
+/** Explicit edit payload — credentials and ids are never part of an update. */
+export interface UpdateClientDto {
+  name?: string;
+  phone?: string;
+  area?: string | null;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ClientsService {
   private readonly base = `${environment.apiUrl}`;
@@ -56,6 +66,11 @@ export class ClientsService {
   // POST /api/dashboard/clients
   createClient(dto: CreateClientDto): Observable<{ client: ClientRow }> {
     return this.http.post<{ client: ClientRow }>(`${this.base}/dashboard/clients`, dto);
+  }
+
+  // PATCH /api/dashboard/clients/:id
+  updateClient(id: number, dto: UpdateClientDto): Observable<{ client: ClientRow }> {
+    return this.http.patch<{ client: ClientRow }>(`${this.base}/dashboard/clients/${id}`, dto);
   }
 
   // DELETE /api/dashboard/clients/:id

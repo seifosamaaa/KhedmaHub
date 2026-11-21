@@ -41,12 +41,16 @@ export type ProviderDto = {
 
   area?: string | null;
   address?: string | null;
+  lat?: number | string | null;
+  lng?: number | string | null;
 
   workFrom?: string | null;
   workTo?: string | null;
 
   ratingAvg?: number | null;
   ratingCount?: number | null;
+  /** Admin-managed display override. Genuine review aggregates stay untouched. */
+  adminRatingOverride?: number | string | null;
 
   createdAt?: string;
 
@@ -69,6 +73,41 @@ export type ListProvidersParams = {
 export type ListProvidersResponse = {
   items: ProviderDto[];
 };
+
+/** Explicit create payload. Status/blocking values are always set by the backend. */
+export type CreateProviderDto = {
+  name: string;
+  phone: string;
+  password: string;
+  craftCategoryId: number;
+  area?: string | null;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  workFrom?: string | null;
+  workTo?: string | null;
+};
+
+/**
+ * Explicit full-edit payload. Blocking, credentials, ids, timestamps and the
+ * genuine rating aggregate are intentionally excluded.
+ */
+export type UpdateProviderDto = Partial<
+  Pick<
+    ProviderDto,
+    | 'name'
+    | 'phone'
+    | 'craftCategoryId'
+    | 'area'
+    | 'address'
+    | 'lat'
+    | 'lng'
+    | 'workFrom'
+    | 'workTo'
+    | 'status'
+    | 'adminRatingOverride'
+  >
+>;
 
 @Injectable({ providedIn: 'root' })
 export class ProvidersService {
@@ -104,9 +143,21 @@ export class ProvidersService {
     );
   }
 
+  async createProvider(dto: CreateProviderDto): Promise<{ item: ProviderDto }> {
+    return await firstValueFrom(
+      this.http.post<{ item: ProviderDto }>(this.url('dashboard/providers'), dto)
+    );
+  }
+
   async getProvider(id: number): Promise<{ item: ProviderDto }> {
     return await firstValueFrom(
       this.http.get<{ item: ProviderDto }>(this.url(`dashboard/providers/${id}`))
+    );
+  }
+
+  async updateProvider(id: number, patch: UpdateProviderDto): Promise<{ item: ProviderDto }> {
+    return await firstValueFrom(
+      this.http.patch<{ item: ProviderDto }>(this.url(`dashboard/providers/${id}`), patch)
     );
   }
 
@@ -131,6 +182,12 @@ export class ProvidersService {
   async unblockProvider(id: number): Promise<any> {
     return await firstValueFrom(
       this.http.post(this.url(`dashboard/providers/${id}/unblock`), {})
+    );
+  }
+
+  async deleteProvider(id: number): Promise<{ ok: boolean }> {
+    return await firstValueFrom(
+      this.http.delete<{ ok: boolean }>(this.url(`dashboard/providers/${id}`))
     );
   }
 

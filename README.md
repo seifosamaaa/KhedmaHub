@@ -16,7 +16,7 @@ It is a **portfolio project** built to demonstrate real, working full-stack engi
 | Clients | CRUD with address records; delete-protection when live service requests exist |
 | Providers (craftsmen) | Management, approve/reject, block/unblock, identity-document review records |
 | Catalog | Craft categories, service categories, public services |
-| Service requests | Create, six-state workflow (`pending`, `accepted`, `rejected`, `awaiting_client_confirmation`, `completed`, `cancelled`), price offers, per-client/per-provider history |
+| Service requests | Create, full administrative edit, six-state workflow (`pending`, `accepted`, `rejected`, `awaiting_client_confirmation`, `completed`, `cancelled`), price offers, per-client/per-provider history, backend-generated immutable `KH-` order numbers |
 | Users Management | Dashboard-account CRUD — **Admin-only** (the single permission difference between the two roles) |
 | Authentication | Login, forgot-password OTP flow with resend cooldown and lockout, password policy (8–72 chars, complexity, common-password blocklist) |
 | Authorization | Two roles (`admin`, `user`); Users Management is admin-only, enforced server-side and hidden client-side |
@@ -29,7 +29,7 @@ It is a **portfolio project** built to demonstrate real, working full-stack engi
 |---|---|
 | Frontend | Angular 21 (standalone components), TypeScript 5.9, Tailwind CSS 4, `@ngx-translate` 17, Vitest |
 | Backend | Node.js (≥ 20), Express 5, Sequelize 6 (MySQL dialect), `mysql2`, `jsonwebtoken`, `bcryptjs`, `express-rate-limit` |
-| Database | MySQL / MariaDB (relational schema managed via Sequelize models + two prepared SQL migrations) |
+| Database | MySQL / MariaDB (Sequelize models + tracked `npm run db:migrate` runner; order-number and admin-rating-override migrations applied, two approval-gated SQL migrations) |
 | CI | GitHub Actions — tests + production build + advisory `npm audit` (`.github/workflows/ci-tests.yml`) |
 
 ## 3. Architecture (high level)
@@ -56,7 +56,7 @@ KhedmaHub/
 ├── khedmahub-backend/                Express 5 API
 │   ├── README.md                     backend setup & conventions
 │   ├── .env.example                  environment template (documented)
-│   ├── migrations/                   prepared SQL migrations (NOT executed)
+│   ├── migrations/                   SQL migrations (order-number + admin rating override applied via `npm run db:migrate`; two approval-gated)
 │   ├── src/                          application code (apps/dashboard, middlewares, models…)
 │   └── tests/                        integration test suite (real server + DB)
 ├── khedmahub-dashboard/              Angular 21 dashboard
@@ -83,8 +83,15 @@ KhedmaHub/
 cd khedmahub-backend
 npm install
 cp .env.example .env      # then fill in DB_* credentials + JWT_SECRET_DASHBOARD
+npm run db:migrate        # create/upgrade schema (required before first start)
 npm run dev               # nodemon → http://localhost:4000
 ```
+
+`npm run db:migrate` creates the tables on a fresh database (create-only) or
+applies pending reviewed migrations to an existing one — including the
+`service_requests.orderNumber` column and its unique index. The server runs a
+read-only preflight and fails with an actionable message if this step was
+skipped. CI runs the same command before starting the backend.
 
 The dev auto-seed (`AUTO_SEED=true`, ignored when `NODE_ENV=production`) creates one dashboard admin (from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in your local `.env`) and base catalog rows on first boot. Never commit the real `.env`.
 
@@ -106,14 +113,16 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 | Where | Command | Effect |
 |---|---|---|
 | backend | `npm run dev` | nodemon dev server (port 4000) |
+| backend | `npm run db:migrate` | create/upgrade schema via tracked, idempotent runner |
 | backend | `npm start` | production start (`node src/server.js`) |
-| backend | `npm test` | integration test suite against a real server + DB |
+| backend | `npm test` | integration test suite against a real server + DB (incl. isolated migration tests) |
+| backend | `npm run test:migration` | isolated active-migration tests (disposable DBs only) |
 | dashboard | `npm start` | Angular dev server (port 4200, `/api` proxied) |
 | dashboard | `npm run build` | production build → `dist/khedmahub-dashboard/browser` |
 | dashboard | `npm test` | Vitest unit tests |
 | dashboard | `npm run watch` | dev-config build in watch mode |
 
-**Current test status:** backend suite 51/51 · dashboard unit tests 8/8 · production build green (pre-existing, non-blocking bundle-size warnings).
+**Current test status:** backend suite 446/446 (fresh server per suite + isolated migration and real-rate-limit tests) · dashboard 19 files / 147 tests · production build green (pre-existing, non-blocking bundle-size warnings).
 
 > The dashboard has **no e2e framework configured** — `ng e2e` from stock Angular scaffolding does not apply.
 
@@ -131,7 +140,7 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 | Doc | Contents |
 |---|---|
 | [`docs/architecture/PRODUCTION-ENVIRONMENT.md`](docs/architecture/PRODUCTION-ENVIRONMENT.md) | Complete production environment spec (env vars, proxy, DB security, secrets) |
-| [`docs/database/DATABASE-MIGRATION-RUNBOOK.md`](docs/database/DATABASE-MIGRATION-RUNBOOK.md) | Operational runbook for the two prepared migrations (backup → execute → verify → rollback) |
+| [`docs/database/DATABASE-MIGRATION-RUNBOOK.md`](docs/database/DATABASE-MIGRATION-RUNBOOK.md) | Operational runbook for the active order-number and admin-rating-override migrations (via `npm run db:migrate`) and the two approval-gated migrations (backup → execute → verify → rollback) |
 | [`docs/database/MIGRATION-REVIEW.md`](docs/database/MIGRATION-REVIEW.md) | In-depth safety review of both migrations |
 | [`docs/deployment/DEPLOYMENT-PLAN.md`](docs/deployment/DEPLOYMENT-PLAN.md) | Deployment plan incl. the $0 free-tier hosting direction under evaluation |
 | [`docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md`](docs/security/PHASE-5-SECURITY-AND-DEMO-ARCHITECTURE-REPORT.md) | Dependency security remediation + historical Phase-5 architecture report |
@@ -143,10 +152,13 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 **Implemented and verified:**
 - Dashboard (Angular 21) + API (Express 5) + MySQL data layer — all features above work end-to-end.
 - Authentication, two-role authorization, password policy, OTP recovery flow, rate limiting, security headers, central error handling.
-- Backend integration suite (51/51, real server + DB), dashboard unit tests (8/8), green production build, CI workflow (tests only).
+- Backend suite (446/446 — integration tests against a real server + DB, isolated migration tests, and a real auth-rate-limit regression), dashboard 147 tests, green production build, CI workflow (tests only; applies `npm run db:migrate` before starting the backend).
+- Order-number schema fix: single named unique index, non-truncating backend-generated `KH-` references, tracked idempotent migration runner, and a read-only startup preflight.
+- Review-first provider ratings: genuine reviews stay authoritative; the nullable admin override is a clearly labeled no-reviews fallback and never fabricates review rows.
 
 **Prepared but not executed (awaiting owner approval):**
 - Two SQL migrations (`tokenVersion` session-revocation column; FK delete-policy hardening) — reviewed and re-verified against the live schema, explicitly **not executed**.
+- The active order-number and admin-rating-override migrations were applied to the developer database `dakrory_backend` after a verified full backup; no review data was altered.
 - Email delivery (Resend) for the recovery flow — integration point documented; **not configured**; production recovery is blocked (fails closed) until then.
 
 **Planned / evaluating (not deployed):**
@@ -156,7 +168,7 @@ npm start                 # http://localhost:4200 — /api is proxied to http://
 
 - **No public deployment** — the application currently runs locally or on infrastructure the owner provisions; nothing is publicly hosted yet.
 - **Password recovery is not operational in production** — no email provider is configured; the OTP flow exists and is fully tested server-side, but delivery stays disabled (fail-closed) until an owner-approved provider is set up.
-- **Prepared migrations are not applied** — session revocation and DB-level delete protection activate only after their migrations run.
+- **Two approval-gated migrations not applied** — session revocation and DB-level delete protection stay inactive; the order-number column/index and admin rating override are already applied to the developer DB.
 - **No file uploads** — provider identity documents are stored as URL/path records; an upload mechanism is future work.
 - **Admin dashboard only** — by design; there are no public client/provider applications.
-- **Two prepared SQL migrations use raw SQL files** rather than a migration runner — execution is a documented manual operational procedure.
+- **Two approval-gated SQL migrations remain manual** — they are outside the tracked runner and executed only after owner approval via the documented runbook.

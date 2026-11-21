@@ -49,7 +49,8 @@ jobs:
       # the login password policy (validatePassword) — this value is deliberately
       # policy-compliant anyway so it also works if created through the real API.
       SEED_ADMIN_PASSWORD: Admin12345!x
-      DB_SYNC_ALTER: "true"
+      # Schema is created by `npm run db:migrate`; do not rely on sync-alter.
+      DB_SYNC_ALTER: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -58,12 +59,12 @@ jobs:
           cache: npm
           cache-dependency-path: khedmahub-backend/package-lock.json
       - run: npm ci
-      - run: node src/server.js &
-      - run: |
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:4000/health && break
-            sleep 2
-          done
+      # Create base tables (fresh DB) and apply reviewed schema migrations
+      # BEFORE the server starts. The server preflight will fail fast otherwise.
+      - run: npm run db:migrate
+      # `npm test` uses scripts/test-all.cjs, which starts a fresh API server
+      # for every integration suite. This prevents the 30/10m in-memory auth
+      # limiter from leaking between suites without weakening it in production.
       - run: npm test
 
   dashboard-tests:

@@ -1,15 +1,109 @@
 # KhedmaHub — Database Migration Runbook
 
-**Status of both migrations: PREPARED → REVIEWED (in depth: [`MIGRATION-REVIEW.md`](MIGRATION-REVIEW.md); re-verified against the live schema 2026-11-13). NOT approved, NOT executed, NOT verified. This runbook is the operational procedure to execute ONLY after explicit owner approval.**
+## Migration overview
 
 | Migration | Purpose | Status |
 |---|---|---|
-| `2026-11-12-add-token-version.sql` | Adds `admins.tokenVersion INT NOT NULL DEFAULT 0` → enables immediate session revocation after password changes | Prepared • Reviewed • **Not approved / not executed** |
+| `2026-11-21-add-service-request-order-number.sql` | Adds `service_requests.orderNumber VARCHAR(32)`, backfills deterministic `KH-` references from the immutable `id`, and creates the single unique index `service_requests_order_number_unique` | **Verified on disposable databases (MariaDB 10.4 / MySQL 8 compatible)** • applied via `npm run db:migrate` • **applied to `dakrory_backend` after a verified full backup** |
+| `2026-11-21-add-provider-admin-rating-override.sql` | Adds nullable `providers.adminRatingOverride DECIMAL(3,2)` for a clearly labeled no-reviews admin fallback; genuine review aggregates stay authoritative | **Verified on disposable databases** • applied via `npm run db:migrate` • **applied to `dakrory_backend` after a verified full backup** |
+| `2026-11-12-add-token-version.sql` | Adds `admins.tokenVersion INT NOT NULL DEFAULT 0` → enables immediate session revocation after password changes | Prepared • Reviewed (in depth: [`MIGRATION-REVIEW.md`](MIGRATION-REVIEW.md)) • **Not approved / not executed** |
 | `2026-11-11-fk-delete-policy.sql` | Rebuilds 7 FK constraints from `ON DELETE CASCADE` → `RESTRICT` so business history (requests, reviews) can never be silently destroyed | Prepared • Reviewed • **Not approved / not executed** |
 
-Recommended order: **token-version first, FK policy second** (unchanged from the review — smallest and safest first; each is independently rollback-able).
+The two 2026-11-21 migrations are **active**: they are applied through the
+tracked runner (`npm run db:migrate`) and are required by the Orders and
+review-first rating features. The two older migrations remain approval-gated and
+are intentionally **not** auto-applied by the runner. Sections 1–8 below are the
+original procedures for those two approval-gated migrations.
 
 ---
+
+## A. orderNumber migration (Orders feature)
+
+### Why it exists
+
+The Orders CRUD feature added a backend-generated, immutable business reference
+(`KH-000123`) derived from `service_requests.id`. Before the approved migration,
+the developer database `dakrory_backend` had the old schema (verified read-only
+2026-11-21: 98 order rows, **no** `orderNumber` column, **no** order-number
+index), which made Sequelize's `sync()` fail with
+`ER_KEY_COLUMN_DOES_NOT_EXIST: Key column 'orderNumber' doesn't exist in table`.
+After a verified backup and owner approval, `npm run db:migrate` applied the
+active migrations to `dakrory_backend`; all 98 order rows were preserved and
+`provider_reviews` remained empty.
+
+### What the migration does (in order)
+
+1. Adds `orderNumber VARCHAR(32) NULL AFTER id` **only if missing**.
+2. Backfills every NULL/empty value with
+   `CONCAT('KH-', LPAD(CAST(id AS CHAR), GREATEST(6, CHAR_LENGTH(CAST(id AS CHAR))), '0'))`
+   — at least six digits, **no truncation** for ids longer than six digits, and
+   already-valid non-empty values are preserved.
+3. Aborts with a clear error if duplicate `orderNumber` values exist.
+4. Drops the two legacy duplicate index names (`service_requests_order_number`,
+   `service_requests_orderNumber_unique`) if present.
+5. Creates exactly one unique index named `service_requests_order_number_unique`.
+
+All DDL guards use `information_schema` + `PREPARE`/`EXECUTE`, which works on
+both MariaDB 10.4 and MySQL 8.0 (no `IF NOT EXISTS`, no stored procedures).
+Every step is guarded, so a partially applied migration is safe to re-run.
+Tracking lives in `schema_migrations`; the runner records a migration only after
+it succeeds. Legacy approval-gated migrations are never auto-applied.
+
+### Backup (mandatory for an existing database)
+
+DDL in MySQL/MariaDB auto-commits, so take and verify a full backup first:
+
+```bash
+mysqldump -u <admin> -p --single-transaction --routines --triggers --events \
+  dakrory_backend > /backups/dakrory_pre_order_number_$(date +%F_%H%M).sql
+ls -lh /backups/dakrory_pre_order_number_*.sql
+```
+
+### Exact safe commands (run only after owner approval)
+
+```bash
+# 1. Stop the backend dev server so there are no concurrent writes.
+
+# 2. Apply the migration from khedmahub-backend/
+cd khedmahub-backend
+npm run db:migrate
+```
+
+Fresh databases (local or GitHub Actions CI) need no manual SQL: `db:migrate`
+detects an empty database, creates all tables from the Sequelize models
+(create-only, **no** `sync({ alter })`), then applies the migration. CI runs
+`npm run db:migrate` before starting the server; the server then runs a read-only
+preflight and fails with an actionable message if the schema is not ready.
+
+### Verification (read-only)
+
+```sql
+SHOW COLUMNS FROM service_requests LIKE 'orderNumber';
+SHOW INDEX FROM service_requests WHERE Key_name = 'service_requests_order_number_unique';
+SELECT COUNT(*) AS total,
+       SUM(`orderNumber` IS NULL OR `orderNumber` = '') AS missing
+FROM service_requests;
+SELECT `orderNumber`, COUNT(*) AS c
+FROM service_requests
+GROUP BY `orderNumber` HAVING c > 1;
+```
+
+Expected: column present (`varchar(32)`, `YES` nullability); exactly one unique
+index with the exact name above; `missing = 0`; zero duplicate rows.
+
+### Recovery if a migration fails partway through
+
+- Because every step is guarded and tracking is written only on success, fix the
+  cause and re-run `npm run db:migrate` — it resumes safely without duplicating
+  the column or index.
+- If the failure is "duplicate orderNumber values": resolve or clear the
+  duplicated values, then re-run.
+- Last resort: restore the pre-migration dump
+  (`mysql -u <admin> -p dakrory_backend < /backups/dakrory_pre_order_number_*.sql`).
+
+---
+
+## B. Legacy approval-gated migrations (original procedure)
 
 ## 1. Preconditions (all must be true before step 2)
 
@@ -92,7 +186,7 @@ WHERE CONSTRAINT_SCHEMA = 'dakrory_backend'
 ## 6. Application smoke tests (after restart)
 
 1. `GET /health` → `{"ok":true,"db":"up"}`.
-2. Backend suite `npm test` → expect **51/51**.
+2. Backend suite `npm test` → all green (now includes the isolated order-number migration tests).
 3. Admin login → 200; all business pages load.
 4. Session revocation (only meaningful after Step 1): log in as admin → note token; change that user's password via Users Management; replay the old token on `GET /auth/me` → expect **401**; login with the new password → 200.
 5. Delete-guard check: attempt to delete a client with existing requests → expect **409** (was previously possible via app guard only; now also enforced at DB level).

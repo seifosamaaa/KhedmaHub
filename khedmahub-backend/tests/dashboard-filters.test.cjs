@@ -54,6 +54,20 @@ async function db() {
   check("setup: admin login", ls === 200 && !!lj.token, lj);
   const admin = lj.token;
 
+  // Users overview cards: role counts must come from the admins table.
+  const [usS, usJ] = await api("GET", "/api/dashboard/auth/users/stats", admin);
+  check("users stats endpoint: 200 with numeric role counts", usS === 200
+    && Number.isFinite(usJ?.total)
+    && Number.isFinite(usJ?.admins)
+    && Number.isFinite(usJ?.users), usJ);
+  const [[dbRoles]] = await conn.query(
+    "SELECT COUNT(*) AS total, SUM(role = 'admin') AS admins, SUM(role = 'user') AS users FROM admins"
+  );
+  check("users stats endpoint: counts match admins table", usS === 200
+    && Number(usJ.total) === Number(dbRoles.total)
+    && Number(usJ.admins) === Number(dbRoles.admins)
+    && Number(usJ.users) === Number(dbRoles.users), { api: usJ, db: dbRoles });
+
   const stamp = Date.now();
   const uniq = `${stamp}-${Math.random().toString(36).slice(2, 8)}`;
 

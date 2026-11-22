@@ -113,6 +113,36 @@ exports.getAllUsers = async (req, res) => {
 };
 
 /**
+ * GET /users/stats
+ * Role counts for the Users overview cards. Counts come from the `admins`
+ * table only — Clients are not dashboard accounts.
+ */
+exports.getUserStats = async (req, res) => {
+  const rows = await Admin.findAll({
+    attributes: ["role"],
+    raw: true,
+  });
+
+  let admins = 0;
+  let users = 0;
+  let other = 0;
+
+  for (const row of rows) {
+    const role = String(row.role || "").trim().toLowerCase();
+    if (role === "admin") admins++;
+    else if (role === "user") users++;
+    else other++;
+  }
+
+  res.json({
+    total: rows.length,
+    admins,
+    users,
+    other,
+  });
+};
+
+/**
  * POST /users
  * body: { email, password, role? }  role default=user
  */

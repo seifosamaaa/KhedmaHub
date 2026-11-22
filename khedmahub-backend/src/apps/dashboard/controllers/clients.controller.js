@@ -1,8 +1,5 @@
 const { Op } = require("sequelize");
 const { Client, ServiceRequest, ProviderReview, ClientReview } = require("../../../models");
-const { hashPassword } = require("../../../utils/password");
-const { validatePassword, passwordPolicyMessage } = require("../../../utils/passwordPolicy");
-
 /**
  * GET /api/dashboard/clients
  *
@@ -195,18 +192,16 @@ exports.updateClient = async (req, res) => {
 exports.createClient = async (req, res) => {
   const name = String(req.body.name || "").trim();
   const phone = String(req.body.phone || "").trim();
-  const password = String(req.body.password || "");
 
-  if (!name || !phone || !password) {
-    return res.status(400).json({ message: "name, phone, password are required" });
+  if (!name || !phone) {
+    return res.status(400).json({ message: "name and phone are required" });
   }
 
-  const policy = validatePassword(password);
-  if (!policy.ok) {
-    return res.status(400).json({ message: passwordPolicyMessage(policy.errors) });
-  }
-
-  const passwordHash = await hashPassword(password);
+  // Clients have no login/session flow in this app. `passwordHash` is a legacy
+  // nullable column kept for schema compatibility. NULL is the explicit
+  // "no credential" representation; never invent or hash a usable password
+  // (including an empty/default one) for a record that cannot log in.
+  const passwordHash = null;
 
   try {
     const client = await Client.create({

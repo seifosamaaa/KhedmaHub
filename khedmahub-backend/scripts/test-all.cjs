@@ -31,6 +31,7 @@ const SUITES = [
   ["auth-recovery", "tests/auth-recovery.test.cjs", true],
   ["auth-rate-limit", "tests/auth-rate-limit.test.cjs", false],
   ["dashboard-edit", "tests/dashboard-edit.test.cjs", true],
+  ["client-credential", "tests/client-credential.test.cjs", true],
 ];
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

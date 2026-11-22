@@ -206,8 +206,10 @@ function isNonIncreasingDates(items, field) {
   const sorted = dates.slice().sort();
   check("trend dates are ascending", dates.every((d, i) => d === sorted[i]), dates);
   const trendSum = trend.reduce((s, e) => s + Number(e.count), 0);
+  // The API's Sequelize session runs in UTC; use UTC_DATE() so this raw
+  // mysql2 check uses the same calendar window even near local midnight.
   const [[{ c: dbTrendCount }]] = await conn.query(
-    "SELECT COUNT(*) AS c FROM service_requests WHERE createdAt >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) AND createdAt < DATE_ADD(CURDATE(), INTERVAL 1 DAY)"
+    "SELECT COUNT(*) AS c FROM service_requests WHERE createdAt >= DATE_SUB(UTC_DATE(), INTERVAL 13 DAY) AND createdAt < DATE_ADD(UTC_DATE(), INTERVAL 1 DAY)"
   );
   check(
     "trend sum matches direct DB count for same window",

@@ -3,8 +3,10 @@ const { DataTypes } = require("sequelize");
 module.exports = (sequelize) => {
   /**
    * Client:
-   * - registers/login
+   * - business/contact record managed by Dashboard users
    * - stores area/address/location
+   * - passwordHash is a legacy, nullable field: NULL means no credential.
+   *   Clients have no login/session flow in the current product.
    */
   return sequelize.define(
     "Client",
@@ -12,7 +14,7 @@ module.exports = (sequelize) => {
       id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
       name: { type: DataTypes.STRING(120), allowNull: false },
       phone: { type: DataTypes.STRING(30), allowNull: false, unique: true },
-      passwordHash: { type: DataTypes.STRING(255), allowNull: false },
+      passwordHash: { type: DataTypes.STRING(255), allowNull: true },
 
       secondaryPhone: { type: DataTypes.STRING(30), allowNull: true },
       email: { type: DataTypes.STRING(120), allowNull: true },

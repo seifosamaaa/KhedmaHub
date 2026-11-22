@@ -6,14 +6,17 @@
 |---|---|---|
 | `2026-11-21-add-service-request-order-number.sql` | Adds `service_requests.orderNumber VARCHAR(32)`, backfills deterministic `KH-` references from the immutable `id`, and creates the single unique index `service_requests_order_number_unique` | **Verified on disposable databases (MariaDB 10.4 / MySQL 8 compatible)** • applied via `npm run db:migrate` • **applied to `dakrory_backend` after a verified full backup** |
 | `2026-11-21-add-provider-admin-rating-override.sql` | Adds nullable `providers.adminRatingOverride DECIMAL(3,2)` for a clearly labeled no-reviews admin fallback; genuine review aggregates stay authoritative | **Verified on disposable databases** • applied via `npm run db:migrate` • **applied to `dakrory_backend` after a verified full backup** |
+| `2026-11-22-clients-password-hash-nullable.sql` | Makes legacy `clients.passwordHash` nullable so passwordless Client creation can store an explicit `NULL` ("no credential"); no row data is rewritten | **Verified on a disposable database** • **applied manually to `dakrory_backend` after a verified full backup** • intentionally **not** in `ACTIVE_MIGRATIONS` because it changes nullability of an existing column |
 | `2026-11-12-add-token-version.sql` | Adds `admins.tokenVersion INT NOT NULL DEFAULT 0` → enables immediate session revocation after password changes | Prepared • Reviewed (in depth: [`MIGRATION-REVIEW.md`](MIGRATION-REVIEW.md)) • **Not approved / not executed** |
 | `2026-11-11-fk-delete-policy.sql` | Rebuilds 7 FK constraints from `ON DELETE CASCADE` → `RESTRICT` so business history (requests, reviews) can never be silently destroyed | Prepared • Reviewed • **Not approved / not executed** |
 
 The two 2026-11-21 migrations are **active**: they are applied through the
 tracked runner (`npm run db:migrate`) and are required by the Orders and
-review-first rating features. The two older migrations remain approval-gated and
-are intentionally **not** auto-applied by the runner. Sections 1–8 below are the
-original procedures for those two approval-gated migrations.
+review-first rating features. The 2026-11-22 nullability change is applied
+manually after review; fresh databases get the nullable column from the Sequelize
+model, so CI needs no extra step. The two older migrations remain approval-gated
+and are intentionally **not** auto-applied by the runner. Sections 1–8 below are
+the original procedures for those two approval-gated migrations.
 
 ---
 

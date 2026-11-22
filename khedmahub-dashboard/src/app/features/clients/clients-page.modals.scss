@@ -2,7 +2,8 @@
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Match the shared .kh-modal stacking level (see src/styles.css). */
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;

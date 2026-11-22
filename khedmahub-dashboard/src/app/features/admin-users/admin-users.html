@@ -53,11 +53,63 @@
         (click)="openCreate()"
         [disabled]="loading()"
       >
-        <i class="ri-user-add-line" aria-hidden="true"></i>
-        {{ tr('adminUsers.newUser', '+ New User') }}
+        <i class="ri-add-line" aria-hidden="true"></i>
+        {{ tr('adminUsers.newUser', 'New User') }}
       </button>
     </div>
   </header>
+
+  <!-- ================= Account overview (role counts from /users/stats) ================= -->
+  <section class="kh-tiles kh-users-summary" [attr.aria-label]="tr('adminUsers.summary.title', 'Account overview')">
+    <button
+      type="button"
+      class="kh-tile kh-summary-card"
+      [class.kh-summary-card-active]="isRoleFilterActive('admin')"
+      [attr.aria-pressed]="isRoleFilterActive('admin')"
+      (click)="toggleRoleFilterFromCard('admin')"
+      [disabled]="statsLoading()"
+    >
+      <span class="kh-summary-icon kh-summary-icon-admin" aria-hidden="true">
+        <i class="ri-shield-user-line"></i>
+      </span>
+
+      <span class="kh-summary-copy">
+        <span class="kh-summary-label">{{ tr('adminUsers.summary.administrators', 'Administrators') }}</span>
+        <strong class="kh-summary-value">
+          <span *ngIf="statsLoading(); else adminsCountTpl" class="kh-sk kh-sk-line" aria-hidden="true"></span>
+          <ng-template #adminsCountTpl>{{ adminsCount() }}</ng-template>
+        </strong>
+        <span class="kh-summary-hint">{{ tr('adminUsers.summary.administratorsHint', 'Accounts with full dashboard access') }}</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="kh-tile kh-summary-card"
+      [class.kh-summary-card-active]="isRoleFilterActive('user')"
+      [attr.aria-pressed]="isRoleFilterActive('user')"
+      (click)="toggleRoleFilterFromCard('user')"
+      [disabled]="statsLoading()"
+    >
+      <span class="kh-summary-icon kh-summary-icon-user" aria-hidden="true">
+        <i class="ri-user-3-line"></i>
+      </span>
+
+      <span class="kh-summary-copy">
+        <span class="kh-summary-label">{{ tr('adminUsers.summary.users', 'Users') }}</span>
+        <strong class="kh-summary-value">
+          <span *ngIf="statsLoading(); else usersCountTpl" class="kh-sk kh-sk-line" aria-hidden="true"></span>
+          <ng-template #usersCountTpl>{{ usersCount() }}</ng-template>
+        </strong>
+        <span class="kh-summary-hint">{{ tr('adminUsers.summary.usersHint', 'Standard dashboard accounts') }}</span>
+      </span>
+    </button>
+  </section>
+
+  <div *ngIf="statsError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
+    <i class="ri-error-warning-line" aria-hidden="true"></i>
+    <span>{{ statsError() }}</span>
+  </div>
 
   <!-- ================= Records: filters + list + pager, direct in flow (Clients pattern) ================= -->
   <!-- Filters -->
@@ -138,10 +190,13 @@
       </section>
 
       <!-- List error -->
-      <div *ngIf="error()" class="kh-alert" role="alert">
+      <div *ngIf="error()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ error() }}</span>
       </div>
+
+      <!-- Shared success/error notification -->
+      <app-kh-notice [message]="notice()" [kind]="noticeState.kind()" (dismissed)="noticeState.dismiss()"></app-kh-notice>
 
       <!-- Mobile / tablet cards -->
       <div class="kh-cards kh-mobile-only" [attr.aria-busy]="loading()">
@@ -400,7 +455,6 @@
 
   <section
     class="kh-modal-panel"
-    style="max-width:30rem;"
     tabindex="-1"
     (click)="$event.stopPropagation()"
     [khModalTrapActive]="modalOpen()"
@@ -438,7 +492,7 @@
     </header>
 
     <form class="kh-modal-body" [formGroup]="form" (ngSubmit)="submit()">
-      <div *ngIf="modalError()" class="kh-alert" role="alert">
+      <div *ngIf="modalError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ modalError() }}</span>
       </div>
@@ -568,8 +622,7 @@
   ></div>
 
   <section
-    class="kh-modal-panel"
-    style="max-width:27rem;"
+    class="kh-modal-panel kh-modal-panel-compact"
     tabindex="-1"
     (click)="$event.stopPropagation()"
     [khModalTrapActive]="deleteOpen()"
@@ -630,7 +683,7 @@
         </p>
       </div>
 
-      <div *ngIf="deleteError()" class="kh-alert" role="alert">
+      <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ deleteError() }}</span>
       </div>

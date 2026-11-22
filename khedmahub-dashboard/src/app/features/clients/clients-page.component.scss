@@ -30,17 +30,10 @@
   border: 0;
 }
 
-/* Action group stays together and is pinned to the physical right in both
-   directions. RTL flips the group to the visual start edge. */
-.clients-page-head .kh-page-actions {
-  margin-left: auto;
-}
-
-:host-context([dir='rtl']) .clients-page-head .kh-page-actions {
-  order: -1;
-  margin-left: auto;
-  margin-right: 0;
-}
+/* Page header uses the shared .kh-page-head flex layout: in LTR the copy sits
+   at the start (left) and the action group at the end (right); in RTL the copy
+   sits at the start (right) and the action group at the end (left). No local
+   offsets/order overrides — it must match the Users/Categories/Catalog pages. */
 
 /* ---------- Page header ---------- */
 .page-head {
@@ -311,21 +304,7 @@
   font-weight: 600;
 }
 
-.kh-alert-success {
-  align-items: center;
-  border-color: var(--kh-success-line);
-  background: var(--kh-success-soft);
-  color: var(--kh-success);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.kh-alert-success .kh-alert-icon {
-  width: 1.9rem;
-  height: 1.9rem;
-  background: var(--kh-success);
-  color: #fff;
-}
+/* Success notices use the shared app-kh-notice component. */
 
 .kh-alert-icon {
   display: grid;

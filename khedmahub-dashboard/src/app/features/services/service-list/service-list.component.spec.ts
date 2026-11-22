@@ -13,6 +13,8 @@ describe('ServiceListComponent create/edit/delete', () => {
   let createCalls: any[] = [];
   let updateCalls: Array<{ id: number; patch: any }> = [];
   let deleteCalls: number[] = [];
+  let listedServices: any[] = [];
+  let listCallCount = 0;
 
   const category = {
     id: 5,
@@ -37,12 +39,12 @@ describe('ServiceListComponent create/edit/delete', () => {
     createdAt: '2026-11-20T10:00:00.000Z',
   } as any;
 
-  const updatedService = { ...service, name: 'Cafe Edited' } as any;
-
   beforeEach(async () => {
     createCalls = [];
     updateCalls = [];
     deleteCalls = [];
+    listedServices = [{ ...service }];
+    listCallCount = 0;
 
     const queryParamMap = {
       get: () => null,
@@ -58,17 +60,25 @@ describe('ServiceListComponent create/edit/delete', () => {
           provide: ServicesService,
           useValue: {
             listServiceCategories: async () => ({ items: [category] }),
-            listPublicServices: async () => ({ items: [service] }),
+            listPublicServices: async () => {
+              listCallCount += 1;
+              return { items: listedServices.map((row) => ({ ...row })) };
+            },
             createPublicService: async (dto: any) => {
               createCalls.push(dto);
-              return { item: { ...dto, id: 99, ratingAvg: 0, ratingCount: 0 } };
+              const item = { ...dto, id: 99, ratingAvg: 0, ratingCount: 0 };
+              listedServices = [item, ...listedServices];
+              return { item };
             },
             updatePublicService: async (id: number, patch: any) => {
               updateCalls.push({ id, patch });
-              return { item: updatedService };
+              const item = { ...listedServices.find((row) => row.id === id), ...patch, id };
+              listedServices = listedServices.map((row) => (row.id === id ? item : row));
+              return { item };
             },
             deletePublicService: async (id: number) => {
               deleteCalls.push(id);
+              listedServices = listedServices.filter((row) => row.id !== id);
               return { message: 'Deleted' };
             },
           },
@@ -165,6 +175,27 @@ describe('ServiceListComponent create/edit/delete', () => {
     }
     expect(component.editOpen()).toBe(false);
     expect(component.notice()).toBeTruthy();
+  });
+
+  it('renders the stored category in the edit select (options load before the modal)', async () => {
+    await component.openEdit(service);
+    fixture.detectChanges();
+
+    const selects = fixture.nativeElement.querySelectorAll('.kh-modal-panel select');
+    expect(selects.length).toBe(1);
+    expect(selects[0].value).toBe('5');
+  });
+
+  it('re-reads the edited service after save so the table is never stale', async () => {
+    const callsBeforeEdit = listCallCount;
+    component.openEdit(service);
+    component.editName.set('Cafe Edited');
+
+    await component.saveEdit();
+
+    expect(updateCalls.length).toBe(1);
+    expect(listCallCount).toBeGreaterThan(callsBeforeEdit);
+    expect(component.items().find((row) => Number(row.id) === 1)?.name).toBe('Cafe Edited');
   });
 
   it('requires the typed service name before deleting', async () => {

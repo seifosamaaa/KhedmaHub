@@ -20,6 +20,14 @@ export interface UsersListResponse {
   items: AdminUser[];
 }
 
+/** Role counts from the dashboard `admins` table (Clients are excluded). */
+export interface UsersStats {
+  total: number;
+  admins: number;
+  users: number;
+  other?: number;
+}
+
 export interface CreateUserDto {
   email: string;
   password: string;
@@ -46,6 +54,10 @@ export class UsersService {
     if (opts.offset != null) params = params.set('offset', String(opts.offset));
 
     return this.http.get<UsersListResponse>(`${this.base}/dashboard/auth/users`, { params });
+  }
+
+  getUsersStats(): Observable<UsersStats> {
+    return this.http.get<UsersStats>(`${this.base}/dashboard/auth/users/stats`);
   }
 
   createUser(dto: CreateUserDto): Observable<{ admin: AdminUser }> {

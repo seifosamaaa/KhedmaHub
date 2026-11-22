@@ -6,6 +6,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../../core/notification/kh-notice.component';
+import { NoticeState } from '../../../core/notification/notice-state';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 
 import {
@@ -24,7 +26,8 @@ type CatalogFormError =
 @Component({
   selector: 'app-services-catalog',
   standalone: true,
-  imports: [CommonModule, TranslateModule, KhModalTrapDirective],
+  imports: [CommonModule, TranslateModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './services-catalog.component.html',
 })
 export class ServicesCatalogComponent {
@@ -44,6 +47,10 @@ export class ServicesCatalogComponent {
   // list state
   readonly loading = signal(false);
   readonly error = signal<string>('');
+
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
 
   readonly items = signal<ServiceCategoryDto[]>([]);
 
@@ -102,6 +109,29 @@ export class ServicesCatalogComponent {
   readonly deleting = signal(false);
   readonly deleteError = signal('');
   readonly deleteId = signal<number | null>(null);
+  readonly deleteConfirmName = signal('');
+  readonly deleteConfirmTouched = signal(false);
+
+  /** Typed-name confirmation, matching the Clients/Providers delete drawers. */
+  readonly deleteValidity = computed<{ ok: boolean; message: string | null }>(() => {
+    if (!this.deleteOpen()) return { ok: false, message: null };
+
+    const expected = this.deleteName().trim();
+    const value = this.deleteConfirmName().trim();
+
+    if (!value) {
+      return {
+        ok: false,
+        message: this.deleteConfirmTouched()
+          ? this.i18n.instant('common.deleteConfirm.required')
+          : null,
+      };
+    }
+    if (value !== expected) {
+      return { ok: false, message: this.i18n.instant('common.deleteConfirm.mismatch') };
+    }
+    return { ok: true, message: null };
+  });
 
   constructor() {
     // Seed the client-side search from ?q= (global header search hands off here).
@@ -242,6 +272,7 @@ export class ServicesCatalogComponent {
 
       this.modalOpen.set(false);
       await this.fetch();
+      this.noticeState.success(this.i18n.instant('common.saved'));
     } catch (e: any) {
       this.formError.set({ kind: 'text', text: this.readErr(e) });
     } finally {
@@ -253,12 +284,21 @@ export class ServicesCatalogComponent {
   openDelete(c: ServiceCategoryDto) {
     this.deleteId.set(c.id);
     this.deleteError.set('');
+    this.deleteConfirmName.set('');
+    this.deleteConfirmTouched.set(false);
     this.deleteOpen.set(true);
   }
 
   closeDelete() {
     if (this.deleting()) return;
     this.deleteOpen.set(false);
+    this.deleteConfirmName.set('');
+    this.deleteConfirmTouched.set(false);
+  }
+
+  onDeleteConfirmName(value: string): void {
+    this.deleteConfirmName.set(String(value ?? ''));
+    this.deleteConfirmTouched.set(true);
   }
 
   deleteName() {
@@ -273,12 +313,19 @@ export class ServicesCatalogComponent {
     const id = this.deleteId();
     if (!id) return;
 
+    // Enforce the typed gate in TS as well as on the button.
+    if (!this.deleteValidity().ok) {
+      this.deleteConfirmTouched.set(true);
+      return;
+    }
+
     this.deleting.set(true);
     this.deleteError.set('');
     try {
       await this.api.deleteServiceCategory(id);
       this.deleteOpen.set(false);
       await this.fetch();
+      this.noticeState.success(this.i18n.instant('common.deleted'));
     } catch (e: any) {
       this.deleteError.set(this.readErr(e));
     } finally {

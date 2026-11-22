@@ -52,3 +52,77 @@
   color: var(--kh-faint);
   opacity: 1;
 }
+
+/* Account overview cards — built from the shared kh-tiles / kh-tile primitives. */
+.kh-users-summary {
+  margin-bottom: 1rem;
+}
+
+.kh-summary-card {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+
+.kh-summary-card:disabled {
+  opacity: 0.72;
+}
+
+.kh-summary-card-active {
+  border-color: var(--kh-sage);
+  background: var(--kh-sage-soft);
+  box-shadow: 0 0 0 2px rgba(142, 174, 146, 0.2);
+}
+
+.kh-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 1px solid var(--kh-line);
+  border-radius: var(--kh-radius-md);
+  background: var(--kh-surface-tint);
+  color: var(--kh-sage-dark);
+  font-size: 1.15rem;
+}
+
+.kh-summary-icon-admin {
+  color: #8a6d1f;
+  background: #fbf5e2;
+  border-color: #eadcae;
+}
+
+.kh-summary-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.kh-summary-label {
+  color: var(--kh-muted);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.kh-summary-value {
+  color: var(--kh-ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kh-summary-value .kh-sk-line {
+  width: 3ch;
+  height: 1.35rem;
+}
+
+.kh-summary-hint {
+  color: var(--kh-faint);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}

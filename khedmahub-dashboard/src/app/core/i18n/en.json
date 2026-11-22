@@ -167,11 +167,19 @@
     "create": "Create",
     "update": "Update",
     "saved": "Saved successfully.",
+    "deleted": "Deleted successfully.",
+    "statusUpdated": "Status updated successfully.",
     "edit": "Edit",
     "actions": "Actions",
     "yes": "Yes",
     "no": "No",
     "confirm": "Confirm",
+    "deleteConfirm": {
+      "label": "Confirmation name",
+      "placeholder": "Type the name exactly",
+      "required": "This field is required.",
+      "mismatch": "The name does not match."
+    },
     "view": "View",
     "open": "Open",
     "copy": "Copy",
@@ -648,7 +656,14 @@
   "adminUsers": {
     "title": "Admin Users",
     "subtitle": "Manage dashboard accounts (admin/user).",
-    "newUser": "+ New User",
+    "summary": {
+      "title": "Account overview",
+      "administrators": "Administrators",
+      "administratorsHint": "Accounts with full dashboard access",
+      "users": "Users",
+      "usersHint": "Standard dashboard accounts"
+    },
+    "newUser": "New User",
     "searchPlaceholder": "Search by email or id",
     "usersCountLabel": "users",
     "noUsers": "No users found.",
@@ -733,7 +748,6 @@
       "id": "ID",
       "name": "Name",
       "phone": "Phone",
-      "password": "Password",
       "area": "Area",
       "address": "Address",
       "location": "Location",
@@ -754,14 +768,13 @@
     },
     "createModal": {
       "title": "New client",
-      "hint": "Create a client account with an initial password. Name, phone and password are required.",
-      "passwordHint": "Use 8–72 characters with upper/lowercase letters, a number and a symbol.",
+      "hint": "Create a client profile. Name and phone are required.",
       "submit": "Create client",
       "creating": "Creating..."
     },
     "editModal": {
       "title": "Edit client",
-      "hint": "Name, phone and location can be updated. Credentials are never changed here."
+      "hint": "Name, phone and location can be updated. Clients do not use dashboard credentials."
     },
     "create": {
       "success": "Client created successfully."
@@ -786,7 +799,6 @@
       "noClientSelected": "No client selected.",
       "nameRequired": "Name is required (max 120 characters).",
       "phoneRequired": "Phone is required (max 30 characters).",
-      "passwordRequired": "An initial password is required (max 72 characters).",
       "coordinatesInvalid": "Latitude and longitude must be valid numbers."
     },
     "filtersTitle": "Search filters",

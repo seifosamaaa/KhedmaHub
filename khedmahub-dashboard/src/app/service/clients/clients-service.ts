@@ -28,7 +28,6 @@ export interface ClientsListResponse {
 export interface CreateClientDto {
   name: string;
   phone: string;
-  password: string;
   area?: string | null;
   address?: string | null;
   lat?: number | null;

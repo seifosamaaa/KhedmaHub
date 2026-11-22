@@ -41,7 +41,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  text-align: start;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -70,13 +70,13 @@
 
 .table-head .col-actions,
 .cell-actions {
-  text-align: end;
+  text-align: center;
 }
 
 .table-body td {
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--kh-line-soft);
-  text-align: start;
+  text-align: center;
   vertical-align: middle;
   line-height: 1.65;
 }
@@ -105,6 +105,10 @@
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
+}
+
+.table-body .client-name {
+  justify-content: center;
 }
 
 .client-card .client-name {
@@ -205,6 +209,10 @@
   min-width: 0;
 }
 
+.table-body .cell-location {
+  align-items: center;
+}
+
 .client-card-fields .cell-location {
   align-items: flex-start;
 }
@@ -228,7 +236,7 @@
 .cell-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 0.4rem;
 }
 

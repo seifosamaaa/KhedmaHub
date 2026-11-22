@@ -62,7 +62,7 @@
   </header>
 
   <!-- ================= Error state ================= -->
-  <div *ngIf="error()" class="kh-alert kh-alert-warning" role="alert" aria-live="polite">
+  <div *ngIf="error()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
     <span class="kh-alert-icon" aria-hidden="true">
       <i class="ri-error-warning-line"></i>
     </span>
@@ -83,12 +83,7 @@
   </div>
 
   <!-- ================= Success feedback ================= -->
-  <div *ngIf="notice()" class="kh-alert kh-alert-success" role="status" aria-live="polite">
-    <span class="kh-alert-icon" aria-hidden="true">
-      <i class="ri-check-line"></i>
-    </span>
-    <div class="kh-alert-copy">{{ notice() }}</div>
-  </div>
+  <app-kh-notice [message]="notice()" [kind]="noticeState.kind()" (dismissed)="noticeState.dismiss()"></app-kh-notice>
 
   <!-- ================= Filters ================= -->
   <section class="filters" [attr.aria-label]="tr('clients.filtersTitle')">
@@ -525,18 +520,20 @@
   </nav>
 
   <!-- ================= View modal ================= -->
-  <div *ngIf="viewOpen() && viewing() as v" class="modal-backdrop">
-    <div class="modal-overlay" (click)="closeView()"></div>
+  <div *ngIf="viewOpen() && viewing() as v" class="kh-modal modal-backdrop">
+    <div class="kh-modal-overlay modal-overlay" (click)="closeView()" aria-hidden="true"></div>
 
     <div
       #viewPanel
-      class="modal-panel modal-panel-view"
+      class="kh-modal-panel modal-panel modal-panel-view"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
       aria-labelledby="view-modal-title"
       aria-describedby="view-modal-hint"
       (click)="$event.stopPropagation()"
+      [khModalTrapActive]="viewOpen()"
+      (khModalTrapClosed)="closeView()"
     >
       <div class="modal-head">
         <div class="modal-head-copy">
@@ -634,12 +631,12 @@
   </div>
 
   <!-- ================= Create modal ================= -->
-  <div *ngIf="createOpen()" class="modal-backdrop">
-    <div class="modal-overlay" (click)="closeCreate()"></div>
+  <div *ngIf="createOpen()" class="kh-modal modal-backdrop">
+    <div class="kh-modal-overlay modal-overlay" (click)="closeCreate()" aria-hidden="true"></div>
 
     <div
       #createPanel
-      class="modal-panel modal-panel-view"
+      class="kh-modal-panel modal-panel modal-panel-view"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -672,7 +669,7 @@
       </div>
 
       <div class="modal-body">
-        <div *ngIf="createError()" class="kh-alert kh-alert-danger" role="alert">
+        <div *ngIf="createError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
           <i class="ri-error-warning-line" aria-hidden="true"></i>
           {{ createError() }}
         </div>
@@ -708,22 +705,6 @@
               (input)="createPhone.set($any($event.target).value)"
               [disabled]="createSaving()"
             />
-          </div>
-
-          <div class="field field-span">
-            <label class="field-label" for="client-create-password">
-              {{ tr('clients.fields.password') }}
-            </label>
-            <input
-              id="client-create-password"
-              type="password"
-              class="txt-input"
-              autocomplete="new-password"
-              [value]="createPassword()"
-              (input)="createPassword.set($any($event.target).value)"
-              [disabled]="createSaving()"
-            />
-            <p class="field-hint">{{ tr('clients.createModal.passwordHint') }}</p>
           </div>
 
           <div class="field">
@@ -815,18 +796,20 @@
   </div>
 
   <!-- ================= Delete modal (typed-name confirmation) ================= -->
-  <div *ngIf="deleteOpen() && deletingUser() as u" class="modal-backdrop">
-    <div class="modal-overlay" (click)="closeDelete()"></div>
+  <div *ngIf="deleteOpen() && deletingUser() as u" class="kh-modal modal-backdrop">
+    <div class="kh-modal-overlay modal-overlay" (click)="closeDelete()" aria-hidden="true"></div>
 
     <div
       #deletePanel
-      class="modal-panel modal-panel-delete"
+      class="kh-modal-panel kh-modal-panel-compact modal-panel modal-panel-delete"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
       aria-labelledby="delete-modal-title"
       aria-describedby="delete-modal-hint"
       (click)="$event.stopPropagation()"
+      [khModalTrapActive]="deleteOpen()"
+      (khModalTrapClosed)="closeDelete()"
     >
       <div class="modal-head">
         <div class="modal-head-copy">
@@ -874,7 +857,7 @@
           </div>
         </div>
 
-        <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert">
+        <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
           <i class="ri-error-warning-line" aria-hidden="true"></i>
           {{ deleteError() }}
         </div>
@@ -935,12 +918,12 @@
   </div>
 
   <!-- ================= Edit modal ================= -->
-  <div *ngIf="editOpen()" class="modal-backdrop">
-    <div class="modal-overlay" (click)="closeEdit()"></div>
+  <div *ngIf="editOpen()" class="kh-modal modal-backdrop">
+    <div class="kh-modal-overlay modal-overlay" (click)="closeEdit()" aria-hidden="true"></div>
 
     <div
       #editPanel
-      class="modal-panel modal-panel-view"
+      class="kh-modal-panel modal-panel modal-panel-view"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -976,7 +959,7 @@
       </div>
 
       <div class="modal-body">
-        <div *ngIf="editError()" class="kh-alert kh-alert-danger" role="alert">
+        <div *ngIf="editError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
           <i class="ri-error-warning-line" aria-hidden="true"></i>
           {{ editError() }}
         </div>

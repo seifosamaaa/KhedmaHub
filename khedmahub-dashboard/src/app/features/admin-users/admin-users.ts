@@ -14,10 +14,17 @@ import {
   distinctUntilChanged,
 } from 'rxjs';
 
-import { UsersService, AdminUser, UserRole } from '../../service/users/users-service';
+import {
+  UsersService,
+  AdminUser,
+  UserRole,
+  UsersStats,
+} from '../../service/users/users-service';
 import { GlobalSearchService } from '../../service/search/search-service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../core/notification/kh-notice.component';
+import { NoticeState } from '../../core/notification/notice-state';
 
 type RoleFilter = 'all' | 'admin' | 'user';
 type SortMode = 'newest' | 'oldest';
@@ -32,7 +39,8 @@ function safeTime(value?: string | null): number {
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, KhModalTrapDirective],
+  imports: [CommonModule, ReactiveFormsModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './admin-users.html',
   styleUrls: ['./admin-users.css'],
 })
@@ -52,8 +60,19 @@ export class AdminUsers {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
+
   readonly items = signal<AdminUser[]>([]);
   readonly total = signal(0);
+
+  // Account overview cards (backend role counts, never derived from the paged list).
+  readonly statsLoading = signal(false);
+  readonly statsError = signal<string | null>(null);
+  readonly stats = signal<UsersStats>({ total: 0, admins: 0, users: 0, other: 0 });
+  readonly adminsCount = computed(() => this.stats().admins);
+  readonly usersCount = computed(() => this.stats().users);
 
   readonly limit = signal(20);
   readonly offset = signal(0);
@@ -236,6 +255,16 @@ export class AdminUsers {
     this.reload();
   }
 
+  /** Clicking an active summary card clears the role filter. */
+  toggleRoleFilterFromCard(role: Exclude<RoleFilter, 'all'>): void {
+    const next: RoleFilter = this.roleFilter() === role ? 'all' : role;
+    this.setRoleFilter(next);
+  }
+
+  isRoleFilterActive(role: Exclude<RoleFilter, 'all'>): boolean {
+    return this.roleFilter() === role;
+  }
+
   onChangeSort(value: SortMode): void {
     this.sort.set(value);
   }
@@ -345,6 +374,7 @@ export class AdminUsers {
         .pipe(
           tap(() => {
             this.modalOpen.set(false);
+            this.noticeState.success(this.tr('common.saved'));
             this.reload();
           }),
           catchError((error) => {
@@ -387,6 +417,7 @@ export class AdminUsers {
       .pipe(
         tap(() => {
           this.modalOpen.set(false);
+          this.noticeState.success(this.tr('common.saved'));
           this.reload();
         }),
         catchError((error) => {
@@ -463,6 +494,13 @@ export class AdminUsers {
       return;
     }
 
+    // Defense in depth: the typed confirmation is enforced here as well as on
+    // the button, so a programmatic call cannot bypass the delete gate.
+    if (!this.deleteValidity().ok) {
+      this.deleteConfirmTouched.set(true);
+      return;
+    }
+
     this.deleting.set(true);
     this.error.set(null);
 
@@ -488,6 +526,7 @@ export class AdminUsers {
             this.offset.set(lastOffset);
           }
 
+          this.noticeState.success(this.tr('common.deleted'));
           this.reload();
         }),
         catchError((error) => {
@@ -517,6 +556,33 @@ export class AdminUsers {
 
   private reload(): void {
     this.reload$.next();
+    this.loadStats();
+  }
+
+  /** Total role counts from /users/stats; independent of search and pagination. */
+  private loadStats(): void {
+    this.statsLoading.set(true);
+    this.statsError.set(null);
+
+    this.users
+      .getUsersStats()
+      .pipe(
+        catchError((error) => {
+          this.statsError.set(this.readErr(error));
+          return of(null);
+        }),
+        tap(() => this.statsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((response) => {
+        if (!response) return;
+        this.stats.set({
+          total: Number(response.total || 0),
+          admins: Number(response.admins || 0),
+          users: Number(response.users || 0),
+          other: Number(response.other || 0),
+        });
+      });
   }
 
   private setPasswordRequired(required: boolean): void {

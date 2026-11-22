@@ -64,20 +64,20 @@
 
   <!-- ================= Records: direct in flow (Clients pattern) ================= -->
   <!-- Errors -->
-      <div *ngIf="error()" class="kh-alert">
+      <div *ngIf="error()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ error() }}</span>
       </div>
 
-      <div *ngIf="actingError()" class="kh-alert">
+      <div *ngIf="actingError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ actingError() }}</span>
       </div>
 
-      <div *ngIf="notice()" class="kh-alert providers-notice kh-alert-success" role="status" aria-live="polite">
-        <i class="ri-check-line" aria-hidden="true"></i>
-        <span>{{ notice() }}</span>
-      </div>
+      <app-kh-notice
+        [message]="notice()" [kind]="noticeState.kind()"
+        (dismissed)="noticeState.dismiss()"
+      ></app-kh-notice>
 
       <!-- Filters -->
       <section class="kh-filters" [attr.aria-label]="'common.filter' | translate">
@@ -522,8 +522,9 @@
   <button type="button" class="kh-modal-overlay" (click)="closeView()" [attr.aria-label]="'common.close' | translate"></button>
 
   <div
-    class="kh-modal-panel"
-    style="max-width:58rem;"
+    class="kh-modal-panel kh-modal-panel-wide"
+    role="dialog"
+    aria-modal="true"
     tabindex="-1"
     [khModalTrapActive]="viewOpen()"
     (khModalTrapClosed)="closeView()"
@@ -564,7 +565,7 @@
         <strong>{{ 'common.loading' | translate }}</strong>
       </div>
 
-      <div *ngIf="!viewLoading() && viewError()" class="kh-alert">
+      <div *ngIf="!viewLoading() && viewError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ viewError() }}</span>
       </div>
@@ -648,7 +649,8 @@
           <!-- Block info -->
           <div
             *ngIf="p.isBlocked"
-            class="kh-alert"
+            class="kh-alert kh-alert-warning"
+            role="status"
             style="align-items:flex-start;"
           >
             <i class="ri-forbid-2-line" aria-hidden="true"></i>
@@ -726,6 +728,16 @@
           </div>
         </ng-template>
       </ng-container>
+
+      <div class="kh-modal-foot kh-modal-foot-bordered">
+        <button
+          type="button"
+          class="kh-btn kh-btn-primary"
+          (click)="closeView()"
+        >
+          {{ 'common.close' | translate }}
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -740,8 +752,7 @@
   ></button>
 
   <div
-    class="kh-modal-panel"
-    style="max-width:58rem;"
+    class="kh-modal-panel kh-modal-panel-wide"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -765,7 +776,7 @@
     </div>
 
     <div class="kh-modal-body">
-      <div *ngIf="createError()" class="kh-alert" role="alert">
+      <div *ngIf="createError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ createError() }}</span>
       </div>
@@ -931,7 +942,7 @@
   ></button>
 
   <div
-    class="kh-modal-panel"
+    class="kh-modal-panel kh-modal-panel-compact"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -955,7 +966,7 @@
     </div>
 
     <div class="kh-modal-body">
-      <div *ngIf="deleteError()" class="kh-alert" role="alert">
+      <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ deleteError() }}</span>
       </div>
@@ -1016,8 +1027,7 @@
   ></button>
 
   <div
-    class="kh-modal-panel"
-    style="max-width:58rem;"
+    class="kh-modal-panel kh-modal-panel-wide"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -1044,7 +1054,7 @@
     </div>
 
     <div class="kh-modal-body">
-      <div *ngIf="editError()" class="kh-alert" role="alert">
+      <div *ngIf="editError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ editError() }}</span>
       </div>

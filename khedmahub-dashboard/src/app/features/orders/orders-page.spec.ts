@@ -119,7 +119,7 @@ describe('OrdersPageComponent (six-status alignment)', () => {
   }
 
   function noticeEl(): HTMLElement | null {
-    return fixture.nativeElement.querySelector('.orders-notice');
+    return fixture.nativeElement.querySelector('.kh-notice');
   }
 
   function addButton(): HTMLButtonElement {
@@ -297,7 +297,7 @@ describe('OrdersPageComponent (six-status alignment)', () => {
     expect(notice!.classList.contains('kh-alert-danger')).toBe(false);
     expect(notice!.getAttribute('role')).toBe('status');
     expect(notice!.getAttribute('aria-live')).toBe('polite');
-    expect(notice!.querySelector('.ri-check-line')).toBeTruthy();
+    expect(notice!.querySelector('.ri-checkbox-circle-line')).toBeTruthy();
     expect(notice!.textContent).toContain('Order updated successfully.');
   });
 
@@ -382,11 +382,11 @@ describe('OrdersPageComponent (six-status alignment)', () => {
     vi.useFakeTimers();
     try {
       component.setNotice('Order updated successfully.');
-      expect((component as any).noticeTimer).not.toBeNull();
+      expect(component.noticeState.hasActiveTimer).toBe(true);
 
       fixture.destroy();
 
-      expect((component as any).noticeTimer).toBeNull();
+      expect(component.noticeState.hasActiveTimer).toBe(false);
     } finally {
       vi.useRealTimers();
     }
@@ -411,7 +411,7 @@ describe('OrdersPageComponent (six-status alignment)', () => {
     fixture.detectChanges();
   });
 
-  it('groups Sort, Reset Filters and New Order at the physical right in LTR', async () => {
+  it('uses the shared header flex layout for the action group in LTR', async () => {
     const translate = TestBed.inject(TranslateService);
     await translate.use('en');
     document.documentElement.setAttribute('dir', 'ltr');
@@ -424,13 +424,18 @@ describe('OrdersPageComponent (six-status alignment)', () => {
     expect(group.textContent).toContain('Reset filters');
     expect(group.querySelector('.orders-add-btn')).toBeTruthy();
     expect(addButton().parentElement).toBe(group);
-    expect(getComputedStyle(group).marginLeft).toBe('auto');
-    expect(
-      Math.abs(group.getBoundingClientRect().right - head.getBoundingClientRect().right)
-    ).toBeLessThan(1);
+
+    // Physical placement comes from the shared .kh-page-head/.kh-page-actions
+    // flex rules (verified in the browser matrix). No local overrides remain.
+    expect(head.classList.contains('kh-page-head')).toBe(true);
+    expect(group.classList.contains('kh-page-actions')).toBe(true);
+    const style = getComputedStyle(group);
+    expect(style.order).toBe('');
+    expect(style.marginLeft).toBe('');
+    expect(style.marginRight).toBe('');
   });
 
-  it('groups Sort, Reset Filters and New Order at the physical right in RTL', async () => {
+  it('uses the shared header flex layout for the action group in RTL', async () => {
     const translate = TestBed.inject(TranslateService);
     await translate.use('ar');
     document.documentElement.setAttribute('dir', 'rtl');
@@ -438,18 +443,20 @@ describe('OrdersPageComponent (six-status alignment)', () => {
 
     const head = fixture.nativeElement.querySelector('.orders-page-head') as HTMLElement;
     const group = actionGroup();
-    const style = getComputedStyle(group);
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl');
     expect(group.querySelector('.kh-segmented')).toBeTruthy();
     expect(group.textContent).toContain('الترتيب');
     expect(group.textContent).toContain('إعادة ضبط الفلاتر');
     expect(group.querySelector('.orders-add-btn')).toBeTruthy();
     expect(addButton().parentElement).toBe(group);
-    expect(style.order).toBe('-1');
-    expect(style.marginLeft).toBe('auto');
-    expect(style.marginRight).toBe('0px');
-    expect(
-      Math.abs(group.getBoundingClientRect().right - head.getBoundingClientRect().right)
-    ).toBeLessThan(1);
+
+    // RTL must not reverse the shared flex flow with a local order/margin hack.
+    expect(head.classList.contains('kh-page-head')).toBe(true);
+    expect(group.classList.contains('kh-page-actions')).toBe(true);
+    const style = getComputedStyle(group);
+    expect(style.order).toBe('');
+    expect(style.marginLeft).toBe('');
+    expect(style.marginRight).toBe('');
   });
 
   it('opens the Create Order modal from the header Add New Order button', async () => {

@@ -5,6 +5,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../core/notification/kh-notice.component';
+import { NoticeKind, NoticeState } from '../../core/notification/notice-state';
 import { translatedServerError } from '../../core/utils/server-error';
 
 import {
@@ -26,14 +28,11 @@ import { GlobalSearchService } from '../../service/search/search-service';
 type StatusFilter = 'all' | RequestStatus;
 type SortKey = 'newest' | 'oldest';
 type ModalState = 'none' | 'view' | 'create' | 'edit' | 'delete';
-type NoticeKind = 'success' | 'error';
-
-const NOTICE_DURATION_MS = 4000;
-
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [CommonModule, TranslateModule, KhModalTrapDirective],
+  imports: [CommonModule, TranslateModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './orders-page.component.html',
   styleUrls: ['./orders-page.component.scss'],
 })
@@ -54,9 +53,11 @@ export class OrdersPageComponent {
   // ===== UI state
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly notice = signal<string | null>(null);
-  readonly noticeKind = signal<NoticeKind>('success');
-  private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Shared, timer-backed notice state provided by this page. */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
+  readonly noticeKind = this.noticeState.kind;
 
   // ===== stats
   readonly statsLoading = signal(false);
@@ -99,8 +100,32 @@ export class OrdersPageComponent {
 
   // ===== delete modal
   readonly deleteTargetId = signal<number | null>(null);
+  readonly deleteTargetNumber = signal('');
+  readonly deleteConfirmValue = signal('');
+  readonly deleteConfirmTouched = signal(false);
   readonly deleteLoading = signal(false);
   readonly deleteError = signal<string | null>(null);
+
+  /** Typed order-number confirmation, matching the other delete drawers. */
+  readonly deleteValidity = computed<{ ok: boolean; message: string | null }>(() => {
+    if (this.modal() !== 'delete') return { ok: false, message: null };
+
+    const expected = this.deleteTargetNumber().trim();
+    const value = this.deleteConfirmValue().trim();
+
+    if (!value) {
+      return {
+        ok: false,
+        message: this.deleteConfirmTouched()
+          ? this.translate.instant('common.deleteConfirm.required')
+          : null,
+      };
+    }
+    if (value !== expected) {
+      return { ok: false, message: this.translate.instant('common.deleteConfirm.mismatch') };
+    }
+    return { ok: true, message: null };
+  });
 
   // ===== full Create / Edit form (administrative order management)
   /** All six statuses are available for administrative selection. */
@@ -222,8 +247,6 @@ export class OrdersPageComponent {
   });
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.clearNoticeTimer());
-
     // Seed the local search from ?q= (global header search hands off here).
     const seedQ = String(this.route.snapshot.queryParamMap.get('q') || '').trim();
     if (seedQ) this.onSearch(seedQ);
@@ -320,25 +343,13 @@ export class OrdersPageComponent {
     return row.id;
   }
 
-  // ===== Notifications (Clients alert pattern; no new notification system)
-  /** Replacing a notice always cancels the previous auto-dismiss timer. */
+  // ===== Notifications (shared NoticeState; 4000ms success auto-dismiss)
   setNotice(message: string, kind: NoticeKind = 'success'): void {
-    this.clearNoticeTimer();
-    this.noticeKind.set(kind);
-    this.notice.set(message);
-    this.noticeTimer = setTimeout(() => this.dismissNotice(), NOTICE_DURATION_MS);
+    this.noticeState.show(message, kind);
   }
 
   dismissNotice(): void {
-    this.clearNoticeTimer();
-    this.notice.set(null);
-  }
-
-  private clearNoticeTimer(): void {
-    if (this.noticeTimer !== null) {
-      clearTimeout(this.noticeTimer);
-      this.noticeTimer = null;
-    }
+    this.noticeState.dismiss();
   }
 
   // ===== UI helpers
@@ -628,13 +639,29 @@ export class OrdersPageComponent {
   openDelete(o: ServiceRequestDto) {
     this.modal.set('delete');
     this.deleteTargetId.set(o.id);
+    this.deleteTargetNumber.set(
+      String(o.orderNumber || `#${o.id}`).trim()
+    );
+    this.deleteConfirmValue.set('');
+    this.deleteConfirmTouched.set(false);
     this.deleteError.set(null);
     this.deleteLoading.set(false);
+  }
+
+  onDeleteConfirmValue(value: string): void {
+    this.deleteConfirmValue.set(String(value ?? ''));
+    this.deleteConfirmTouched.set(true);
   }
 
   async confirmDelete() {
     const id = this.deleteTargetId();
     if (!id) return;
+
+    // Enforce the typed gate in TS as well as on the button.
+    if (!this.deleteValidity().ok) {
+      this.deleteConfirmTouched.set(true);
+      return;
+    }
 
     this.deleteLoading.set(true);
     this.deleteError.set(null);
@@ -642,6 +669,7 @@ export class OrdersPageComponent {
     try {
       await this.api.deleteRequest(id);
       this.closeModal();
+      this.setNotice(this.translate.instant('common.deleted'));
       await this.fetch();
       await this.fetchStats();
     } catch (e: any) {
@@ -674,6 +702,7 @@ export class OrdersPageComponent {
       this.items.update((rows) => rows.map((r) => (r.id === o.id ? { ...r, ...resp.item } : r)));
       if (this.selected()?.id === o.id) this.selected.set(resp.item);
 
+      this.setNotice(this.translate.instant('common.statusUpdated'));
       await this.fetchStats();
     } catch (e: any) {
       this.error.set(this.readErr(e));
@@ -685,8 +714,10 @@ export class OrdersPageComponent {
   closeModal(force = false) {
     if (
       !force &&
-      (this.modal() === 'create' || this.modal() === 'edit') &&
-      this.formSaving()
+      (
+        ((this.modal() === 'create' || this.modal() === 'edit') && this.formSaving()) ||
+        (this.modal() === 'delete' && this.deleteLoading())
+      )
     ) {
       return;
     }
@@ -701,6 +732,9 @@ export class OrdersPageComponent {
     this.resetForm();
 
     this.deleteTargetId.set(null);
+    this.deleteTargetNumber.set('');
+    this.deleteConfirmValue.set('');
+    this.deleteConfirmTouched.set(false);
     this.deleteError.set(null);
     this.deleteLoading.set(false);
   }

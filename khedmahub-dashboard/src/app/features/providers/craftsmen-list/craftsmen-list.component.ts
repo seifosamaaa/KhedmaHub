@@ -23,6 +23,8 @@ import {
 } from '../../../service/providers/providers-service';
 import { GlobalSearchService } from '../../../service/search/search-service';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../../core/notification/kh-notice.component';
+import { NoticeState } from '../../../core/notification/notice-state';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 import {
   ResolvedRating,
@@ -38,7 +40,8 @@ type ViewTab = 'details' | 'documents';
 @Component({
   selector: 'app-craftsmen-list',
   standalone: true,
-  imports: [CommonModule, TranslateModule, KhModalTrapDirective],
+  imports: [CommonModule, TranslateModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './craftsmen-list.component.html',
   styleUrls: ['./craftsmen-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -114,7 +117,10 @@ export class CraftsmenListComponent {
   readonly editOpen = signal(false);
   readonly editSaving = signal(false);
   readonly editError = signal<string | null>(null);
-  readonly notice = signal<string | null>(null);
+
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
 
   readonly editId = signal<number | null>(null);
   readonly editName = signal('');
@@ -535,7 +541,7 @@ export class CraftsmenListComponent {
     this.createWorkFrom.set('');
     this.createWorkTo.set('');
     this.createError.set(null);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.createOpen.set(true);
 
     await this.loadCraftOptions(this.createCraftOptions);
@@ -632,7 +638,7 @@ export class CraftsmenListComponent {
       }
       this.createOpen.set(false);
       this.createPassword.set('');
-      this.notice.set(this.i18n.instant('providersPages.createProvider.success'));
+      this.noticeState.success(this.i18n.instant('providersPages.createProvider.success'));
       await this.fetch();
     } catch (e: any) {
       this.createError.set(this.readErr(e));
@@ -646,7 +652,7 @@ export class CraftsmenListComponent {
     this.viewOpen.set(false);
     this.editOpen.set(false);
     this.createOpen.set(false);
-    this.notice.set(null);
+    this.noticeState.dismiss();
 
     this.deleteTarget.set(p);
     this.deleteConfirmName.set('');
@@ -683,7 +689,7 @@ export class CraftsmenListComponent {
       await this.providersApi.deleteProvider(Number(target.id));
       this.deleteOpen.set(false);
       this.deleteTarget.set(null);
-      this.notice.set(this.i18n.instant('providersPages.deleteProvider.success'));
+      this.noticeState.success(this.i18n.instant('providersPages.deleteProvider.success'));
       await this.fetch();
     } catch (e: any) {
       this.deleteError.set(this.readErr(e));
@@ -702,7 +708,7 @@ export class CraftsmenListComponent {
     this.createOpen.set(false);
     this.deleteOpen.set(false);
     this.deleteTarget.set(null);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.editError.set(null);
 
     this.editId.set(id);
@@ -855,7 +861,7 @@ export class CraftsmenListComponent {
       }
 
       this.editOpen.set(false);
-      this.notice.set(this.i18n.instant('common.saved'));
+      this.noticeState.success(this.i18n.instant('common.saved'));
     } catch (e: any) {
       this.editError.set(this.readErr(e));
     } finally {
@@ -872,7 +878,7 @@ export class CraftsmenListComponent {
     this.createOpen.set(false);
     this.deleteOpen.set(false);
     this.deleteTarget.set(null);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.viewOpen.set(true);
 
     this.loadViewProvider(id);
@@ -974,6 +980,7 @@ export class CraftsmenListComponent {
     await this.runAction((p as any).id, () => this.providersApi.approveProvider((p as any).id));
   }
 
+
   async reject(p: ProviderDto) {
     await this.runAction((p as any).id, () =>
       this.providersApi.rejectProvider(
@@ -1005,6 +1012,7 @@ export class CraftsmenListComponent {
       await fn();
       await this.fetch();
       if (this.viewOpen()) await this.loadViewProvider(id);
+      this.noticeState.success(this.i18n.instant('common.statusUpdated'));
     } catch (e: any) {
       this.actingError.set(this.readErr(e));
     } finally {

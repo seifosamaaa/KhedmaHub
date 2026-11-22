@@ -1,25 +1,10 @@
 /* Craftsmen List refinements on top of the shared kh-* design system. */
 
-/* Action group stays together and is pinned to the physical right in both
-   directions. RTL flips the group to the visual start edge. */
-.providers-page-head .kh-page-actions {
-  margin-left: auto;
-}
+/* Header alignment comes from the shared .kh-page-head layout (same as Users,
+   Craft Main Categories and Service Catalog): copy at the inline start, actions
+   grouped at the inline end — physically right in LTR, left in RTL. */
 
-:host-context([dir='rtl']) .providers-page-head .kh-page-actions {
-  order: -1;
-  margin-left: auto;
-  margin-right: 0;
-}
-
-.providers-notice.kh-alert-success {
-  align-items: center;
-  border-color: var(--kh-success-line);
-  background: var(--kh-success-soft);
-  color: var(--kh-success);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
+/* Notifications are rendered by the shared app-kh-notice component. */
 
 .kh-rating-source {
   display: inline-flex;

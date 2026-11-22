@@ -19,6 +19,8 @@ import {
 } from '../../../service/providers/providers-service';
 import { GlobalSearchService } from '../../../service/search/search-service';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../../core/notification/kh-notice.component';
+import { NoticeState } from '../../../core/notification/notice-state';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 
 type ModalMode = 'create' | 'edit';
@@ -27,7 +29,8 @@ type CraftRow = CraftCategoryDto & { providersCount?: number };
 @Component({
   selector: 'app-craftsmen-categories',
   standalone: true,
-  imports: [CommonModule, TranslateModule, KhModalTrapDirective],
+  imports: [CommonModule, TranslateModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './craftsmen-categories.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,6 +50,10 @@ export class CraftsmenCategoriesComponent {
 
   readonly loading = signal(false);
   readonly error = signal<string>('');
+
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
 
   readonly items = signal<CraftRow[]>([]);
 
@@ -114,6 +121,29 @@ export class CraftsmenCategoriesComponent {
   readonly deleting = signal(false);
   readonly deleteError = signal('');
   readonly deleteId = signal<number | null>(null);
+  readonly deleteConfirmName = signal('');
+  readonly deleteConfirmTouched = signal(false);
+
+  /** Typed-name confirmation, matching the Clients/Providers delete drawers. */
+  readonly deleteValidity = computed<{ ok: boolean; message: string | null }>(() => {
+    if (!this.deleteOpen()) return { ok: false, message: null };
+
+    const expected = this.deleteName().trim();
+    const value = this.deleteConfirmName().trim();
+
+    if (!value) {
+      return {
+        ok: false,
+        message: this.deleteConfirmTouched()
+          ? this.i18n.instant('common.deleteConfirm.required')
+          : null,
+      };
+    }
+    if (value !== expected) {
+      return { ok: false, message: this.i18n.instant('common.deleteConfirm.mismatch') };
+    }
+    return { ok: true, message: null };
+  });
 
   constructor() {
     this.q$
@@ -263,6 +293,7 @@ export class CraftsmenCategoriesComponent {
 
       this.modalOpen.set(false);
       await this.fetch();
+      this.noticeState.success(this.i18n.instant('common.saved'));
     } catch (e: any) {
       this.formError.set(this.readErr(e));
     } finally {
@@ -274,12 +305,21 @@ export class CraftsmenCategoriesComponent {
   openDelete(c: CraftRow) {
     this.deleteId.set(Number(c.id));
     this.deleteError.set('');
+    this.deleteConfirmName.set('');
+    this.deleteConfirmTouched.set(false);
     this.deleteOpen.set(true);
   }
 
   closeDelete() {
     if (this.deleting()) return;
     this.deleteOpen.set(false);
+    this.deleteConfirmName.set('');
+    this.deleteConfirmTouched.set(false);
+  }
+
+  onDeleteConfirmName(value: string): void {
+    this.deleteConfirmName.set(String(value ?? ''));
+    this.deleteConfirmTouched.set(true);
   }
 
   deleteName() {
@@ -294,12 +334,19 @@ export class CraftsmenCategoriesComponent {
     const id = this.deleteId();
     if (!id) return;
 
+    // Enforce the typed gate in TS as well as on the button.
+    if (!this.deleteValidity().ok) {
+      this.deleteConfirmTouched.set(true);
+      return;
+    }
+
     this.deleting.set(true);
     this.deleteError.set('');
     try {
       await this.api.deleteCraftCategory(id);
       this.deleteOpen.set(false);
       await this.fetch();
+      this.noticeState.success(this.i18n.instant('common.deleted'));
     } catch (e: any) {
       this.deleteError.set(this.readErr(e));
     } finally {

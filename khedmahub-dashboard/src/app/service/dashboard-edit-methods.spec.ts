@@ -148,6 +148,35 @@ describe('Dashboard edit service methods', () => {
     expect(result.item.id).toBe(31);
   });
 
+  it('updatePublicService sends PUT to the public-service resource', async () => {
+    const patch = {
+      name: 'Edited Service',
+      categoryId: 5,
+      phone: null,
+      area: 'Giza',
+      address: null,
+      openFrom: null,
+      openTo: null,
+      menuUrl: null,
+      lat: null,
+      lng: null,
+    };
+
+    const promise = services.updatePublicService(31, patch);
+    const req = http.expectOne(
+      (r) => r.method === 'PUT' && r.url.endsWith('/dashboard/catalog/public-services/31')
+    );
+
+    expect(req.request.body).toEqual(patch);
+    for (const forbidden of ['id', 'ratingAvg', 'ratingCount', 'createdAt']) {
+      expect(Object.keys(req.request.body as object)).not.toContain(forbidden);
+    }
+    req.flush({ item: { id: 31, ...patch } });
+
+    const result = await promise;
+    expect(result.item.id).toBe(31);
+  });
+
   it('deletePublicService sends DELETE to the public-service resource', async () => {
     const promise = services.deletePublicService(31);
     const req = http.expectOne((r) => r.url.endsWith('/dashboard/catalog/public-services/31'));

@@ -672,6 +672,50 @@ button.bg-slate-900:hover:not(:disabled) {
   color: #b84242;
 }
 
+/* Shared alert variants. The base .kh-alert stays danger-styled for legacy
+   inline banners; these modifiers give every page the same visual language. */
+.kh-alert.kh-alert-success {
+  border-color: var(--kh-success-line);
+  background: var(--kh-success-soft);
+  color: #31533b;
+}
+
+.kh-alert.kh-alert-danger {
+  border-color: var(--kh-danger-line);
+  background: var(--kh-danger-soft);
+  color: #8f2f2f;
+}
+
+.kh-alert.kh-alert-warning {
+  border-color: var(--kh-warning-line);
+  background: var(--kh-warning-soft);
+  color: var(--kh-warning);
+}
+
+.kh-alert.kh-alert-success > i {
+  color: var(--kh-success);
+}
+
+.kh-alert.kh-alert-danger > i {
+  color: var(--kh-danger-strong);
+}
+
+.kh-alert.kh-alert-warning > i {
+  color: var(--kh-warning);
+}
+
+.kh-alert-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 1.05rem;
+}
+
+.kh-alert-copy {
+  flex: 1;
+  min-width: 0;
+}
+
 /* ---------- Filters ---------- */
 .kh-filters {
   padding: 1rem 1.1rem;
@@ -835,7 +879,7 @@ button.bg-slate-900:hover:not(:disabled) {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  text-align: start;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -847,7 +891,7 @@ button.bg-slate-900:hover:not(:disabled) {
   padding: 0.8rem 1rem;
   border-top: 1px solid var(--kh-line-soft);
   color: var(--kh-ink);
-  text-align: start;
+  text-align: center;
   vertical-align: middle;
   line-height: 1.65;
 }
@@ -887,7 +931,7 @@ button.bg-slate-900:hover:not(:disabled) {
 .kh-cell-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 0.4rem;
 }
 
@@ -1398,6 +1442,8 @@ button.bg-slate-900:hover:not(:disabled) {
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* Shared CRUD width, matching the Clients reference drawer. */
+  max-width: 42rem;
   max-height: min(88dvh, 820px);
   border: 1px solid #e0e7de;
   border-radius: var(--kh-radius-xl);
@@ -1410,6 +1456,15 @@ button.bg-slate-900:hover:not(:disabled) {
 
 .kh-modal-panel:focus {
   outline: none;
+}
+
+/* Shared width tokens — content-dense forms and compact confirmations. */
+.kh-modal-panel-wide {
+  max-width: 58rem;
+}
+
+.kh-modal-panel-compact {
+  max-width: 27rem;
 }
 
 .kh-modal-head {
@@ -1756,5 +1811,37 @@ button.bg-slate-900:hover:not(:disabled) {
 
 .kh-skeleton-cell .kh-sk-line {
   width: var(--sk-w, 60%);
+}
+
+/* ---------- Shared modal responsiveness ---------- */
+@media (max-width: 640px) {
+  .kh-modal {
+    align-items: flex-end;
+    padding: 0.6rem;
+  }
+
+  .kh-modal-panel {
+    max-height: 90dvh;
+    border-radius: var(--kh-radius-lg);
+  }
+
+  .kh-modal-foot {
+    flex-direction: column-reverse;
+  }
+
+  .kh-modal-foot .kh-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 319px) {
+  .kh-modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kh-modal-foot .kh-btn {
+    width: 100%;
+  }
 }
 

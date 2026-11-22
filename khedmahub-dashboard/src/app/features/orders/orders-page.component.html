@@ -93,35 +93,16 @@
 
   <!-- ================= Records: direct in flow (Clients pattern) ================= -->
   <!-- Error -->
-      <div *ngIf="error()" class="kh-alert">
+      <div *ngIf="error()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
         <i class="ri-error-warning-line" aria-hidden="true"></i>
         <span>{{ error() }}</span>
       </div>
 
-      <div
-        *ngIf="notice()"
-        class="kh-alert orders-notice"
-        [class.kh-alert-success]="noticeKind() === 'success'"
-        [class.kh-alert-danger]="noticeKind() === 'error'"
-        [attr.role]="noticeKind() === 'error' ? 'alert' : 'status'"
-        [attr.aria-live]="noticeKind() === 'error' ? 'assertive' : 'polite'"
-      >
-        <span class="kh-alert-icon" aria-hidden="true">
-          <i [ngClass]="noticeKind() === 'success' ? 'ri-check-line' : 'ri-error-warning-line'"></i>
-        </span>
-
-        <span class="kh-alert-copy">{{ notice() }}</span>
-
-        <button
-          type="button"
-          class="orders-notice-close"
-          (click)="dismissNotice()"
-          [attr.aria-label]="'common.close' | translate"
-          [attr.title]="'common.close' | translate"
-        >
-          <i class="ri-close-line" aria-hidden="true"></i>
-        </button>
-      </div>
+      <app-kh-notice
+        [message]="notice()"
+        [kind]="noticeKind()"
+        (dismissed)="dismissNotice()"
+      ></app-kh-notice>
 
       <!-- Filters -->
       <section class="kh-filters" [attr.aria-label]="'common.filter' | translate">
@@ -452,7 +433,11 @@
 
   <div
     class="kh-modal-panel"
-    [style.max-width]="(modal() === 'create' || modal() === 'edit') ? '46rem' : '56rem'"
+    [ngClass]="modal() === 'view'
+      ? 'kh-modal-panel-wide'
+      : (modal() === 'delete' ? 'kh-modal-panel-compact' : '')"
+    role="dialog"
+    aria-modal="true"
     tabindex="-1"
     [khModalTrapActive]="modal() !== 'none'"
     (khModalTrapClosed)="closeModal()"
@@ -507,7 +492,7 @@
         type="button"
         class="kh-icon-btn kh-modal-close"
         (click)="closeModal()"
-        [disabled]="(modal() === 'create' || modal() === 'edit') && formSaving()"
+        [disabled]="((modal() === 'create' || modal() === 'edit') && formSaving()) || (modal() === 'delete' && deleteLoading())"
         [attr.aria-label]="'common.close' | translate"
         [attr.title]="'common.close' | translate"
       >
@@ -667,6 +652,16 @@
             </div>
           </div>
         </ng-container>
+
+        <div class="kh-modal-foot kh-modal-foot-bordered">
+          <button
+            type="button"
+            class="kh-btn kh-btn-primary"
+            (click)="closeModal()"
+          >
+            {{ 'common.close' | translate }}
+          </button>
+        </div>
       </ng-container>
 
       <!-- FULL CREATE / EDIT FORM (administrative order management) -->
@@ -911,7 +906,29 @@
           </div>
         </div>
 
-        <div *ngIf="deleteError()" class="kh-alert">
+        <div class="kh-confirm-field">
+          <label class="kh-field-label" for="order-confirm-number">
+            {{ 'common.deleteConfirm.label' | translate }}
+            <span class="kh-confirm-context" dir="ltr">{{ deleteTargetNumber() }}</span>
+          </label>
+
+          <input
+            id="order-confirm-number"
+            type="text"
+            class="kh-txt-input"
+            autocomplete="off"
+            [placeholder]="'common.deleteConfirm.placeholder' | translate"
+            [value]="deleteConfirmValue()"
+            [attr.aria-invalid]="!deleteValidity().ok && deleteConfirmValue().trim() ? true : null"
+            (input)="onDeleteConfirmValue($any($event.target).value)"
+          />
+
+          <p *ngIf="deleteValidity().message" class="kh-field-error" aria-live="polite">
+            {{ deleteValidity().message }}
+          </p>
+        </div>
+
+        <div *ngIf="deleteError()" class="kh-alert kh-alert-danger" role="alert" aria-live="assertive">
           <i class="ri-error-warning-line" aria-hidden="true"></i>
           <span>{{ deleteError() }}</span>
         </div>
@@ -932,9 +949,9 @@
             class="kh-btn kh-btn-danger"
             style="min-height:2.8rem;"
             (click)="confirmDelete()"
-            [disabled]="deleteLoading()"
+            [disabled]="deleteLoading() || !deleteValidity().ok"
           >
-            <i *ngIf="deleteLoading()" class="ri-loader-4-line animate-spin" aria-hidden="true"></i>
+            <i *ngIf="deleteLoading()" class="ri-loader-4-line kh-spin" aria-hidden="true"></i>
             <i *ngIf="!deleteLoading()" class="ri-delete-bin-6-line" aria-hidden="true"></i>
             {{ 'common.delete' | translate }}
           </button>

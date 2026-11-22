@@ -6,6 +6,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { KhModalTrapDirective } from '../../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../../core/notification/kh-notice.component';
+import { NoticeState } from '../../../core/notification/notice-state';
 import { serverErrorMessage } from '../../../core/utils/server-error';
 
 import {
@@ -21,7 +23,8 @@ type SortKey = 'newest' | 'oldest';
 @Component({
   selector: 'app-service-list',
   standalone: true,
-  imports: [CommonModule, TranslateModule, KhModalTrapDirective],
+  imports: [CommonModule, TranslateModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './service-list.component.html',
   styleUrls: ['./service-list.component.scss'],
 })
@@ -135,7 +138,10 @@ export class ServiceListComponent {
   readonly editOpen = signal(false);
   readonly editSaving = signal(false);
   readonly editError = signal<string | null>(null);
-  readonly notice = signal<string | null>(null);
+
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
 
   readonly editId = signal<number | null>(null);
   readonly editName = signal('');
@@ -149,8 +155,8 @@ export class ServiceListComponent {
   readonly editLat = signal('');
   readonly editLng = signal('');
 
-  openEdit(x: PublicServiceDto) {
-    this.notice.set(null);
+  async openEdit(x: PublicServiceDto) {
+    this.noticeState.dismiss();
     this.editError.set(null);
     this.editId.set(Number(x.id));
     this.editName.set(String(x.name ?? ''));
@@ -163,7 +169,23 @@ export class ServiceListComponent {
     this.editMenuUrl.set(String(x.menuUrl ?? ''));
     this.editLat.set(x.lat == null ? '' : String(x.lat));
     this.editLng.set(x.lng == null ? '' : String(x.lng));
+
+    // Make sure the category options are available before the modal renders.
+    try {
+      await this.loadCategoriesIfNeeded();
+    } catch {
+      // Keep the row's category id; save validation still reports bad input.
+    }
     this.editOpen.set(true);
+  }
+
+  /**
+   * The edit <select> binds [selected] on each option rather than [value] on
+   * the select: Angular applies the select binding before *ngFor creates the
+   * options, which silently reset a stored category to "N/A" on open.
+   */
+  isEditCategory(id: number | string): boolean {
+    return Number(this.editCategoryId()) === Number(id);
   }
 
   closeEdit() {
@@ -177,7 +199,7 @@ export class ServiceListComponent {
     this.viewOpen.set(false);
     this.editOpen.set(false);
     this.deleteOpen.set(false);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.createError.set(null);
 
     this.createName.set('');
@@ -258,7 +280,7 @@ export class ServiceListComponent {
         this.items.update((rows) => [created, ...rows]);
       }
       this.createOpen.set(false);
-      this.notice.set(this.i18n.instant('servicesPages.createService.success'));
+      this.noticeState.success(this.i18n.instant('servicesPages.createService.success'));
       await this.fetch();
     } catch (e: any) {
       this.createError.set(this.readErr(e));
@@ -271,7 +293,7 @@ export class ServiceListComponent {
     this.viewOpen.set(false);
     this.editOpen.set(false);
     this.createOpen.set(false);
-    this.notice.set(null);
+    this.noticeState.dismiss();
 
     this.deleteTarget.set(x);
     this.deleteConfirmName.set('');
@@ -308,7 +330,7 @@ export class ServiceListComponent {
       await this.servicesApi.deletePublicService(Number(target.id));
       this.deleteOpen.set(false);
       this.deleteTarget.set(null);
-      this.notice.set(this.i18n.instant('servicesPages.deleteService.success'));
+      this.noticeState.success(this.i18n.instant('servicesPages.deleteService.success'));
       await this.fetch();
     } catch (e: any) {
       this.deleteError.set(this.readErr(e));
@@ -424,11 +446,18 @@ export class ServiceListComponent {
       });
 
       const updated = resp?.item;
-      if (updated) {
+      if (updated && Number(updated.id) === id) {
         this.items.update((rows) => rows.map((row) => (Number(row.id) === id ? updated : row)));
       }
+
       this.editOpen.set(false);
-      this.notice.set(this.i18n.instant('servicesPages.editServiceSuccess'));
+
+      // Re-read the record from the server so the table cannot keep showing a
+      // pre-edit value when the response shape changes or another fetch races.
+      await this.fetch();
+      if (!this.error()) {
+        this.noticeState.success(this.i18n.instant('servicesPages.editServiceSuccess'));
+      }
     } catch (e: any) {
       this.editError.set(this.readErr(e));
     } finally {

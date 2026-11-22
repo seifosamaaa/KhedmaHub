@@ -32,6 +32,8 @@ import {
 import { GlobalSearchService } from '../../service/search/search-service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { KhModalTrapDirective } from '../../core/directives/kh-modal-trap.directive';
+import { KhNoticeComponent } from '../../core/notification/kh-notice.component';
+import { NoticeState } from '../../core/notification/notice-state';
 
 type SortMode = 'newest' | 'oldest';
 
@@ -46,7 +48,8 @@ function safeTime(value?: string | null): number {
 @Component({
   selector: 'app-clients-page',
   standalone: true,
-  imports: [CommonModule, KhModalTrapDirective],
+  imports: [CommonModule, KhModalTrapDirective, KhNoticeComponent],
+  providers: [NoticeState],
   templateUrl: './clients-page.component.html',
   styleUrls: [
     './clients-page.component.scss',
@@ -209,7 +212,6 @@ export class ClientsPageComponent {
 
   createName = signal('');
   createPhone = signal('');
-  createPassword = signal('');
   createArea = signal('');
   createAddress = signal('');
   createLat = signal('');
@@ -219,7 +221,10 @@ export class ClientsPageComponent {
   editOpen = signal(false);
   editSaving = signal(false);
   editError = signal<string | null>(null);
-  notice = signal<string | null>(null);
+
+  /** Shared, timer-backed notice state (success auto-dismisses after 4000ms). */
+  readonly noticeState = inject(NoticeState);
+  readonly notice = this.noticeState.message;
 
   editId = signal<number | null>(null);
   editName = signal('');
@@ -621,13 +626,12 @@ export class ClientsPageComponent {
 
     this.createName.set('');
     this.createPhone.set('');
-    this.createPassword.set('');
     this.createArea.set('');
     this.createAddress.set('');
     this.createLat.set('');
     this.createLng.set('');
     this.createError.set(null);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.createOpen.set(true);
     this.scheduleFocus('create');
   }
@@ -646,7 +650,6 @@ export class ClientsPageComponent {
 
     const name = this.createName().trim();
     const phone = this.createPhone().trim();
-    const password = this.createPassword();
     const area = this.createArea().trim();
     const address = this.createAddress().trim();
     const lat = this.optionalCoordinate(this.createLat());
@@ -658,10 +661,6 @@ export class ClientsPageComponent {
     }
     if (!phone || phone.length > 30) {
       this.createError.set(this.tr('clients.errors.phoneRequired'));
-      return;
-    }
-    if (!password || password.length > 72) {
-      this.createError.set(this.tr('clients.errors.passwordRequired'));
       return;
     }
     if (area.length > 120 || address.length > 255) {
@@ -676,7 +675,6 @@ export class ClientsPageComponent {
     const dto: CreateClientDto = {
       name,
       phone,
-      password,
       area: area || null,
       address: address || null,
       lat,
@@ -697,8 +695,7 @@ export class ClientsPageComponent {
           }
 
           this.createOpen.set(false);
-          this.createPassword.set('');
-          this.notice.set(this.tr('clients.create.success'));
+          this.noticeState.success(this.tr('clients.create.success'));
           this.restoreFocus();
           this.reload();
         }),
@@ -721,7 +718,7 @@ export class ClientsPageComponent {
     this.viewing.set(null);
     this.createOpen.set(false);
     this.deleteOpen.set(false);
-    this.notice.set(null);
+    this.noticeState.dismiss();
     this.editError.set(null);
 
     this.editId.set(this.idOf(row));
@@ -796,7 +793,7 @@ export class ClientsPageComponent {
           if (this.idOf(this.viewing()) === id) this.viewing.set(updated);
 
           this.editOpen.set(false);
-          this.notice.set(this.tr('common.saved'));
+          this.noticeState.success(this.tr('common.saved'));
           this.restoreFocus();
         }),
         catchError((err) => {
@@ -869,7 +866,7 @@ export class ClientsPageComponent {
             this.offset.set(lastOffset);
           }
 
-          this.notice.set(this.tr('clients.delete.success'));
+          this.noticeState.success(this.tr('clients.delete.success'));
           this.restoreFocus();
           this.reload();
         }),
